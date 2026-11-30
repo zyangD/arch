@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arch.nancheng.dao.trench.TrenchRegisterMapper">
+
+    <resultMap id="BaseResultMap" type="com.arch.nancheng.domain.trench.TrenchRegisterDO">
+        <id column="DB_ID" property="dbId"/>
+        <result column="TRENCH_CODE" property="trenchCode"/>
+        <result column="REG_TYPE" property="regType"/>
+        <result column="REG_CODE" property="regCode"/>
+        <result column="SAMPLE_UNIT" property="sampleUnit"/>
+        <result column="SAMPLE_NAME" property="sampleName"/>
+        <result column="QUANTITY" property="quantity"/>
+        <result column="COLLECTOR" property="collector"/>
+        <result column="START_DATE" property="startDate"/>
+        <result column="END_DATE" property="endDate"/>
+        <result column="REMARK" property="remark"/>
+        <result column="CREATE_TIME" property="createTime"/>
+        <result column="UPDATE_TIME" property="updateTime"/>
+        <result column="SEQ_NO" property="seqNo"/>
+        <result column="DELETE_FLAG" property="deleteFlag"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        DB_ID, TRENCH_CODE, REG_TYPE, REG_CODE, SAMPLE_UNIT, SAMPLE_NAME, QUANTITY,
+        COLLECTOR, START_DATE, END_DATE, REMARK, CREATE_TIME, UPDATE_TIME, SEQ_NO, DELETE_FLAG
+    </sql>
+
+    <!-- 根据探方编号查询登记数据（排除已删除） -->
+    <select id="selectByTrenchCode" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM trench_register
+        WHERE TRENCH_CODE = #{trenchCode}
+          AND DELETE_FLAG = 0
+        ORDER BY CREATE_TIME ASC, DB_ID ASC
+    </select>
+
+</mapper>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arch.nancheng.dao.trench.TrenchRtkRegisterMapper">
+
+    <resultMap id="BaseResultMap" type="com.arch.nancheng.domain.trench.TrenchRtkRegisterDO">
+        <id column="DB_ID" property="dbId"/>
+        <result column="TRENCH_CODE" property="trenchCode"/>
+        <result column="RELATED_CODE" property="relatedCode"/>
+        <result column="OPEN_LAYER" property="openLayer"/>
+        <result column="COORD" property="coord"/>
+        <result column="POINT_NAME" property="pointName"/>
+        <result column="MODIFY_POINT_FLAG" property="modifyPointFlag"/>
+        <result column="SECOND_POINT_FLAG" property="secondPointFlag"/>
+        <result column="SUPP_POINT_FLAG" property="suppPointFlag"/>
+        <result column="RECORD_TIME" property="recordTime"/>
+        <result column="REMARK" property="remark"/>
+        <result column="CREATE_TIME" property="createTime"/>
+        <result column="UPDATE_TIME" property="updateTime"/>
+        <result column="SEQ_NO" property="seqNo"/>
+        <result column="DELETE_FLAG" property="deleteFlag"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        DB_ID, TRENCH_CODE, RELATED_CODE, OPEN_LAYER, COORD, POINT_NAME,
+        MODIFY_POINT_FLAG, SECOND_POINT_FLAG, SUPP_POINT_FLAG, RECORD_TIME,
+        REMARK, CREATE_TIME, UPDATE_TIME, SEQ_NO, DELETE_FLAG
+    </sql>
+
+    <!-- 根据探方编号查询 RTK 打点登记数据（排除已删除） -->
+    <select id="selectByTrenchCode" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM trench_rtk_register
+        WHERE TRENCH_CODE = #{trenchCode}
+          AND DELETE_FLAG = 0
+        ORDER BY CREATE_TIME ASC, DB_ID ASC
+    </select>
+
+</mapper>

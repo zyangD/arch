@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>审批消息中心 - 南城遗址数据管理平台</title>
+    <link rel="stylesheet" href="lib/layui.css">
+    <script src="lib/iconify-icons.js"></script>
+    <script src="lib/iconify-icon.min.js"></script>
+    <style>
+        :root{
+            --bg:#eee4d0; --side:#3c2417; --side-text:#ead9b7; --side-hover:#593a24;
+            --side-active:#593a24; --side-active-text:#f4d58e; --accent:#d2a34e;
+            --head:#fbf6e9; --head-border:#d8c4a2;
+            --card:#fff9e9; --card-border:#d8c4a2; --card-sub:#e2d0b0;
+            --ink:#392419; --ink-strong:#4b2a18; --ink-brown:#633718; --ink-brown-hover:#4f2b13;
+            --muted:#9a7955; --muted-2:#76583d; --muted-3:#95622d;
+            /* 与欢迎页/全站标准侧边栏统一的令牌 */
+            --c-side:#3c2417; --c-side-text:#ead9b7; --c-side-muted:#bd9a67; --c-side-hover:#593a24; --c-side-border:rgba(141,100,53,.5);
+            --c-accent:#95622d; --c-accent2:#b78336;
+        }
+        *{box-sizing:border-box;}
+        body{margin:0;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;}
+        .nc-layout{display:flex;min-height:100vh;}
+        /* 侧边栏（与欢迎页/全站标准导航一致） */
+        .nc-sidebar{width:256px;flex-shrink:0;background:var(--c-side);color:var(--c-side-text);display:flex;flex-direction:column;}
+        .nc-brand{display:flex;align-items:center;gap:12px;padding:24px;border-bottom:1px solid var(--c-side-border);text-decoration:none;color:var(--c-side-text);}
+        .nc-brand:hover{background:var(--c-side-hover);}
+        .nc-brand-icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--c-accent2);display:flex;align-items:center;justify-content:center;color:var(--c-accent2);font-size:20px;}
+        .nc-brand-name{display:block;font-weight:700;letter-spacing:.05em;}
+        .nc-brand-sub{display:block;font-size:10px;color:var(--c-side-muted);margin-top:.25rem;}
+        .nc-nav{padding:16px;display:flex;flex-direction:column;gap:8px;}
+        .nc-nav a{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;color:var(--c-side-text);text-decoration:none;font-size:14px;}
+        .nc-nav a:hover{background:var(--c-side-hover);}
+        .nc-nav a.active{background:var(--c-side-hover);color:#f4d58e;}
+        .nc-side-foot{margin-top:auto;padding:20px;border-top:1px solid var(--c-side-border);font-size:12px;color:var(--c-side-muted);text-align:center;}
+        .nc-side-foot a{color:var(--c-side-muted);text-decoration:none;}
+        .nc-side-foot a:hover{color:#f4d58e;}
+        /* 主区 */
+        .nc-main{flex:1;min-width:0;}
+        .nc-header{height:80px;background:var(--head);border-bottom:1px solid var(--head-border);padding:0 36px;display:flex;align-items:center;justify-content:space-between;}
+        .nc-header .sub{font-size:12px;color:var(--muted-3);margin-bottom:4px;}
+        .nc-header h1{font-size:22px;font-weight:700;margin:0;color:var(--ink-strong);}
+        .nc-header-right{display:flex;align-items:center;gap:20px;}
+        .nc-pill{display:inline-flex;align-items:center;gap:6px;border-radius:9999px;border:1px solid var(--head-border);background:#f3ead8;padding:4px 12px;font-size:12px;color:var(--muted-2);}
+        .nc-user{font-size:14px;font-weight:600;color:var(--muted-2);}
+        .nc-logout{font-size:14px;color:var(--ink-brown);text-decoration:none;}
+        .nc-logout:hover{color:#a36b27;}
+        .nc-content{padding:36px;}
+        .nc-page-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:28px;}
+        .nc-crumb{font-size:13px;color:var(--muted-3);margin-bottom:8px;}
+        .nc-page-title{font-size:22px;font-weight:700;color:var(--ink-strong);margin:0;}
+        .nc-page-desc{font-size:13px;color:var(--muted);margin-top:4px;}
+        .nc-head-actions{display:flex;align-items:center;gap:12px;}
+        .btn{display:inline-flex;align-items:center;gap:8px;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;}
+        .btn-ghost{border-color:var(--muted-3);color:var(--ink-brown);background:#fff;}
+        .btn-ghost:hover{background:#f3ead8;}
+        .btn-solid{background:var(--ink-brown);color:#fff;}
+        .btn-solid:hover{background:var(--ink-brown-hover);}
+        /* 统计卡 */
+        .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:28px;}
+        .stat-card{border:1px solid var(--card-border);background:var(--card);border-radius:14px;padding:20px;box-shadow:0 1px 2px rgba(60,36,23,.05);}
+        .stat-top{display:flex;align-items:center;justify-content:space-between;}
+        .stat-label{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted-2);}
+        .stat-tag{font-size:11px;padding:1px 8px;border-radius:9999px;}
+        .stat-num{font-size:30px;font-weight:700;margin-top:12px;}
+        .stat-foot{font-size:12px;color:var(--muted);margin-top:8px;}
+        /* 列表卡片 */
+        .list-card{border:1px solid var(--card-border);background:var(--card);border-radius:14px;box-shadow:0 1px 2px rgba(60,36,23,.05);overflow:hidden;}
+        .list-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--card-sub);padding:16px 24px;}
+        .list-head h3{font-size:18px;font-weight:700;color:var(--ink-strong);margin:0;}
+        .list-head .summary{font-size:12px;color:var(--muted);margin-top:4px;}
+        .filter-bar{display:flex;flex-wrap:wrap;gap:8px;}
+        .chip{border-radius:9999px;border:1px solid var(--card-border);background:#fbf6e9;color:var(--muted-2);padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;transition:.15s;}
+        .chip:hover{border-color:#b78336;}
+        .chip.active{background:var(--ink-brown);color:#fff9e9;border-color:var(--ink-brown);}
+        .table-wrap{overflow-x:auto;}
+        table{width:100%;min-width:820px;border-collapse:collapse;text-align:left;font-size:13px;}
+        thead{background:#f3ead8;color:var(--muted-2);}
+        th{padding:16px 24px;font-weight:600;}
+        tbody tr{border-bottom:1px solid #eee2cc;}
+        tbody tr:hover{background:#f7f0e2;}
+        td{padding:16px 24px;vertical-align:middle;}
+        .col-idx{font-weight:700;color:var(--muted-3);}
+        /* 整行可点击：点击任意位置进入对应业务详情页 */
+        .row-click{cursor:pointer;}
+        .row-title{font-weight:600;color:var(--ink-strong);font-size:13px;}
+        .row-click:hover .row-title{color:var(--muted-3);}
+        .title-sub{font-size:11px;color:var(--muted);margin-top:4px;font-weight:400;}
+        .tag{display:inline-block;border-radius:9999px;padding:2px 10px;font-size:12px;font-weight:600;}
+        .tag-trench{background:#f0e1bd;color:#8a5a24;}
+        .tag-relic{background:#e7ecdf;color:#4b6a4d;}
+        .tag-diary{background:#f3e3c8;color:#8a6535;}
+        .status-chip{display:inline-block;border:1px solid var(--card-border);background:#f3ead8;color:var(--muted-2);padding:2px 10px;border-radius:9999px;font-size:12px;font-weight:600;}
+        .empty{padding:56px 0;text-align:center;color:var(--muted);}
+        .list-foot{border-top:1px solid var(--card-sub);padding:16px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted);}
+        /* 详情弹层 */
+        .modal-mask{position:fixed;inset:0;background:rgba(45,27,16,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:9999;}
+        .modal-mask.show{display:flex;}
+        .modal{width:100%;max-width:640px;max-height:88vh;overflow-y:auto;background:var(--card);border-radius:14px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.3);}
+        .modal-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px;}
+        .modal-type{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--accent);}
+        .modal h3{font-size:18px;font-weight:700;color:var(--ink-strong);margin:8px 0 0;}
+        .modal-meta{font-size:12px;color:var(--muted);margin-top:8px;}
+        .modal-desc{background:#f1e7d3;border-radius:10px;padding:20px;font-size:13px;line-height:1.75;color:#5c4028;}
+        .modal-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px;margin-top:20px;}
+        .close-x{background:none;border:none;cursor:pointer;font-size:20px;color:var(--muted-2);}
+        @media(max-width:900px){.stat-grid{grid-template-columns:1fr;}.nc-sidebar{display:none;}}
+    </style>
+</head>
+<body>
+<div class="nc-layout">
+    <aside class="nc-sidebar">
+        <a class="nc-brand" href="index"><span class="nc-brand-icon"><iconify-icon icon="lucide:landmark"></iconify-icon></span><span><span class="nc-brand-name">南城遗址</span><span class="nc-brand-sub">数据管理平台</span></span></a>
+        <nav class="nc-nav">
+            <a href="index"><iconify-icon icon="lucide:house"></iconify-icon>数据总览</a>
+            <a href="excavation-list"><iconify-icon icon="lucide:layers-3"></iconify-icon>探方数据管理</a>
+            <a href="relic-list"><iconify-icon icon="lucide:archive"></iconify-icon>遗迹数据管理</a>
+            <a href="diary-management"><iconify-icon icon="lucide:notebook-pen"></iconify-icon>发掘日记管理</a>
+            <a href="ai-workbench"><iconify-icon icon="lucide:bot"></iconify-icon>AI工作台</a>
+            <a class="active" id="nav-approval" href="message-center"><iconify-icon icon="lucide:clipboard-check"></iconify-icon>审批中心<span class="nc-nav-badge" id="nav-pending-count" style="display:none"></span></a>
+            <script>try{if(localStorage.getItem('nanchenCurrentRole')==='4'){document.getElementById('nav-approval').style.display='none';}}catch(e){}</script>
+            <a id="nav-report" href="trench-report" style="display:none;"><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</a>
+            <a id="nav-student" href="student-management" style="display:none;"><iconify-icon icon="lucide:users"></iconify-icon>人员管理</a>
+        </nav>
+        <div class="nc-side-foot">南城遗址 · 发掘项目</div>
+    </aside>
+
+    <main class="nc-main">
+        <header class="nc-header">
+            <div>
+                <div class="sub">南城遗址 · 发掘项目</div>
+                <h1>南城遗址数据管理平台</h1>
+            </div>
+            <div class="nc-header-right">
+                <span class="nc-user" id="current-user">--</span>
+                <a class="nc-logout" href="/ncyz/user/logout" onclick="localStorage.removeItem('nanchenCurrentUser')">退出</a>
+            </div>
+        </header>
+
+        <div class="nc-content">
+            <div class="nc-page-head">
+                <div>
+                    <div class="nc-crumb">消息中心 / 待我审批</div>
+                    <h2 class="nc-page-title">审批消息中心</h2>
+                    <p class="nc-page-desc">汇总当前账号需要处理的考古业务审批事项，及时完成复核与签批</p>
+                </div>
+                <div class="nc-head-actions">
+                    <button class="btn btn-ghost" onclick="markAllRead()" type="button"><iconify-icon icon="lucide:check-check"></iconify-icon>全部标为已读</button>
+                    <button class="btn btn-solid" onclick="loadAll()" type="button"><iconify-icon icon="lucide:refresh-cw"></iconify-icon>刷新</button>
+                </div>
+            </div>
+
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <div class="stat-top"><span class="stat-label"><iconify-icon icon="lucide:hourglass" style="color:#a16d2f;"></iconify-icon>待审批</span><span class="stat-tag" style="background:#f0e1bd;color:#95622d;">实时</span></div>
+                    <div class="stat-num" id="stat-pending" style="color:#633718;">0</div>
+                    <div class="stat-foot">等待当前账号签批的事项</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-top"><span class="stat-label"><iconify-icon icon="lucide:circle-check-big" style="color:#6f8062;"></iconify-icon>本月已处理</span><span class="stat-tag" style="background:#e7ecdf;color:#6f8062;">归档</span></div>
+                    <div class="stat-num" id="stat-done" style="color:#4b6a4d;">0</div>
+                    <div class="stat-foot">已通过审批并进入归档流程</div>
+                </div>
+            </div>
+
+            <div class="list-card">
+                <div class="list-head">
+                    <div>
+                        <h3>待审批信息列表</h3>
+                        <p class="summary" id="list-summary">共 0 条待审批记录</p>
+                    </div>
+                    <div class="filter-bar" id="type-filter" role="group" aria-label="按业务类型筛选"></div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>序号</th><th>标题</th><th>业务类型</th><th>提交人</th>
+                            <th>状态</th><th>提交时间</th>
+                        </tr>
+                        </thead>
+                        <tbody id="message-body"></tbody>
+                    </table>
+                </div>
+                <div class="list-foot">
+                    <span id="filter-hint">显示全部待审批事项</span>
+                    <span>数据来源于各业务模块的提交流转</span>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<div class="modal-mask" id="detail-modal">
+    <div class="modal">
+        <div class="modal-top">
+            <div>
+                <div class="modal-type" id="detail-type"></div>
+                <h3 id="detail-title"></h3>
+                <p class="modal-meta" id="detail-meta"></p>
+            </div>
+            <button class="close-x" aria-label="关闭详情" onclick="closeDetail()" type="button"><iconify-icon icon="lucide:x"></iconify-icon></button>
+        </div>
+        <div class="modal-desc" id="detail-desc"></div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="closeDetail()" type="button">关闭</button>
+            <button class="btn btn-ghost" id="btn-reject" onclick="decide('reject')" type="button" style="border-color:#a85b35;color:#a85b35;">退回补充</button>
+            <button class="btn btn-solid" id="btn-approve" onclick="decide('approve')" type="button">审批通过</button>
+        </div>
+    </div>
+</div>
+
+<script src="lib/layui.js"></script>
+<script>
+    const BASE = '/ncyz';
+    const BIZ_TYPE_LABEL = { trench: '探方验收', relic: '遗迹登记审核', diary: '发掘日记审核' };
+    const TYPE_CLASS = { trench: 'tag-trench', relic: 'tag-relic', diary: 'tag-diary' };
+
+    let todos = [];
+    let activeType = '全部';
+    let activeTaskId = null;
+
+    function getRole() { return localStorage.getItem('nanchenCurrentRole'); }
+    function getUserName() { return localStorage.getItem('nanchenCurrentUser') || '--'; }
+
+    function esc(v) {
+        return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+    }
+
+    // 后端返回的 Date 字段序列化为带 UTC 时区的 ISO 字符串，数据库实际按中国本地时间（UTC+8）存储；
+    // 此函数统一换算为中国时区墙钟时间显示，兼容时间戳数字、[年,月,日,时,分,秒] 数组与空值。
+    function fmtChinaTime(v) {
+        if (v == null || v === '') return null;
+        var p = function (n) { return (n < 10 ? '0' : '') + n; };
+        if (typeof v === 'number') {
+            var cn = new Date(v + 480 * 60000);
+            return cn.getUTCFullYear() + '-' + p(cn.getUTCMonth() + 1) + '-' + p(cn.getUTCDate()) + ' ' + p(cn.getUTCHours()) + ':' + p(cn.getUTCMinutes()) + ':' + p(cn.getUTCSeconds());
+        }
+        if (Array.isArray(v)) {
+            return v[0] + '-' + p(v[1] || 1) + '-' + p(v[2] || 1) + ' ' + p(v[3] || 0) + ':' + p(v[4] || 0) + ':' + p(v[5] || 0);
+        }
+        var d = new Date(v);
+        if (isNaN(d.getTime())) return null;
+        var c = new Date(d.getTime() + 480 * 60000);
+        return c.getUTCFullYear() + '-' + p(c.getUTCMonth() + 1) + '-' + p(c.getUTCDate()) + ' ' + p(c.getUTCHours()) + ':' + p(c.getUTCMinutes()) + ':' + p(c.getUTCSeconds());
+    }
+    function fmtTime(s) {
+        return fmtChinaTime(s) || '';
+    }
+
+    function typeLabelOf(item) { return BIZ_TYPE_LABEL[item.bizType] || (item.bizTypeName || '其他审批'); }
+    function classOf(item) { return TYPE_CLASS[item.bizType] || ''; }
+
+    function buildTitleText(it) {
+        // 审批轮次：stageLabel 形如「初审-组长/指导老师/领队」「终审-...」，以「终审」开头即为终审轮
+        var stage = (it.stageLabel && it.stageLabel.indexOf('终审') === 0) ? '终审' : '初审';
+        // 日记待办标题：姓名 + 日记日期 + 日记审核
+        if (it.bizType === 'diary') {
+            return (it.applicantName || '') + ' ' + (it.diaryDate || '') + ' 日记审核';
+        }
+        if (it.bizType === 'relic') {
+            // 遗迹待办标题：探方号 + 圆点(·) + 遗迹号 + 初审(终审)
+            if (it.trenchCode || it.relicCode) {
+                return (it.trenchCode || '') + '·' + (it.relicCode || '') + ' ' + stage;
+            }
+            return (it.bizTypeName || '遗迹') + '审批';
+        }
+        // 探方待办标题：探方号(bizId) + 探方 + 初审(终审)
+        if (it.bizType === 'trench' && it.bizId) return (it.bizId) + ' 探方 ' + stage;
+        return (it.bizTypeName || '业务') + '审批';
+    }
+
+    function loadTodo() {
+        return fetch(BASE + '/approval/todoList?pageNum=1&pageSize=100', { credentials: 'include' })
+            .then(r => r.json())
+            .then(res => { todos = (res.list || []); });
+    }
+
+    function loadDoneCount() {
+        return fetch(BASE + '/approval/doneList?pageNum=1&pageSize=100', { credentials: 'include' })
+            .then(r => r.json())
+            .then(res => {
+                const list = (res.list || []);
+                const now = new Date();
+                const ym = now.getFullYear() + '-' + (now.getMonth() + 1);
+                const monthDone = list.filter(function (it) {
+                    const t = it.updateTime || it.createTime;
+                    return t && String(t).indexOf(ym) === 0;
+                });
+                return monthDone.length || list.length;
+            })
+            .catch(function () { return 0; });
+    }
+
+    function renderFilter() {
+        const types = ['全部'];
+        todos.forEach(function (it) {
+            const l = typeLabelOf(it);
+            if (types.indexOf(l) < 0) types.push(l);
+        });
+        document.getElementById('type-filter').innerHTML = types.map(function (t) {
+            const on = t === activeType;
+            return '<button class="chip' + (on ? ' active' : '') + '" onclick="setType(\'' + esc(t) + '\')" type="button">' + esc(t) + '</button>';
+        }).join('');
+    }
+
+    function render() {
+        const rows = activeType === '全部' ? todos : todos.filter(function (it) { return typeLabelOf(it) === activeType; });
+        const body = document.getElementById('message-body');
+        if (!rows.length) {
+            body.innerHTML = '<tr><td colspan="6"><div class="empty"><iconify-icon icon="lucide:inbox" style="font-size:34px;color:#b78336;"></iconify-icon><p style="margin-top:12px;">暂无待审批信息</p></div></td></tr>';
+        } else {
+            body.innerHTML = rows.map(function (it, i) {
+                return '<tr class="row-click" onclick="openApprovalDetail(\'' + esc(it.taskId) + '\')" title="点击查看业务详情">' +
+                    '<td class="col-idx">' + (i + 1) + '</td>' +
+                    '<td>' +
+                        '<div class="row-title">' + esc(buildTitleText(it)) + '</div>' +
+                        // 探方/遗迹标题已自带「探方号 + 类型/遗迹号 + 初审(终审)」，小字 bizId·stageLabel 冗余，去掉；日记标题仅「日记审批」，保留小字补充信息
+                        (it.bizType === 'relic' || it.bizType === 'trench' || it.bizType === 'diary' ? '' : '<div class="title-sub">' + esc(it.bizId || '') + ' · ' + esc(it.stageLabel || '') + '</div>') +
+                    '</td>' +
+                    '<td><span class="tag ' + classOf(it) + '">' + esc(typeLabelOf(it)) + '</span></td>' +
+                    '<td>' + esc(it.applicantName || '') + '</td>' +
+                    '<td style="white-space:nowrap;"><span class="status-chip">' + esc(it.statusName || '待审批') + '</span></td>' +
+                    '<td style="white-space:nowrap;">' + esc(fmtTime(it.createTime)) + '</td>' +
+                    '</tr>';
+            }).join('');
+        }
+
+        document.getElementById('stat-pending').textContent = todos.length;
+        document.getElementById('list-summary').textContent = '共 ' + todos.length + ' 条待审批记录，当前显示 ' + rows.length + ' 条';
+        document.getElementById('filter-hint').textContent = activeType === '全部' ? '显示全部待审批事项' : '筛选业务类型：' + activeType;
+        renderFilter();
+    }
+
+    function setType(t) { activeType = t; render(); }
+
+    function findTask(id) { return todos.find(function (it) { return it.taskId === id; }); }
+
+    function openApprovalDetail(taskId) {
+        const it = findTask(taskId);
+        if (!it) return;
+        // 打开待审批事项即视为已读：清除该业务的待办未读消息（侧边栏未读徽标 -1）
+        if (window.NC_markTodoRead) window.NC_markTodoRead(it.bizId);
+        // 探方审批：跳转探方详情页，在页面底部完成审批流操作
+        if (it.bizType === 'trench' && it.bizId) {
+            window.location.href = 'square-edit?trenchCode=' + encodeURIComponent(it.bizId) + '&taskId=' + encodeURIComponent(it.taskId) + '&fromApproval=1';
+            return;
+        }
+        // 遗迹审批：跳转遗迹详情页（relic-edit?dbId=...），页面顶部不显示按钮、底部展示审批流与通过/驳回
+        if (it.bizType === 'relic' && it.bizId) {
+            window.location.href = 'relic-edit?dbId=' + encodeURIComponent(it.bizId) + '&taskId=' + encodeURIComponent(it.taskId) + '&fromApproval=1';
+            return;
+        }
+        // 日记审批：跳转日记审核详情页（diary-edit?dbId=...），页面展示只读日记内容与审批流、通过/驳回
+        if (it.bizType === 'diary' && it.bizId) {
+            window.location.href = 'diary-edit?dbId=' + encodeURIComponent(it.bizId) + '&taskId=' + encodeURIComponent(it.taskId) + '&fromApproval=1';
+            return;
+        }
+        openDetail(taskId);
+    }
+
+    function openDetail(taskId) {
+        const it = findTask(taskId);
+        if (!it) return;
+        activeTaskId = taskId;
+        document.getElementById('detail-type').innerHTML = '<iconify-icon icon="lucide:badge-check"></iconify-icon>' + esc(typeLabelOf(it)) + ' · ' + esc(it.taskId);
+        document.getElementById('detail-title').textContent = buildTitleText(it);
+        document.getElementById('detail-meta').textContent = '提交人：' + (it.applicantName || '') + '　提交时间：' + fmtTime(it.createTime) + '　当前状态：' + (it.statusName || '待审批');
+        const desc = '业务编号：' + (it.bizId || '-') + '；业务类型：' + typeLabelOf(it) + '；当前审批阶段：' + (it.stageLabel || '-') +
+            '。请在下方完成审批操作，退回补充请填写意见。';
+        document.getElementById('detail-desc').textContent = desc;
+        const pending = it.status === 0 || it.statusName === '待审批';
+        document.getElementById('btn-approve').style.display = pending ? '' : 'none';
+        document.getElementById('btn-reject').style.display = pending ? '' : 'none';
+        document.getElementById('detail-modal').classList.add('show');
+    }
+
+    function closeDetail() {
+        document.getElementById('detail-modal').classList.remove('show');
+        activeTaskId = null;
+    }
+
+    function decide(action) {
+        if (!activeTaskId) { closeDetail(); return; }
+        if (action === 'approve') {
+            if (!confirm('确认通过该审批事项吗？')) return;
+            postDecision(activeTaskId, 'approve', '');
+        } else {
+            const op = prompt('请输入退回补充意见：', '');
+            if (op === null) return;
+            postDecision(activeTaskId, 'reject', op);
+        }
+    }
+
+    function postDecision(taskId, action, opinion) {
+        const url = BASE + '/' + (action === 'approve' ? 'approval/approve' : 'approval/reject') +
+            '?taskId=' + encodeURIComponent(taskId) + '&opinion=' + encodeURIComponent(opinion || '');
+        fetch(url, { method: 'POST', credentials: 'include' })
+            .then(r => r.json())
+            .then(function (res) {
+                layer.msg(res.message || (action === 'approve' ? '已通过' : '已退回'), { icon: res.code === '00000' ? 1 : 2 });
+                closeDetail();
+                loadAll();
+            })
+            .catch(function () { layer.msg('操作失败，请重试', { icon: 2 }); });
+    }
+
+    function markAllRead() {
+        fetch(BASE + '/message/markAllRead', { method: 'POST', credentials: 'include' })
+            .then(r => r.json())
+            .then(function () {
+                layer.msg('已将消息标为已读', { icon: 1 });
+                if (window.NC_refreshNavUnread) window.NC_refreshNavUnread();
+            })
+            .catch(function () { layer.msg('操作失败', { icon: 2 }); });
+    }
+
+    function loadAll() {
+        loadTodo().then(function () { render(); });
+        loadDoneCount().then(function (n) { document.getElementById('stat-done').textContent = n; });
+    }
+
+    // 角色门禁：数据报表、人员管理仅领队可见
+    try { if (getRole() === '1') { document.getElementById('nav-student').style.display = ''; document.getElementById('nav-report').style.display = ''; } } catch (e) {}
+
+    document.getElementById('current-user').textContent = getUserName();
+    loadAll();
+    setInterval(loadAll, 30000);
+</script>
+<script src="lib/nav-badge.js"></script>
+</body>
+</html>

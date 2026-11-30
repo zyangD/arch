@@ -1,0 +1,440 @@
+package com.arch.nancheng.web;
+
+import com.arch.nancheng.common.enums.ResultCodeEnum;
+import com.arch.nancheng.common.response.PageResult;
+import com.arch.nancheng.domain.relic.RelicAttachmentDO;
+import com.arch.nancheng.domain.relic.RelicInfoDetailVO;
+import com.arch.nancheng.domain.relic.RelicInfoRequestVO;
+import com.arch.nancheng.domain.relic.RelicInfoVO;
+import com.arch.nancheng.domain.user.UserInfoDO;
+import com.arch.nancheng.service.RelicInfoService;
+import com.arch.nancheng.service.DataPermissionService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import javax.servlet.http.HttpSession;
+
+import java.io.ByteArrayOutputStream;
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.Arrays;
+import java.util.Date;
+import java.util.List;
+
+/**
+ * 遗迹控制器类
+ * <p>
+ * 对外提供遗迹相关的查询与新增接口，所有请求统一由 {@link RelicInfoService} 完成业务处理。
+ * </p>
+ */
+@RestController
+@RequestMapping("/relic")
+public class RelicController {
+
+    /**
+     * 遗迹信息服务，负责遗迹数据的业务处理
+     */
+    @Autowired
+    private RelicInfoService relicInfoService;
+
+    @Autowired
+    private DataPermissionService dataPermissionService;
+
+    /**
+     * 请求级会话（Spring 注入请求作用域代理，按当前请求解析），供编辑权限守卫读取当前登录用户。
+     */
+    @Autowired
+    private HttpSession session;
+
+    /**
+     * 分页查询所有遗迹数据
+     * <p>通过页码与每页数量进行分页查询，返回分页结果（含当前页数据与总记录数）。
+     * 支持按遗迹名称 / 年代 / 遗迹编号模糊检索（条件为空时忽略）。</p>
+     *
+     * @param pageNum    页码，默认 1
+     * @param pageSize   每页数量，默认 10
+     * @param relicName  遗迹名称（模糊检索，可空）
+     * @param era        年代（模糊检索，可空）
+     * @param relicCode  遗迹编号（模糊检索，可空）
+     * @return 遗迹信息分页结果
+     */
+    @GetMapping("/listPage")
+    public PageResult<RelicInfoVO> selectAllPaged(@RequestParam(value = "pageNum", defaultValue = "1") long pageNum,
+                                                  @RequestParam(value = "pageSize", defaultValue = "10") long pageSize,
+                                                  @RequestParam(value = "relicName", required = false) String relicName,
+                                                  @RequestParam(value = "era", required = false) String era,
+                                                  @RequestParam(value = "relicCode", required = false) String relicCode,
+                                                  @RequestParam(value = "leaderName", required = false) String leaderName,
+                                                  @RequestParam(value = "trenchCode", required = false) String trenchCode,
+                                                  @RequestParam(value = "status", required = false) Integer status,
+                                                  HttpSession session) {
+        // 数据隔离：学生仅查本人负责的探方所属的遗迹；领队查全部
+        return relicInfoService.selectAllPaged(pageNum, pageSize, session, relicName, era, relicCode, leaderName, trenchCode, status);
+    }
+
+    /**
+     * 导出遗迹数据（Excel）
+     * <p>根据筛选条件查询全部遗迹（无分页），返回遗迹 VO 列表，由前端生成 Excel 文件
+     * （导出字段不含"发掘方式"）。学生角色自动隔离为本人名下数据。</p>
+     *
+     * @param relicName  遗迹名称（模糊检索，可空）
+     * @param era        年代（模糊检索，可空）
+     * @param relicCode  遗迹编号（模糊检索，可空）
+     * @param session    会话（用于角色数据隔离）
+     * @return 遗迹信息 VO 列表（由全局响应切面包装为 Result.success(data)）
+     */
+    @GetMapping("/exportData")
+    public List<RelicInfoVO> exportData(@RequestParam(value = "relicName", required = false) String relicName,
+                                        @RequestParam(value = "era", required = false) String era,
+                                        @RequestParam(value = "relicCode", required = false) String relicCode,
+                                        @RequestParam(value = "leaderName", required = false) String leaderName,
+                                        @RequestParam(value = "trenchCode", required = false) String trenchCode,
+                                        HttpSession session) {
+        return relicInfoService.exportData(relicName, era, relicCode, leaderName, trenchCode, session);
+    }
+
+    /**
+     * 组合导出（遗迹基本信息 + 附件）
+     * <p>将"原导出按钮的遗迹基本信息 Excel"与"各遗迹附件"合并为单个 ZIP 下载：
+     * 压缩包顶层为 Excel 文件「遗迹数据_YYYYMMDD.xls」（不含"发掘方式"列）；
+     * 其下为各遗迹附件，目录结构沿用单独导出附件的 {@code 遗迹编号/附件类型中文名/文件名} 两级目录。</p>
+     * <p>返回 {@link ResponseEntity}{@code <byte[]>}：若遗迹数据与附件均为空，返回 JSON 提示而非空包；
+     * 若部分附件磁盘文件缺失被跳过，附 {@code X-Export-Skipped} 头。采用 ResponseEntity 而非直接写响应，
+     * 以避免 {@code @RestController} 下全局响应切面把 {@code void} 返回二次包装成 {@code Result} 时与 {@code application/zip} 冲突。</p>
+     *
+     * @param relicName  遗迹名称（模糊检索，可空）
+     * @param era        年代（模糊检索，可空）
+     * @param relicCode  遗迹编号（模糊检索，可空）
+     * @param session    会话（用于角色数据隔离）
+     * @return 压缩包字节流（或空数据时的 JSON 提示）
+     */
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> exportCombined(@RequestParam(value = "relicName", required = false) String relicName,
+                              @RequestParam(value = "era", required = false) String era,
+                              @RequestParam(value = "relicCode", required = false) String relicCode,
+                              @RequestParam(value = "leaderName", required = false) String leaderName,
+                              @RequestParam(value = "trenchCode", required = false) String trenchCode,
+                              HttpSession session) {
+        // 1. 查询符合条件的遗迹基本信息与附件（均按会话角色隔离）
+        List<RelicInfoVO> relics = relicInfoService.exportData(relicName, era, relicCode, leaderName, trenchCode, session);
+        List<RelicAttachmentDO> attachments = relicInfoService.listExportAttachments(relicName, era, relicCode, leaderName, trenchCode, session);
+        // 2. 两者皆为空时返回 JSON 提示（前端据此弹窗，而非下载空包）
+        if ((relics == null || relics.isEmpty()) && (attachments == null || attachments.isEmpty())) {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            String msg = "{\"success\":false,\"message\":\"当前筛选条件下没有可导出的遗迹数据\"}";
+            return new ResponseEntity<>(msg.getBytes(StandardCharsets.UTF_8), headers, HttpStatus.OK);
+        }
+        // 3. 先在内存缓冲中打包为 ZIP，再作为字节流返回（返回 ResponseEntity<byte[]> 可避免被全局响应切面把 void 返回二次包装成 Result 而与 application/zip 冲突）
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        int written = relicInfoService.exportCombinedZip(relics, attachments, baos);
+        // 4. 组装 ZIP 下载响应（文件名含导出日期 YYYYMMDD）
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.valueOf("application/zip"));
+        String dateStr = new SimpleDateFormat("yyyyMMdd").format(new Date());
+        headers.setContentDispositionFormData("attachment", encodeFileName("遗迹数据导出_" + dateStr + ".zip"));
+        // 若部分附件文件缺失被跳过，附带头信息便于前端提示用户
+        int totalAtt = (attachments == null ? 0 : attachments.size());
+        int skipped = totalAtt - written;
+        if (skipped > 0) {
+            headers.set("X-Export-Skipped", String.valueOf(skipped));
+        }
+        return new ResponseEntity<>(baos.toByteArray(), headers, HttpStatus.OK);
+    }
+
+    /**
+     * 导出遗迹附件（领队角色可用）
+     * <p>根据筛选条件查询全部遗迹附件，并打包为 ZIP 下载：压缩包内以「遗迹编号」为一级文件夹，
+     * 再以「附件类型中文名」为二级文件夹分类存放原始文件。学生角色仅能导出本人名下探方所属遗迹的附件。</p>
+     * <p>返回 {@link ResponseEntity}{@code <byte[]>}：无数据 / 全部文件缺失时返回 JSON 提示而非空文件或坏包；
+     * 部分文件缺失被跳过则附 {@code X-Export-Skipped} 头。采用 ResponseEntity 以避免全局响应切面冲突。</p>
+     *
+     * @param relicName  遗迹名称（模糊检索，可空）
+     * @param era        年代（模糊检索，可空）
+     * @param relicCode  遗迹编号（模糊检索，可空）
+     * @param session    会话（用于角色数据隔离）
+     * @return 压缩包字节流（或空数据时的 JSON 提示）
+     */
+    @GetMapping("/exportAttachments")
+    public ResponseEntity<byte[]> exportAttachments(@RequestParam(value = "relicName", required = false) String relicName,
+                                  @RequestParam(value = "era", required = false) String era,
+                                  @RequestParam(value = "relicCode", required = false) String relicCode,
+                                  @RequestParam(value = "leaderName", required = false) String leaderName,
+                                  @RequestParam(value = "trenchCode", required = false) String trenchCode,
+                                  HttpSession session) {
+        // 1. 先查询符合条件的附件（兼做数据隔离与空数据判定）
+        List<RelicAttachmentDO> attachments = relicInfoService.listExportAttachments(relicName, era, relicCode, leaderName, trenchCode, session);
+        HttpHeaders headers = new HttpHeaders();
+        // 2. 无数据 / 全部文件缺失时返回 JSON 提示（前端据此弹窗，而非下载空文件或坏包）
+        if (attachments == null || attachments.isEmpty()) {
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            String msg = "{\"success\":false,\"message\":\"当前筛选条件下没有可导出的遗迹附件\"}";
+            return new ResponseEntity<>(msg.getBytes(StandardCharsets.UTF_8), headers, HttpStatus.OK);
+        }
+        // 3. 先在内存缓冲中打包为 ZIP，确认有实际条目后再作为字节流返回
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        int written = relicInfoService.exportAttachmentsZip(attachments, baos);
+        if (written == 0) {
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            String msg = "{\"success\":false,\"message\":\"当前筛选条件下没有可导出的遗迹附件文件（相关文件可能已从磁盘移除）\"}";
+            return new ResponseEntity<>(msg.getBytes(StandardCharsets.UTF_8), headers, HttpStatus.OK);
+        }
+        // 4. 组装 ZIP 下载响应（文件名含导出日期 YYYYMMDD）
+        headers.setContentType(MediaType.valueOf("application/zip"));
+        String dateStr = new SimpleDateFormat("yyyyMMdd").format(new Date());
+        headers.setContentDispositionFormData("attachment", encodeFileName("遗迹附件_" + dateStr + ".zip"));
+        // 若部分附件文件缺失被跳过，附带头信息便于前端提示用户
+        int skipped = attachments.size() - written;
+        if (skipped > 0) {
+            headers.set("X-Export-Skipped", String.valueOf(skipped));
+        }
+        return new ResponseEntity<>(baos.toByteArray(), headers, HttpStatus.OK);
+    }
+
+    /**
+     * 新增遗迹信息
+     * <p>通过请求体接收遗迹基本信息，完成数据校验与新增保存。</p>
+     *
+     * @param requestVO 遗迹新增请求对象，必填字段：relicCode（遗迹编号）、trenchCode（探方编号）
+     * @return 操作成功提示
+     */
+    @PostMapping("/addRelicInfo")
+    public String addRelicInfo(@RequestBody RelicInfoRequestVO requestVO) {
+        dataPermissionService.assertCanEditRelicByTrenchCode(session, requestVO.getTrenchCode());
+        relicInfoService.addRelicInfo(requestVO);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /**
+     * 根据主键更新遗迹信息
+     * <p>通过请求体接收遗迹基本信息（必填 dbId）与业务字段，完成数据校验后按主键更新遗迹记录。</p>
+     *
+     * @param requestVO 遗迹修改请求对象，必填字段：dbId（遗迹主键）、relicCode、trenchCode
+     * @return 操作成功提示
+     */
+    @PostMapping("/updateRelicInfo")
+    public String updateRelicInfo(@RequestBody RelicInfoRequestVO requestVO) {
+        // 按遗迹编号校验归属与审批状态（审批中/终审中禁止修改），trenchCode 仅用于数据归属判定时回退
+        dataPermissionService.assertCanEditRelicByRelicCode(session, requestVO.getRelicCode());
+        relicInfoService.updateRelicInfo(requestVO);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /**
+     * 根据遗迹主键查询遗迹完整详情
+     * <p>包含遗迹基本信息（含关联探方派生的工作区域/负责人）与附件信息，供遗迹编辑页加载使用。</p>
+     *
+     * @param dbId 遗迹主键（列表页"编辑"按钮传入）
+     * @return 遗迹详情 VO，若主键不存在则基本信息为 null
+     */
+    @GetMapping("/selectDetailByDbId")
+    public RelicInfoDetailVO selectDetailByDbId(@RequestParam("dbId") String dbId) {
+        return relicInfoService.selectDetailByDbId(dbId);
+    }
+
+    /**
+     * 上传遗迹附件
+     * <p>接收附件文件（multipart/form-data），按遗迹编号与文件类型落盘保存并登记附件记录。</p>
+     *
+     * @param relicCode 遗迹编号，如 H01
+     * @param fileType  文件类型（1~12，见 RelicAttachmentTypeEnum）
+     * @param subType   附件子分类（可选）：照片 fileType=9 为发掘阶段 1~5；绘图 fileType=10 为 1=电子版、2=扫描版；其余类型不允许携带
+     * @param file      上传的文件
+     */
+    @PostMapping("/uploadAttachment")
+    public void uploadAttachment(@RequestParam("relicCode") String relicCode,
+                                 @RequestParam("fileType") Integer fileType,
+                                 @RequestParam(value = "subType", required = false) Integer subType,
+                                 @RequestParam("file") MultipartFile file) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        relicInfoService.uploadAttachment(relicCode, fileType, subType, file);
+    }
+
+    /**
+     * 删除遗迹附件
+     * <p>根据附件主键，将磁盘文件重命名标记（文件名后缀加"已删除"），并将附件记录逻辑删除（删除标志位置为 1）。</p>
+     *
+     * @param dbId 附件主键
+     */
+    @PostMapping("/deleteAttachment")
+    public void deleteAttachment(@RequestParam("dbId") String dbId) {
+        dataPermissionService.assertCanEditRelicByDbId(session, dbId);
+        relicInfoService.deleteAttachment(dbId);
+    }
+
+    /**
+     * 根据遗迹附件主键下载文件
+     * <p>根据附件主键查询附件记录并读取磁盘文件内容，以附件形式（Content-Disposition: attachment）
+     * 返回文件流；响应文件名优先使用原始文件名（fileName），缺失时回退为存储文件名。</p>
+     *
+     * @param dbId 附件主键
+     * @return 文件下载响应（含文件字节流与下载头）
+     */
+    @GetMapping("/downloadAttachment")
+    public ResponseEntity<byte[]> downloadAttachment(@RequestParam("dbId") String dbId) {
+        // 1. 查询附件记录，获取原始文件名（用于下载时展示）
+        RelicAttachmentDO attachment = relicInfoService.getAttachmentById(dbId);
+        String downloadName = attachment != null && attachment.getFileName() != null
+                ? attachment.getFileName()
+                : dbId;
+        // 2. 读取文件字节内容（记录/文件缺失时返回 404，交由前端提示，避免异常被包成 JSON）
+        byte[] bytes;
+        try {
+            bytes = relicInfoService.downloadAttachment(dbId);
+        } catch (RuntimeException e) {
+            return new ResponseEntity<>(org.springframework.http.HttpStatus.NOT_FOUND);
+        }
+        // 3. 组装下载响应头（文件名做 URL 编码，兼容中文名）
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(downloadName));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /**
+     * 根据遗迹附件主键在线预览文件
+     * <p>与下载不同，本接口以 {@code Content-Disposition: inline} 返回，并按文件扩展名设置正确的
+     * MIME 类型（图片 / 视频 / PDF），使浏览器能够直接渲染、无需先下载到本地。视频类文件支持
+     * HTTP Range 请求，便于在浏览器中拖动进度条。</p>
+     *
+     * @param dbId        附件主键
+     * @param rangeHeader 浏览器可能携带的 Range 请求头（用于视频分段加载）
+     * @return 文件预览响应（内联展示）
+     */
+    @GetMapping("/previewAttachment")
+    public ResponseEntity<byte[]> previewAttachment(@RequestParam("dbId") String dbId,
+                                                   @RequestHeader(value = "Range", required = false) String rangeHeader) {
+        // 1. 查询附件记录，获取原始文件名（用于推断 MIME 类型与预览标题）
+        RelicAttachmentDO attachment = relicInfoService.getAttachmentById(dbId);
+        if (attachment == null) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.NOT_FOUND).body(null);
+        }
+        // 2. 读取文件字节内容（文件缺失时返回 404，避免异常暴露）
+        byte[] bytes;
+        try {
+            bytes = relicInfoService.downloadAttachment(dbId);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.NOT_FOUND).body(null);
+        }
+        String name = attachment.getFileName() != null && !attachment.getFileName().trim().isEmpty()
+                ? attachment.getFileName()
+                : (attachment.getFileUrl() != null ? attachment.getFileUrl() : dbId);
+        MediaType mediaType = detectMediaType(name);
+
+        // 3. 组装内联预览响应头（文件名做 URL 编码，兼容中文名）
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(mediaType);
+        headers.setContentDispositionFormData("inline", encodeFileName(name));
+        headers.set("Accept-Ranges", "bytes");
+        long total = bytes.length;
+
+        // 4. 处理 Range 请求（视频拖动进度条）：仅返回请求区间，状态码 206
+        if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
+            String range = rangeHeader.substring("bytes=".length()).split(",")[0].trim();
+            long start = 0;
+            long end = total - 1;
+            try {
+                if (range.contains("-")) {
+                    String[] parts = range.split("-");
+                    if (!parts[0].isEmpty()) {
+                        start = Long.parseLong(parts[0]);
+                    }
+                    if (parts.length > 1 && !parts[1].isEmpty()) {
+                        end = Long.parseLong(parts[1]);
+                    }
+                }
+                if (end >= total) {
+                    end = total - 1;
+                }
+                if (start < 0 || start > end || start >= total) {
+                    headers.set("Content-Range", "bytes */" + total);
+                    return new ResponseEntity<>(org.springframework.http.HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE);
+                }
+            } catch (NumberFormatException e) {
+                start = 0;
+                end = total - 1;
+            }
+            long len = end - start + 1;
+            byte[] slice = Arrays.copyOfRange(bytes, (int) start, (int) end + 1);
+            headers.setContentLength(len);
+            headers.set("Content-Range", "bytes " + start + "-" + end + "/" + total);
+            return new ResponseEntity<>(slice, headers, org.springframework.http.HttpStatus.PARTIAL_CONTENT);
+        }
+
+        headers.setContentLength(total);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /**
+     * 根据文件名扩展名推断预览所需的 MIME 类型。
+     * 仅识别图片、视频、PDF 等浏览器可直接渲染的类型，其余回退为 application/octet-stream。
+     *
+     * @param fileName 文件名（含扩展名）
+     * @return 对应的 MediaType
+     */
+    private MediaType detectMediaType(String fileName) {
+        if (fileName == null) {
+            return MediaType.APPLICATION_OCTET_STREAM;
+        }
+        String lower = fileName.toLowerCase();
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+            return MediaType.IMAGE_JPEG;
+        }
+        if (lower.endsWith(".png")) {
+            return MediaType.IMAGE_PNG;
+        }
+        if (lower.endsWith(".gif")) {
+            return MediaType.IMAGE_GIF;
+        }
+        if (lower.endsWith(".webp")) {
+            return MediaType.valueOf("image/webp");
+        }
+        if (lower.endsWith(".bmp")) {
+            return MediaType.valueOf("image/bmp");
+        }
+        if (lower.endsWith(".mp4")) {
+            return MediaType.valueOf("video/mp4");
+        }
+        if (lower.endsWith(".mov")) {
+            return MediaType.valueOf("video/quicktime");
+        }
+        if (lower.endsWith(".webm")) {
+            return MediaType.valueOf("video/webm");
+        }
+        if (lower.endsWith(".pdf")) {
+            return MediaType.APPLICATION_PDF;
+        }
+        return MediaType.APPLICATION_OCTET_STREAM;
+    }
+
+    /**
+     * 对下载文件名做 UTF-8 URL 编码，避免中文文件名在响应头中乱码。
+     *
+     * @param fileName 文件名
+     * @return 编码后的文件名
+     */
+    private String encodeFileName(String fileName) {
+        if (fileName == null) {
+            return "attachment";
+        }
+        try {
+            return URLEncoder.encode(fileName, "UTF-8").replace("+", "%20");
+        } catch (UnsupportedEncodingException e) {
+            return fileName;
+        }
+    }
+}

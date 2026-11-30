@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>南城遗址数据汇总系统｜探方数据管理</title>
+<link rel="stylesheet" href="lib/layui.css">
+<script src="lib/iconify-icons.js"></script>
+<script src="lib/iconify-icon.min.js"></script>
+<style>
+:root{
+  --c-bg:#eee4d0; --c-bg2:#fbf6e9; --c-card:#fff9e9; --c-card-dark:#f3ead8;
+  --c-side:#3c2417; --c-side-text:#ead9b7; --c-side-muted:#bd9a67; --c-side-hover:#593a24; --c-side-border:rgba(141,100,53,.5);
+  --c-text:#392419; --c-text2:#76583d; --c-muted:#9a7955; --c-accent:#95622d; --c-accent2:#b78336;
+  --c-border:#d8c4a2; --c-danger:#a85b35;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--c-bg);color:var(--c-text);font-size:14px;}
+a{text-decoration:none;color:inherit;}
+.nc-layout{display:flex;min-height:100vh;}
+.nc-side{width:256px;flex-shrink:0;background:var(--c-side);color:var(--c-side-text);display:flex;flex-direction:column;}
+.nc-brand{display:flex;align-items:center;gap:12px;padding:24px;border-bottom:1px solid var(--c-side-border);}
+.nc-brand:hover{background:var(--c-side-hover);}
+.nc-brand-icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--c-accent2);display:flex;align-items:center;justify-content:center;color:var(--c-accent2);font-size:20px;}
+.nc-brand-name{display:block;font-weight:700;letter-spacing:.05em;}
+.nc-brand-sub{display:block;font-size:10px;color:var(--c-side-muted);margin-top:2px;}
+.nc-nav{padding:16px;display:flex;flex-direction:column;gap:8px;}
+.nc-nav a{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;font-size:14px;color:var(--c-side-text);}
+.nc-nav a:hover{background:var(--c-side-hover);}
+.nc-nav a.active{background:var(--c-side-hover);color:#f4d58e;}
+.nc-side-foot{padding:20px;border-top:1px solid var(--c-side-border);font-size:12px;color:var(--c-side-muted);text-align:center;margin-top:auto;}
+.nc-main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.nc-header{height:80px;background:var(--c-bg2);border-bottom:1px solid var(--c-border);padding:0 36px;display:flex;align-items:center;justify-content:space-between;}
+.nc-header-sub{font-size:12px;color:var(--c-muted);margin-bottom:2px;}
+.nc-header-title{font-size:22px;font-weight:700;}
+.nc-header-right{display:flex;align-items:center;gap:20px;}
+.nc-user{font-size:14px;font-weight:600;color:var(--c-text2);}
+.nc-link{font-size:14px;color:var(--c-text2);}
+.nc-link:hover{color:var(--c-accent);}
+.nc-body{padding:36px;width:100%;}
+.nc-page-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px;}
+.nc-title{font-size:22px;font-weight:700;}
+.nc-desc{font-size:13px;color:var(--c-muted);margin-top:4px;}
+.nc-card{background:var(--c-card);border:1px solid var(--c-border);border-radius:12px;box-shadow:0 1px 3px rgba(76,40,14,.08);}
+.nc-table{width:100%;border-collapse:collapse;}
+.nc-table thead{background:var(--c-card-dark);color:var(--c-text2);}
+.nc-table th{text-align:left;padding:14px 18px;font-weight:600;font-size:13px;white-space:nowrap;}
+.nc-table td{padding:14px 18px;border-bottom:1px solid #eee2cc;font-size:14px;}
+.nc-table tbody tr:hover{background:#f7f0e2;}
+.nc-idx{color:var(--c-accent);font-weight:600;}
+.nc-pagebar{display:flex;justify-content:space-between;align-items:center;margin-top:20px;flex-wrap:wrap;gap:12px;padding-left: 18px;}
+.nc-pagebar .summary{font-size:13px;color:var(--c-muted);}
+.nc-btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:.15s;background:none;}
+.nc-btn-primary{background:var(--c-side);color:#fff3d2;}
+.nc-btn-primary:hover{background:#4f2b13;}
+.nc-btn-link{color:var(--c-accent);}
+.nc-btn-link:hover{color:#4f2b13;}
+.nc-btn-default{border:1px solid var(--c-border);background:var(--c-card);color:var(--c-text2);}
+.nc-btn-default:hover{background:var(--c-card-dark);border-color:var(--c-accent2);}
+/* 领队专属：检索栏 */
+.nc-filter{padding:18px 22px;margin-bottom:22px;}
+.nc-filter-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.nc-filter-label{font-size:13px;color:var(--c-text2);font-weight:600;white-space:nowrap;}
+.nc-input{height:38px;min-width:160px;padding:0 12px;border:1px solid var(--c-border);border-radius:8px;background:#fffdf7;font-size:14px;color:var(--c-text);outline:none;transition:.15s;}
+.nc-input:focus{border-color:var(--c-accent2);box-shadow:0 0 0 3px rgba(183,131,54,.15);}
+.nc-filter-select{appearance:none;-webkit-appearance:none;-moz-appearance:none;padding-right:28px;background-color:#fffdf7;background-image:linear-gradient(45deg,transparent 50%,var(--c-text2) 50%),linear-gradient(135deg,var(--c-text2) 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;cursor:pointer;}
+.nc-filter-actions{display:flex;align-items:center;gap:10px;margin-left:auto;}
+</style>
+</head>
+<body>
+<div class="nc-layout">
+  <aside class="nc-side">
+    <a class="nc-brand" href="index"><span class="nc-brand-icon"><iconify-icon icon="lucide:landmark"></iconify-icon></span><span><span class="nc-brand-name">南城遗址</span><span class="nc-brand-sub">数据管理平台</span></span></a>
+    <nav class="nc-nav">
+      <a href="index"><iconify-icon icon="lucide:house"></iconify-icon>数据总览</a>
+      <a class="active" href="excavation-list"><iconify-icon icon="lucide:layers-3"></iconify-icon>探方数据管理</a>
+      <a href="relic-list"><iconify-icon icon="lucide:archive"></iconify-icon>遗迹数据管理</a>
+      <a href="diary-management"><iconify-icon icon="lucide:notebook-pen"></iconify-icon>发掘日记管理</a>
+      <a href="ai-workbench"><iconify-icon icon="lucide:bot"></iconify-icon>AI工作台</a>
+      <a id="nav-approval" href="message-center"><iconify-icon icon="lucide:clipboard-check"></iconify-icon>审批中心<span class="nc-nav-badge" id="nav-pending-count" style="display:none"></span></a>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='4'){document.getElementById('nav-approval').style.display='none';}}catch(e){}</script>
+
+      <details class="nc-nav-group" id="nav-report" style="border-radius:8px;display:none;">
+        <summary style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;color:var(--c-side-text);cursor:pointer;list-style:none;"><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</summary>
+        <a href="trench-report" style="display:block;padding:9px 16px 9px 46px;border-radius:8px;color:var(--c-side-muted);font-size:13px;">探方基本数据</a>
+      </details>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-report').style.display='';}}catch(e){}</script>
+      <a id="nav-student" href="student-management" style="display:none;"><iconify-icon icon="lucide:users"></iconify-icon>人员管理</a>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-student').style.display='';}}catch(e){}</script>
+    </nav>
+    <div class="nc-side-foot">南城遗址 · 发掘项目</div>
+  </aside>
+  <div class="nc-main">
+    <header class="nc-header">
+      <div><div class="nc-header-sub">南城遗址 · 发掘项目</div><div class="nc-header-title">郑州大学考古文化遗产学院</div></div>
+      <div class="nc-header-right"><span class="nc-user" id="current-user">nanchen-team</span><a class="nc-link" href="/ncyz/user/logout" onclick="localStorage.removeItem('nanchenCurrentUser')">退出</a></div>
+    </header>
+    <div class="nc-body">
+      <div class="nc-page-head"><div><div class="nc-title">探方数据管理</div><div class="nc-desc">管理发掘探方基础信息</div></div></div>
+      <!-- 检索栏：按探方编号 / 发掘区号筛选，并支持导出（对所有角色展示，后端按会话隔离各自数据） -->
+      <div class="nc-card nc-filter" id="trench-filter-bar">
+        <div class="nc-filter-row">
+          <label class="nc-filter-label" for="search-trench-code">探方编号</label>
+          <input class="nc-input" id="search-trench-code" type="text" autocomplete="off">
+          <label class="nc-filter-label" for="search-area-code">发掘区号</label>
+          <select class="nc-input nc-filter-select" id="search-area-code">
+            <option value="">全部</option>
+          </select>
+          <label class="nc-filter-label nc-hide-student" for="search-leader-name">负责人</label>
+          <input class="nc-input nc-hide-student" id="search-leader-name" type="text" autocomplete="off">
+          <label class="nc-filter-label" for="search-status">审批状态</label>
+          <select class="nc-input nc-filter-select" id="search-status">
+            <option value="">全部</option>
+            <option value="0">保存</option>
+            <option value="1">初审中</option>
+            <option value="2">初审通过待终审</option>
+            <option value="3">终审中</option>
+            <option value="4">已通过</option>
+            <option value="6">初审驳回</option>
+            <option value="7">终审驳回</option>
+            <option value="8">已撤销</option>
+          </select>
+          <div class="nc-filter-actions">
+            <button class="nc-btn nc-btn-primary" type="button" id="btn-search"><iconify-icon icon="lucide:search"></iconify-icon>查询</button>
+            <button class="nc-btn nc-btn-default" type="button" id="btn-reset"><iconify-icon icon="lucide:rotate-ccw"></iconify-icon>重置</button>
+            <button class="nc-btn nc-btn-default" type="button" id="btn-export"><iconify-icon icon="lucide:download"></iconify-icon>导出</button>
+          </div>
+        </div>
+      </div>
+      <div class="nc-card">
+        <div style="overflow-x:auto;"><table class="nc-table"><thead><tr><th>序号</th><th>年度</th><th>探方编号</th><th>发掘区号</th><th>探方负责人</th><th>审批状态</th><th>操作</th></tr></thead><tbody id="record-body"></tbody></table></div>
+        <div class="nc-pagebar"><div class="summary" id="summary"></div><div id="page"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="lib/layui.js"></script>
+<script>
+/* 探方数据列表 —— 对接 TrenchController.selectAllPaged 接口
+   接口：GET /trench/listPage?pageNum=1&pageSize=10
+   返回体（PageResult 未被 GlobalResponseBodyAdvice 二次包裹）：
+   { pageNum, pageSize, total, totalPage, list:[ TrenchInfoVO{ dbId, trenchCode, areaCode, leaderCode, leaderName, year } ] } */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let laypage, layer, page=1, size=10, isLeader=false;
+/* 当前角色是否可编辑：领队(role=1)可编辑全部、学生(role=4)/组长(role=3)仅可编辑「探方负责人=本人」的数据；指导老师只读 */
+const CURRENT_ROLE=Number(localStorage.getItem('nanchenCurrentRole')||'0');
+const CURRENT_USER_CODE=localStorage.getItem('nanchenCurrentUserCode')||localStorage.getItem('nanchenCurrentCode')||'';
+const CAN_EDIT=(CURRENT_ROLE===1||CURRENT_ROLE===3||CURRENT_ROLE===4);
+/* 学生角色(role=4)不显示检索栏「负责人」项 */
+if(CURRENT_ROLE===4){document.querySelectorAll('.nc-hide-student').forEach(el=>el.style.display='none');}
+/* 发掘区号下拉选项：固定 1/2/3/4，value 直接为区号，后端按 AREA_CODE 精确匹配 */
+function fillAreaCodeOptions(){
+  const sel=$('search-area-code');
+  if(!sel || sel.dataset.filled==='1') return;
+  let html='<option value="">全部</option>';
+  ['1','2','3','4'].forEach(function(v){
+    html+='<option value="'+v+'">'+v+'</option>';
+  });
+  sel.innerHTML=html;
+  sel.dataset.filled='1';
+}
+
+function apiUrl(p, s){
+  let url='/ncyz/trench/listPage?pageNum='+p+'&pageSize='+s;
+  const tc=($('search-trench-code')?$('search-trench-code').value:'').trim();
+  const ac=($('search-area-code')?$('search-area-code').value:'').trim();
+  const ln=($('search-leader-name')?$('search-leader-name').value:'').trim();
+  const st=($('search-status')?$('search-status').value:'').trim();
+  if(tc) url+='&trenchCode='+encodeURIComponent(tc);
+  if(ac) url+='&areaCode='+encodeURIComponent(ac);
+  if(ln) url+='&leaderName='+encodeURIComponent(ln);
+  if(st!=='') url+='&status='+encodeURIComponent(st);
+  return url;
+}
+
+// 学生(role=4)/组长(role=3) 仅可编辑「探方负责人 = 本人」的数据（绝不含组员数据），
+// 且在 初审中(1)/终审中(3)/已通过(4) 状态下仅可查看，列表标注「查看」而非「编辑」。
+// 已撤销(8) 是申请人撤销审批流后的状态，与保存(0)/驳回态一致，可继续编辑并重新发起初审，故不在只读集合内。
+function canEditRow(row){
+  if(!CAN_EDIT) return false;                  // 指导老师只读
+  if(CURRENT_ROLE===1) return true;            // 领队所有状态始终可编辑全部数据
+  // 学生/组长：必须是探方负责人本人才可编辑，组员数据一律显示「查看」
+  if(CURRENT_ROLE===3||CURRENT_ROLE===4){
+    if(!CURRENT_USER_CODE || !row || !row.leaderCode || row.leaderCode!==CURRENT_USER_CODE) return false;
+  }
+  return !(row && (row.status===1||row.status===3||row.status===4)); // 仅 1/3/4 只读
+}
+function renderRows(list){
+  if(!list || !list.length){
+    $('record-body').innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--c-muted);padding:28px;">暂无探方数据</td></tr>';
+    return;
+  }
+  $('record-body').innerHTML=list.map((row,o)=>{
+    const i=(page-1)*size+o;
+    const code=encodeURIComponent(row.trenchCode ?? '');
+    return '<tr>'
+      + '<td class="nc-idx">'+(i+1)+'</td>'
+      + '<td>'+esc(row.year ?? '')+'</td>'
+      + '<td style="font-weight:700;">'+esc(row.trenchCode ?? '')+'</td>'
+      + '<td>'+esc(row.areaCode ?? '')+'</td>'
+      + '<td>'+esc(row.leaderName ?? '')+'</td>'
+      + '<td>'+approvalStatusBadge(row.status)+'</td>'
+      + '<td><a class="nc-btn-link" href="square-edit?trenchCode='+code+'">'+(canEditRow(row)?'编辑':'查看')+'</a></td>'
+      + '</tr>';
+  }).join('');
+}
+
+// 审批状态徽标（探方/遗迹通用）：0保存 1初审中 2初审通过待终审 3终审中 4已通过 6初审驳回 7终审驳回 8已撤销（5已驳回不用于探方/遗迹，仅日记）
+function approvalStatusBadge(st){
+  st=(st!=null)?st:0;
+  const map={0:['保存','#eee2cc','#76583d'],1:['初审中','#e3edf7','#2f6fb3'],2:['初审通过待终审','#fbeede','#b78336'],3:['终审中','#e3edf7','#2f6fb3'],4:['已通过','#e6f4ea','#2e7d4f'],6:['初审驳回','#fbe2da','#a85b35'],7:['终审驳回','#f6d3c8','#9c3b21'],8:['已撤销','#e6e8eb','#55606e']};
+  const c=map[st]||['保存','#eee2cc','#76583d'];
+  return '<span style="display:inline-block;padding:2px 10px;border-radius:10px;font-size:12px;font-weight:600;background:'+c[1]+';color:'+c[2]+';">'+c[0]+'</span>';
+}
+
+function loadPage(p, s){
+  page=p; size=s;
+  fetch(apiUrl(p, s), {credentials:'include'})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(res){
+      const list=res.list || [];
+      const total=res.total || 0;
+      renderRows(list);
+      $('summary').textContent='共 '+total+' 条记录';
+      laypage.render({
+        elem:'page',
+        count:total,
+        limit:s,
+        curr:p,
+        theme:'#95622d',
+        layout:['prev','page','next','limit'],
+        limits:[5,10,20],
+        jump:function(obj, first){
+          if(!first){ loadPage(obj.curr, obj.limit); }
+        }
+      });
+    })
+    .catch(function(err){
+      layer.msg('加载探方数据失败：'+err.message, {icon:2});
+      renderRows([]);
+    });
+}
+
+/* 角色控制：仅领队（role=1）可见检索栏与导出按钮 */
+function applyTrenchRole(){
+  // 检索栏与导出按钮对所有角色展示；后端按会话隔离各自数据，学生仅能查/导出本人名下探方
+  const bar=$('trench-filter-bar');
+  if(bar){ bar.style.display = ''; }
+}
+
+/* 检索：以当前输入条件回到第 1 页 */
+function doSearch(){ loadPage(1, size); }
+
+/* 重置检索条件 */
+function doReset(){
+  if($('search-trench-code')) $('search-trench-code').value='';
+  if($('search-area-code')) $('search-area-code').value='';
+  if($('search-leader-name')) $('search-leader-name').value='';
+  if($('search-status')) $('search-status').value='';
+  loadPage(1, size);
+}
+
+/* 生成 YYYYMMDD 格式日期串，用于导出文件名 */
+function todayStr(){
+  const n=new Date();const p=function(x){return (x<10?'0':'')+x;};
+  return n.getFullYear()+p(n.getMonth()+1)+p(n.getDate());
+}
+
+/* ============ 合并导出（探方基本信息 Excel + 各探方附件，打包为单个 ZIP） ============ */
+/* 导出按钮：调用后端 /trench/export 获取组合 ZIP——压缩包顶层为「探方数据_YYYYMMDD.xls」（探方基本信息，多 sheet），
+   其下为各探方附件，目录结构沿用单独导出附件的 探方编号/附件类型中文名/文件名 两级目录。
+   下载采用隐藏 iframe 触发浏览器原生附件下载：在用户点击（手势）内同步发起，稳定且支持大文件流式下载；
+   规避旧实现 fetch+blob+URL.createObjectURL 在部分浏览器下因「过早 revoke(2s) 中断大文件下载」或
+   「异步 fetch 后用户手势失效导致下载被拦截」而表现为“导出失败”的问题。
+   空数据（后端返回 application/json 且不含 Content-Disposition: attachment）会被渲染进隐藏 iframe，
+   据此给出友好提示，而不会产生一个装着 JSON 的假 .zip。 */
+function exportTrenchCombined(){
+  if(!layer){ return; }
+  const tc=($('search-trench-code')?$('search-trench-code').value:'').trim();
+  const ac=($('search-area-code')?$('search-area-code').value:'').trim();
+  const ln=($('search-leader-name')?$('search-leader-name').value:'').trim();
+  const st=($('search-status')?$('search-status').value:'').trim();
+  const params=[];
+  if(tc) params.push('trenchCode='+encodeURIComponent(tc));
+  if(ac) params.push('areaCode='+encodeURIComponent(ac));
+  if(ln) params.push('leaderName='+encodeURIComponent(ln));
+  if(st!=='') params.push('status='+encodeURIComponent(st));
+  const url='/ncyz/trench/export'+(params.length?('?'+params.join('&')):'');
+  const loadIdx=layer.load(1, {shade:0.3});
+  const frame=document.createElement('iframe');
+  frame.style.display='none';
+  frame.name='trench_export_frame_'+(+new Date());
+  let handled=false;
+  function finishAsEmpty(msg){
+    if(handled){ return; }
+    handled=true;
+    layer.close(loadIdx);
+    layer.msg(msg || '当前筛选条件下没有可导出的探方数据', {icon:0});
+    setTimeout(function(){ try{ document.body.removeChild(frame); }catch(e){} }, 3000);
+  }
+  frame.onload=function(){
+    // 仅当响应被渲染进 iframe（即空数据的 JSON，无附件下载）时才会触发 onload
+    try{
+      const doc=frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+      const txt=doc && doc.body ? (doc.body.innerText || '') : '';
+      if(txt && txt.trim().charAt(0)==='{'){
+        let msg='';
+        try{ const j=JSON.parse(txt); msg=j && j.message ? j.message : ''; }catch(e){}
+        finishAsEmpty(msg);
+      }
+    }catch(e){ /* 跨域/无权限读取时忽略，按成功（已触发下载）处理 */ }
+  };
+  frame.onerror=function(){
+    if(handled){ return; }
+    handled=true;
+    layer.close(loadIdx);
+    layer.msg('导出失败：下载被浏览器拦截，请允许本站点下载或重试', {icon:2});
+    try{ document.body.removeChild(frame); }catch(e){}
+  };
+  document.body.appendChild(frame);
+  // 关键：在用户手势内同步发起原生下载（避免异步 fetch 后用户手势失效 / 过早 revoke 导致下载中断）
+  frame.src=url;
+  // 兜底：数据量较大时附件下载不会触发 iframe.onload，约 1.5s 后关闭 loading 并提示已触发
+  setTimeout(function(){
+    if(handled){ return; }
+    layer.close(loadIdx);
+    layer.msg('正在导出「探方数据导出_'+todayStr()+'.zip」…', {icon:1, time:4000});
+    setTimeout(function(){ try{ document.body.removeChild(frame); }catch(e){} }, 8000);
+  }, 1500);
+}
+
+layui.use(['laypage','layer'], function(){
+  laypage=layui.laypage;
+  layer=layui.layer;
+  $('current-user').textContent=localStorage.getItem('nanchenCurrentUser')||'nanchen-team';
+  applyTrenchRole();
+  fillAreaCodeOptions();   // 填充"发掘区号"下拉选项（1/2/3/4）
+  // 检索/重置/导出按钮事件（仅领队可见，但统一绑定以防角色切换）
+  if($('btn-search')) $('btn-search').addEventListener('click', doSearch);
+  if($('btn-reset')) $('btn-reset').addEventListener('click', doReset);
+  if($('btn-export')) $('btn-export').addEventListener('click', exportTrenchCombined);
+  loadPage(1, size);
+});
+</script>
+<script src="lib/nav-badge.js"></script>
+</body>
+</html>

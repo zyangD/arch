@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arch.nancheng.dao.relic.RelicInfoMapper">
+
+    <resultMap id="BaseResultMap" type="com.arch.nancheng.domain.relic.RelicInfoDO">
+        <id column="DB_ID" property="dbId"/>
+        <result column="RELIC_CODE" property="relicCode"/>
+        <result column="TRENCH_CODE" property="trenchCode"/>
+        <result column="RELIC_NAME" property="relicName"/>
+        <result column="ERA" property="era"/>
+        <result column="YEAR" property="year"/>
+        <result column="PLANE_SHAPE" property="planeShape"/>
+        <result column="PROFILE_SHAPE" property="profileShape"/>
+        <result column="OPEN_LAYER" property="openLayer"/>
+        <result column="DISTURB_SITUATION" property="disturbSituation"/>
+        <result column="EXCAV_METHOD" property="excavMethod"/>
+        <result column="ACCUM_FEATURE" property="accumFeature"/>
+        <result column="RELIC_RELATION" property="relicRelation"/>
+        <result column="AREA_CODE" property="areaCode"/>
+        <result column="LEADER_NAME" property="leaderName"/>
+        <result column="LEADER_CODE" property="leaderCode"/>
+        <result column="CREATE_TIME" property="createTime" typeHandler="com.arch.nancheng.common.handler.DateTypeHandler"/>
+        <result column="UPDATE_TIME" property="updateTime" typeHandler="com.arch.nancheng.common.handler.DateTypeHandler"/>
+        <result column="STATUS" property="status"/>
+        <result column="DELETE_FLAG" property="deleteFlag"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        DB_ID, RELIC_CODE, TRENCH_CODE, RELIC_NAME, ERA, YEAR, PLANE_SHAPE, PROFILE_SHAPE,
+        OPEN_LAYER, DISTURB_SITUATION, EXCAV_METHOD, ACCUM_FEATURE, RELIC_RELATION,
+        CREATE_TIME, UPDATE_TIME, STATUS, DELETE_FLAG
+    </sql>
+
+    <!-- 分页查询所有遗迹数据（排除已删除），LEFT JOIN 探方取出工作区域与负责人；支持按遗迹名称/年代/遗迹编号模糊检索 -->
+    <select id="selectAllPaged" resultMap="BaseResultMap">
+        SELECT r.DB_ID,RELIC_CODE, r.TRENCH_CODE, r.RELIC_NAME, r.ERA, r.YEAR, r.PLANE_SHAPE, r.PROFILE_SHAPE,
+               r.OPEN_LAYER, r.DISTURB_SITUATION, r.EXCAV_METHOD, r.ACCUM_FEATURE, r.RELIC_RELATION,
+               r.CREATE_TIME, r.UPDATE_TIME, r.DELETE_FLAG, r.STATUS,
+        t.AREA_CODE,
+        t.LEADER_NAME,
+        t.LEADER_CODE
+        FROM relic_info r
+        LEFT JOIN trench_info t ON r.TRENCH_CODE = t.TRENCH_CODE AND t.DELETE_FLAG = 0
+        WHERE r.DELETE_FLAG = 0
+        <if test="visibleCodes != null and visibleCodes.size > 0">
+            AND t.LEADER_Code IN
+            <foreach collection="visibleCodes" item="c" open="(" separator="," close=")">#{c}</foreach>
+        </if>
+        <if test="relicName != null and relicName != ''">
+            AND r.RELIC_NAME LIKE CONCAT('%', #{relicName}, '%')
+        </if>
+        <if test="era != null and era != ''">
+            AND r.ERA LIKE CONCAT('%', #{era}, '%')
+        </if>
+        <if test="relicCode != null and relicCode != ''">
+            AND r.RELIC_CODE LIKE CONCAT('%', #{relicCode}, '%')
+        </if>
+        <if test="status != null">
+            AND r.STATUS = #{status}
+        </if>
+        <if test="leaderName != null and leaderName != ''">
+            AND t.LEADER_NAME LIKE CONCAT('%', #{leaderName}, '%')
+        </if>
+        <if test="trenchCode != null and trenchCode != ''">
+            AND r.TRENCH_CODE LIKE CONCAT('%', #{trenchCode}, '%')
+        </if>
+        ORDER BY r.DB_ID
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 统计未删除遗迹数据总条数；leaderCode 非空时仅统计该负责人名下探方所属的遗迹；支持检索条件 -->
+    <select id="countAll" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM relic_info r
+        LEFT JOIN trench_info t ON r.TRENCH_CODE = t.TRENCH_CODE AND t.DELETE_FLAG = 0
+        WHERE r.DELETE_FLAG = 0
+        <if test="visibleCodes != null and visibleCodes.size > 0">
+            AND t.LEADER_Code IN
+            <foreach collection="visibleCodes" item="c" open="(" separator="," close=")">#{c}</foreach>
+        </if>
+        <if test="relicName != null and relicName != ''">
+            AND r.RELIC_NAME LIKE CONCAT('%', #{relicName}, '%')
+        </if>
+        <if test="era != null and era != ''">
+            AND r.ERA LIKE CONCAT('%', #{era}, '%')
+        </if>
+        <if test="relicCode != null and relicCode != ''">
+            AND r.RELIC_CODE LIKE CONCAT('%', #{relicCode}, '%')
+        </if>
+        <if test="status != null">
+            AND r.STATUS = #{status}
+        </if>
+        <if test="leaderName != null and leaderName != ''">
+            AND t.LEADER_NAME LIKE CONCAT('%', #{leaderName}, '%')
+        </if>
+        <if test="trenchCode != null and trenchCode != ''">
+            AND r.TRENCH_CODE LIKE CONCAT('%', #{trenchCode}, '%')
+        </if>
+    </select>
+
+    <!-- 查询全部符合条件的遗迹数据（无分页，用于导出）；过滤条件与 selectAllPaged 保持一致 -->
+    <select id="selectFiltered" resultMap="BaseResultMap">
+        SELECT r.DB_ID,RELIC_CODE, r.TRENCH_CODE, r.RELIC_NAME, r.ERA, r.YEAR, r.PLANE_SHAPE, r.PROFILE_SHAPE,
+               r.OPEN_LAYER, r.DISTURB_SITUATION, r.EXCAV_METHOD, r.ACCUM_FEATURE, r.RELIC_RELATION,
+               r.CREATE_TIME, r.UPDATE_TIME, r.DELETE_FLAG, r.STATUS,
+        t.AREA_CODE,
+        t.LEADER_NAME,
+        t.LEADER_CODE
+        FROM relic_info r
+        LEFT JOIN trench_info t ON r.TRENCH_CODE = t.TRENCH_CODE AND t.DELETE_FLAG = 0
+        WHERE r.DELETE_FLAG = 0
+        <if test="visibleCodes != null and visibleCodes.size > 0">
+            AND t.LEADER_Code IN
+            <foreach collection="visibleCodes" item="c" open="(" separator="," close=")">#{c}</foreach>
+        </if>
+        <if test="relicName != null and relicName != ''">
+            AND r.RELIC_NAME LIKE CONCAT('%', #{relicName}, '%')
+        </if>
+        <if test="era != null and era != ''">
+            AND r.ERA LIKE CONCAT('%', #{era}, '%')
+        </if>
+        <if test="relicCode != null and relicCode != ''">
+            AND r.RELIC_CODE LIKE CONCAT('%', #{relicCode}, '%')
+        </if>
+        <if test="leaderName != null and leaderName != ''">
+            AND t.LEADER_NAME LIKE CONCAT('%', #{leaderName}, '%')
+        </if>
+        <if test="trenchCode != null and trenchCode != ''">
+            AND r.TRENCH_CODE LIKE CONCAT('%', #{trenchCode}, '%')
+        </if>
+        ORDER BY r.DB_ID
+    </select>
+
+    <!-- 根据遗迹编号查询未删除的遗迹记录（新增/修改前唯一性校验） -->
+    <select id="selectByRelicCode" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM relic_info
+        WHERE RELIC_CODE = #{relicCode}
+          AND DELETE_FLAG = 0
+        LIMIT 1
+    </select>
+
+    <!-- 根据主键查询未删除的遗迹记录，LEFT JOIN 探方取出工作区域与负责人（编辑页详情加载） -->
+    <select id="selectByDbId" resultMap="BaseResultMap">
+        SELECT r.DB_ID, r.RELIC_CODE, r.TRENCH_CODE, r.RELIC_NAME, r.ERA, r.YEAR, r.PLANE_SHAPE, r.PROFILE_SHAPE,
+               r.OPEN_LAYER, r.DISTURB_SITUATION, r.EXCAV_METHOD, r.ACCUM_FEATURE, r.RELIC_RELATION,
+               r.CREATE_TIME, r.UPDATE_TIME, r.DELETE_FLAG, r.STATUS,
+               t.AREA_CODE,
+               t.LEADER_NAME,
+               t.LEADER_CODE
+        FROM relic_info r
+        LEFT JOIN trench_info t ON r.TRENCH_CODE = t.TRENCH_CODE AND t.DELETE_FLAG = 0
+        WHERE r.DB_ID = #{dbId}
+          AND r.DELETE_FLAG = 0
+        LIMIT 1
+    </select>
+
+    <!-- 按年代（ERA）分组统计未删除遗迹的数量构成；空年代聚合为"未填年代"，按数量降序 -->
+    <resultMap id="EraCountResultMap" type="com.arch.nancheng.domain.relic.RelicEraCount">
+        <result column="ERA" property="era"/>
+        <result column="CNT" property="count"/>
+    </resultMap>
+    <select id="selectEraComposition" resultMap="EraCountResultMap">
+        SELECT COALESCE(ERA, '未填年代') AS ERA, COUNT(*) AS CNT
+        FROM relic_info
+        WHERE DELETE_FLAG = 0
+        GROUP BY COALESCE(ERA, '未填年代')
+        ORDER BY CNT DESC
+    </select>
+
+</mapper>

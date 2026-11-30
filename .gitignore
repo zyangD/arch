@@ -1,0 +1,77 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### ===== arch-center 项目本地工作产物（不进仓库）=====
+
+# 编译临时目录（classpath argfile、run_gl.sh、编译日志、javac 产物等，体积 150MB+）
+.compile-tmp/
+
+# 前端/后端本地依赖暂存（jsdom、截图脚本用到的第三方库）
+tmp-lib/
+
+# 上传附件：考古照片、视频、三维模型等业务素材（体积 300MB+）
+# 如需版本化少量示例素材，请在此白名单例外中显式放开
+uploads/
+
+# 交付物目录：含项目合同、委托开发合同等法务文档，不入库
+# 效果预览 HTML 等非敏感交付物如需保留，请单独拷出再显式放开
+deliverables/
+
+# 本地运行日志与崩溃转储
+*.log
+*.err.log
+*.out.log
+hs_err_pid*.log
+replay_pid*.log
+
+# 临时脚本与中间产物（tmp_*.py / *_probe.py / *.bin / *.zip）
+tmp_*.py
+*_probe.py
+*.bin
+*.zip
+out_*.bin
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 编辑器/系统杂项
+Thumbs.db
+.DS_Store
+
+# CodeBuddy 本地个人配置（含本机路径与本地授权，不可外传）
+.codebuddy/settings.local.json
+
+# Windows 保留设备名误建的空文件（git 无法索引该路径）
+/nul

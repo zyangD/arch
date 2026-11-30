@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>南城遗址数据汇总系统｜欢迎页</title>
+<link rel="stylesheet" href="lib/layui.css">
+<script src="lib/iconify-icons.js"></script>
+<script src="lib/iconify-icon.min.js"></script>
+<style>
+:root{
+  --c-bg:#eee4d0; --c-bg2:#fbf6e9; --c-card:#fff9e9; --c-card-dark:#f3ead8;
+  --c-side:#3c2417; --c-side-text:#ead9b7; --c-side-muted:#bd9a67; --c-side-hover:#593a24; --c-side-border:rgba(141,100,53,.5);
+  --c-text:#392419; --c-text2:#76583d; --c-muted:#9a7955; --c-accent:#95622d; --c-accent2:#b78336;
+  --c-border:#d8c4a2; --c-danger:#a85b35;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--c-bg);color:var(--c-text);font-size:14px;}
+a{text-decoration:none;color:inherit;}
+.nc-layout{display:flex;min-height:100vh;}
+.nc-side{width:256px;flex-shrink:0;background:var(--c-side);color:var(--c-side-text);display:flex;flex-direction:column;}
+.nc-brand{display:flex;align-items:center;gap:12px;padding:24px;border-bottom:1px solid var(--c-side-border);}
+.nc-brand:hover{background:var(--c-side-hover);}
+.nc-brand-icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--c-accent2);display:flex;align-items:center;justify-content:center;color:var(--c-accent2);font-size:20px;}
+.nc-brand-name{display:block;font-weight:700;letter-spacing:.05em;}
+.nc-brand-sub{display:block;font-size:10px;color:var(--c-side-muted);margin-top: 0.25rem;}
+.nc-nav{padding:16px;display:flex;flex-direction:column;gap:8px;}
+.nc-nav a{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;font-size:14px;color:var(--c-side-text);}
+.nc-nav a:hover{background:var(--c-side-hover);}
+.nc-nav a.active{background:var(--c-side-hover);color:#f4d58e;}
+.nc-side-foot{padding:20px;border-top:1px solid var(--c-side-border);font-size:12px;color:var(--c-side-muted);text-align:center;margin-top:auto;}
+.nc-main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.nc-header{height:80px;background:var(--c-bg2);border-bottom:1px solid var(--c-border);padding:0 36px;display:flex;align-items:center;justify-content:space-between;}
+.nc-header-sub{font-size:12px;color:var(--c-muted);margin-bottom:2px;}
+.nc-header-title{font-size:22px;font-weight:700;}
+.nc-header-right{display:flex;align-items:center;gap:20px;}
+.nc-user{font-size:14px;font-weight:600;color:var(--c-text2);}
+.nc-link{font-size:14px;color:var(--c-text2);}
+.nc-link:hover{color:var(--c-accent);}
+.nc-body{padding:36px;width:100%;}
+.nc-page-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px;}
+.nc-title{font-size:22px;font-weight:700;}
+.nc-desc{font-size:13px;color:var(--c-muted);margin-top:4px;}
+.nc-card{background:var(--c-card);border:1px solid var(--c-border);border-radius:12px;box-shadow:0 1px 3px rgba(76,40,14,.08);}
+.nc-card-pad{padding:36px;}
+.nc-card-dark{background:var(--c-card-dark);}
+.nc-row{display:flex;flex-wrap:wrap;gap:20px;}
+.nc-col-6{flex:0 0 calc(50% - 10px);}
+@media(max-width:768px){.nc-col-6{flex:0 0 100%;}}
+.nc-stat-title{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--c-text2);}
+.nc-stat-num{font-size:34px;font-weight:700;color:var(--c-accent);margin-top:12px;}
+.nc-stat-sub{font-size:12px;color:var(--c-muted);margin-top:8px;}
+.nc-sec-title{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--c-side);margin-bottom:14px;}
+.pie-box{display:flex;align-items:flex-start;flex-wrap:wrap;gap:24px;margin-top:4px;}
+.pie-wrap{position:relative;display:inline-block;vertical-align:top;width:300px;height:300px;margin:0;}
+.pie-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--c-muted);font-size:13px;text-align:center;padding:0 6px;}
+.pie-legend{display:inline-block;vertical-align:top;margin-left:0;flex:1 1 160px;min-width:0;}
+.pie-legend-item{display:flex;align-items:center;font-size:12px;line-height:1.4;margin:2px 0;padding:5px 9px;border-radius:8px;transition:background .15s,box-shadow .15s;}
+.pie-legend-dot{width:10px;height:10px;border-radius:3px;margin-right:7px;flex:0 0 auto;}
+.pie-legend-name{flex:1;min-width:0;color:var(--c-text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .15s;}
+.pie-legend-val{color:var(--c-muted);font-weight:600;margin-left:8px;white-space:nowrap;}
+.pie-legend-item.active{background:linear-gradient(90deg,rgba(149,98,45,.20),rgba(149,98,45,.05));box-shadow:0 2px 7px rgba(149,98,45,.20);}
+.pie-legend-item.active .pie-legend-name{color:#7a4a1c;font-weight:700;}
+.pie-legend-item.active .pie-legend-val{color:#95622d;}
+.pie-legend-item.active .pie-legend-dot{box-shadow:0 0 0 3px rgba(149,98,45,.30);transform:scale(1.18);}
+.pie-legend-dot{transition:transform .15s,box-shadow .15s;}
+.nc-welcome-hero{text-align:center;padding:8px 0 28px;}
+.nc-welcome-hero .hero-ic{width:64px;height:64px;border-radius:16px;background:var(--c-side);color:var(--c-accent2);display:inline-flex;align-items:center;justify-content:center;font-size:32px;}
+.nc-welcome-hero h3{margin-top:16px;font-size:24px;font-weight:700;color:var(--c-side);}
+.nc-welcome-hero p{max-width:720px;margin:10px auto 0;color:var(--c-text2);line-height:1.8;font-size:14px;}
+</style>
+</head>
+<body>
+<div class="nc-layout">
+  <aside class="nc-side">
+    <a class="nc-brand" href="index"><span class="nc-brand-icon"><iconify-icon icon="lucide:landmark"></iconify-icon></span><span><span class="nc-brand-name">南城遗址</span><span class="nc-brand-sub">数据管理平台</span></span></a>
+    <nav class="nc-nav">
+      <a class="active" href="index"><iconify-icon icon="lucide:house"></iconify-icon>数据总览</a>
+      <a href="excavation-list"><iconify-icon icon="lucide:layers-3"></iconify-icon>探方数据管理</a>
+      <a href="relic-list"><iconify-icon icon="lucide:archive"></iconify-icon>遗迹数据管理</a>
+      <a href="diary-management"><iconify-icon icon="lucide:notebook-pen"></iconify-icon>发掘日记管理</a>
+      <a href="ai-workbench"><iconify-icon icon="lucide:bot"></iconify-icon>AI工作台</a>
+      <a id="nav-approval" href="message-center"><iconify-icon icon="lucide:clipboard-check"></iconify-icon>审批中心<span class="nc-nav-badge" id="nav-pending-count" style="display:none"></span></a>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='4'){document.getElementById('nav-approval').style.display='none';}}catch(e){}</script>
+
+      <details class="nc-nav-group" id="nav-report" style="border-radius:8px;display:none;">
+        <summary style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;color:var(--c-side-text);cursor:pointer;list-style:none;"><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</summary>
+        <a href="trench-report" style="display:block;padding:9px 16px 9px 46px;border-radius:8px;color:var(--c-side-muted);font-size:13px;">探方基本数据</a>
+      </details>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-report').style.display='';}}catch(e){}</script>
+      <a id="nav-student" href="student-management" style="display:none;"><iconify-icon icon="lucide:users"></iconify-icon>人员管理</a>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-student').style.display='';}}catch(e){}</script>
+    </nav>
+    <div class="nc-side-foot">南城遗址 · 发掘项目</div>
+  </aside>
+  <div class="nc-main">
+    <header class="nc-header">
+      <div><div class="nc-header-sub">南城遗址 · 发掘项目</div><div class="nc-header-title">郑州大学考古文化遗产学院</div></div>
+      <div class="nc-header-right"><span class="nc-user" id="current-user">nanchen-team</span><a class="nc-link" href="/ncyz/user/logout" onclick="localStorage.removeItem('nanchenCurrentUser')">退出</a></div>
+    </header>
+    <div class="nc-body">
+      <div class="nc-card nc-card-pad">
+        <div class="nc-welcome-hero">
+          <div class="hero-ic"><iconify-icon icon="lucide:landmark"></iconify-icon></div>
+          <h3>荥阳考古队南城遗址</h3>
+          <p>南城遗址是探索荥阳区域历史文化脉络的重要考古对象。考古队以科学发掘为基础，持续记录遗迹现象、出土信息与田野工作过程，让沉睡于土层中的历史获得清晰、可靠的数字档案。</p>
+        </div>
+        <div style="border-top:1px solid #e2d0b0;padding-top:24px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <div><div class="nc-sec-title"><iconify-icon icon="lucide:bar-chart-3"></iconify-icon>数据总览</div><div class="nc-desc">实时汇总当前探方、遗迹与登记数据</div></div>
+            <span id="overview-updated" style="font-size:12px;color:var(--c-accent);">已同步当前数据</span>
+          </div>
+          <div class="nc-row">
+            <div class="nc-col-6"><div class="nc-card nc-card-dark" style="padding:20px;">
+              <div class="nc-stat-title"><iconify-icon icon="lucide:layers-3"></iconify-icon>探方总数</div>
+              <div class="nc-stat-num" id="square-total">0</div>
+              <div class="nc-stat-sub">当前项目登记的探方</div>
+            </div></div>
+            <div class="nc-col-6"><div class="nc-card nc-card-dark" style="padding:20px;">
+              <div class="nc-stat-title"><iconify-icon icon="lucide:landmark"></iconify-icon>遗迹总数</div>
+              <div class="nc-stat-num" id="relic-total">0</div>
+              <div class="nc-stat-sub">当前项目登记的遗迹</div>
+            </div></div>
+            <div class="nc-col-6"><div class="nc-card" style="padding:20px;">
+              <div class="nc-sec-title"><iconify-icon icon="lucide:pie-chart"></iconify-icon>探方登记模块占比</div>
+              <div class="pie-box">
+              <div class="pie-wrap" id="reg-pie-wrap"><p class="pie-empty" id="reg-pie-empty">暂无登记数据</p></div>
+              <div class="pie-legend" id="reg-pie-legend"></div>
+            </div>
+            </div></div>
+            <div class="nc-col-6"><div class="nc-card" style="padding:20px;">
+              <div class="nc-sec-title"><iconify-icon icon="lucide:pie-chart"></iconify-icon>遗迹年代构成</div>
+              <div class="pie-box">
+              <div class="pie-wrap" id="age-pie-wrap"><p class="pie-empty" id="age-pie-empty">暂无登记数据</p></div>
+              <div class="pie-legend" id="age-pie-legend"></div>
+            </div>
+            </div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="lib/layui.js"></script>
+<script>
+const squareFallback=[['2026','T03','三号发掘区','李雪'],['2026','T05','五号发掘区','王晨'],['2026','T02','二号发掘区','赵明'],['2025','T01','一号发掘区','周宁'],['2025','T04','四号发掘区','陈思远'],['2024','T02','二号发掘区','李雪'],['2024','T06','六号发掘区','刘洋'],['2024','T07','七号发掘区','王晨'],['2023','T08','八号发掘区','赵明'],['2023','T09','九号发掘区','周宁'],['2023','T10','十号发掘区','陈思远'],['2022','T11','十一号发掘区','李雪'],['2022','T12','十二号发掘区','刘洋'],['2022','T13','十三号发掘区','王晨'],['2021','T14','十四号发掘区','赵明'],['2021','T15','十五号发掘区','周宁']];
+const relicFallback=[['2026','H01','夯土基址','战国','长方形','倒梯形','T03','三号发掘区','李雪'],['2026','H02','灰坑遗迹','汉代','圆形','袋状','T05','五号发掘区','王晨'],['2026','M01','砖室墓','东汉','长方形','穹隆顶','T02','二号发掘区','赵明'],['2025','F01','房址遗迹','战国','方形','平底','T01','一号发掘区','周宁'],['2025','H03','灶址','战国','椭圆形','浅盆状','T04','四号发掘区','陈思远'],['2024','H04','柱洞','战国','圆形','直筒状','T06','六号发掘区','刘洋'],['2024','G01','沟渠','战国','条带形','梯形','T07','七号发掘区','王晨'],['2023','F02','灰沟房址','汉代','长方形','斜壁状','T08','八号发掘区','赵明'],['2023','H05','窖穴','汉代','圆形','袋状','T09','九号发掘区','周宁'],['2023','M02','土坑墓','西汉','长方形','斗状','T10','十号发掘区','陈思远'],['2022','F03','夯土墙基','战国','条带形','直壁状','T11','十一号发掘区','李雪'],['2022','H06','水井','汉代','圆形','阶梯状','T12','十二号发掘区','刘洋'],['2022','G02','排水沟','战国','弧形','槽状','T13','十三号发掘区','王晨'],['2021','M03','砖椁墓','东汉','长方形','券顶状','T14','十四号发掘区','赵明'],['2021','F04','道路遗迹','战国','带状','平底','T15','十五号发掘区','周宁']];
+const registrationNames=['小件登记','石块登记','人骨登记','兽骨登记','土样登记','炭粒登记','植硅石登记','绘图登记','RTK数据'];
+function readRows(key,fallback){let stored=null;try{stored=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}const rows=Array.isArray(stored)?stored.map(r=>Array.isArray(r)?r:String(r).split('|')).filter(r=>r.length>1):[];fallback.forEach(row=>{if(!rows.some(it=>it[0]===row[0]&&it[1]===row[1]))rows.push(row.slice())});try{if(!Array.isArray(stored)||rows.length!==stored.length)localStorage.setItem(key,JSON.stringify(rows))}catch(e){}return rows}
+function registrationSeed(row,index){const year=row[0],code=row[1],area=row[2],person=row[3],layer=(index%4)+1,date=year+'-09-'+String(3+index%20).padStart(2,'0'),serial=String(index+1).padStart(3,'0');return {'小件登记':[[code+'-'+year+'-'+serial,code+'第'+layer+'层出土小件',['陶','石','骨'][index%3]+'质',(index%4)+1,'RTK-'+code+'-'+serial,date,'已完成清洗与编号']],'石块登记':[[code+'-ST-'+serial,code+'第'+layer+'层','建筑石块'+(index+1),(index%5)+2,person,date,'完成尺寸记录']],'人骨登记':[[code+'-HB-'+serial,code+'第'+layer+'层',(index%3)+1,person,date,'骨骼碎片样本']],'兽骨登记':[[code+'-AB-'+serial,code+'第'+layer+'层',(index%5)+2,person,date,'动物肢骨样本']],'土样登记':[[code+'-S-'+serial,code+'第'+layer+'层','灰褐土样'+(index+1),(index%4)+1,person,date,'待实验室分析']],'炭粒登记':[[code+'-C-'+serial,code+'第'+layer+'层','炭化植物颗粒'+(index+1),(index%6)+2,person,date,'已封装留样']],'植硅石登记':[[code+'-P-'+serial,code+'第'+layer+'层','禾本科植硅石'+(index+1),(index%4)+1,person,date,'待显微鉴定']],'绘图登记':[['DW-'+code+'-'+serial,area+'第'+layer+'层平面图','1:'+[20,50,100][index%3],date,index%2?'全站仪辅助':'手工测绘',person,'已归档']],'RTK数据':[[code+'-'+serial,code+'第'+layer+'层','X '+(1000+index*13)+'.'+(20+index)+' / Y '+(500+index*9)+'.'+(10+index),'遗迹边界点'+(index+1),date,'坐标已复核']]}}
+function ensureRegistrations(squares){let regs={};try{const s=JSON.parse(localStorage.getItem('nanchenSquareRegistrations')||'null');if(s&&typeof s==='object'&&!Array.isArray(s))regs=s}catch(e){}let changed=false;squares.forEach((row,idx)=>{const cur=regs[idx]&&typeof regs[idx]==='object'?regs[idx]:{},seed=registrationSeed(row,idx);registrationNames.forEach(name=>{if(!Array.isArray(cur[name])||cur[name].length===0){cur[name]=seed[name].map(it=>it.slice());changed=true}});regs[idx]=cur});try{if(changed||!localStorage.getItem('nanchenSquareRegistrations'))localStorage.setItem('nanchenSquareRegistrations',JSON.stringify(regs))}catch(e){}return regs}
+const $=id=>document.getElementById(id);
+function renderPie(wrapId,emptyId,legendId,items){const wrap=$(wrapId),empty=$(emptyId),legend=$(legendId);legend.innerHTML="";const valid=items.filter(it=>it.value>0),total=valid.reduce((s,it)=>s+it.value,0);const colors=['#95622d','#b78336','#d2a34e','#6f8062','#a85b35','#76583d','#8b6f47','#c18b4a','#58705b'];wrap.querySelectorAll('svg').forEach(s=>s.remove());if(!valid.length){empty.style.display='';legend.innerHTML='<span style="font-size:12px;color:var(--c-muted)">暂无可展示的分类</span>';return;}empty.style.display='none';let start=-Math.PI/2;const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','h-full w-full overflow-visible');svg.setAttribute('viewBox','0 0 220 220');valid.forEach((item,idx)=>{const pct=item.value/total,angle=pct*Math.PI*2,end=start+angle,large=angle>Math.PI?1:0,x1=110+88*Math.cos(start),y1=110+88*Math.sin(start),x2=110+88*Math.cos(end),y2=110+88*Math.sin(end),mid=start+angle/2,lab=item.label.length>4?item.label.slice(0,4)+'…':item.label,path=document.createElementNS('http://www.w3.org/2000/svg','path'),text=document.createElementNS('http://www.w3.org/2000/svg','text'),tx=110+57*Math.cos(mid),ty=110+57*Math.sin(mid)+4,color=colors[idx%colors.length];path.setAttribute('d',pct>=.999?'M 110 22 A 88 88 0 1 1 109.99 22 Z':`M 110 110 L ${x1} ${y1} A 88 88 0 ${large} 1 ${x2} ${y2} Z`);path.setAttribute('fill',colors[idx%colors.length]);path.setAttribute('stroke','#fff9e9');path.setAttribute('stroke-width','2');path.setAttribute('tabindex','0');path.setAttribute('role','button');path.setAttribute('aria-label',item.label+' 共'+item.value+' 条');path.style.cursor='pointer';path.style.outline='none';const li=document.createElement('div');li.className='pie-legend-item';const dot=document.createElement('span');dot.className='pie-legend-dot';dot.style.background=color;const nm=document.createElement('span');nm.className='pie-legend-name';nm.textContent=item.label;nm.title=item.label;const val=document.createElement('span');val.className='pie-legend-val';val.textContent=item.value+' 条 · '+(pct*100).toFixed(1)+'%';li.appendChild(dot);li.appendChild(nm);li.appendChild(val);path.onmouseenter=()=>{path.setAttribute('opacity','.82');path.setAttribute('stroke-width','3');li.classList.add('active');};path.onmouseleave=()=>{path.setAttribute('opacity','1');path.setAttribute('stroke-width','2');li.classList.remove('active');};li.onmouseenter=()=>{path.setAttribute('opacity','.82');path.setAttribute('stroke-width','3');li.classList.add('active');};li.onmouseleave=()=>{path.setAttribute('opacity','1');path.setAttribute('stroke-width','2');li.classList.remove('active');};text.setAttribute('x',tx);text.setAttribute('y',ty);text.setAttribute('text-anchor','middle');text.setAttribute('fill','#fff9e9');text.setAttribute('font-size',valid.length>6?'9':'11');text.setAttribute('font-weight','700');text.textContent=lab;svg.appendChild(path);svg.appendChild(text);legend.appendChild(li);start=end;});wrap.appendChild(svg);}
+$('current-user').textContent=localStorage.getItem('nanchenCurrentUser')||'nanchen-team';
+function update(){const squares=readRows('nanchenSquares',squareFallback),relics=readRows('nanchenRelics',relicFallback),regs=ensureRegistrations(squares);$('square-total').textContent=squares.length;$('relic-total').textContent=relics.length;const totals={};registrationNames.forEach(n=>totals[n]=0);squares.forEach((row,idx)=>{registrationNames.forEach(name=>{const r=regs[idx]&&regs[idx][name];totals[name]+=Array.isArray(r)?r.length:0;});});renderPie('reg-pie-wrap','reg-pie-empty','reg-pie-legend',registrationNames.map(n=>({label:n,value:totals[n]})));const periods={};relics.forEach(r=>{const p=r[3];if(p)periods[p]=(periods[p]||0)+1;});renderPie('age-pie-wrap','age-pie-empty','age-pie-legend',Object.keys(periods).map(k=>({label:k,value:periods[k]})));$('overview-updated').textContent='已同步 '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});fetchOverviewStats();}
+function fetchOverviewStats(){fetch('/ncyz/overview/stats').then(r=>r.json()).then(j=>{if(j&&j.data){const d=j.data;if(d.trenchTotal!=null)$('square-total').textContent=d.trenchTotal;if(d.relicTotal!=null)$('relic-total').textContent=d.relicTotal;if(d.lastUpdated)$('overview-updated').textContent='已同步 '+d.lastUpdated;if(Array.isArray(d.trenchModuleProportion))renderPie('reg-pie-wrap','reg-pie-empty','reg-pie-legend',d.trenchModuleProportion.map(it=>({label:it.label,value:it.value})));if(Array.isArray(d.relicEraComposition))renderPie('age-pie-wrap','age-pie-empty','age-pie-legend',d.relicEraComposition.map(it=>({label:it.label,value:it.value})));}}).catch(()=>{});}
+update();window.addEventListener('storage',update);window.addEventListener('focus',update);
+</script>
+<script src="lib/nav-badge.js"></script>
+</body>
+</html>

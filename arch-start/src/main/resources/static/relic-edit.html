@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>南城遗址数据汇总系统｜遗迹管理</title>
+<link rel="stylesheet" href="lib/layui.css">
+<script src="lib/iconify-icons.js"></script>
+<script src="lib/iconify-icon.min.js"></script>
+<style>
+:root{
+  --c-bg:#eee4d0; --c-bg2:#fbf6e9; --c-card:#fff9e9; --c-card-dark:#f3ead8;
+  --c-side:#3c2417; --c-side-text:#ead9b7; --c-side-muted:#bd9a67; --c-side-hover:#593a24; --c-side-border:rgba(141,100,53,.5);
+  --c-text:#392419; --c-text2:#76583d; --c-muted:#9a7955; --c-accent:#95622d; --c-accent2:#b78336;
+  --c-border:#d8c4a2; --c-danger:#a85b35;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--c-bg);color:var(--c-text);font-size:14px;}
+a{text-decoration:none;color:inherit;}
+.nc-topbar{height:80px;background:var(--c-side);color:#f8edcf;padding:0 32px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(210,163,78,.5);}
+.nc-topbar a{display:flex;align-items:center;gap:12px;}
+.nc-topbar-text{display:flex;flex-direction:column;line-height:1.25;gap:2px;}
+.nc-topbar-icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--c-accent2);display:flex;align-items:center;justify-content:center;color:var(--c-accent2);font-size:20px;}
+.nc-topbar-name{font-weight:700;letter-spacing:.05em;}
+.nc-topbar-sub{font-size:10px;color:var(--c-side-muted);margin-top:2px;}
+.nc-topbar-right{font-size:14px;font-weight:600;color:var(--c-side-text);}
+.nc-body{padding:32px;width:100%;}
+.nc-page-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px;gap:16px;flex-wrap:wrap;}
+.nc-title{font-size:28px;font-weight:700;}
+.nc-sub{font-size:12px;color:var(--c-accent);margin-bottom:8px;}
+.nc-desc{font-size:13px;color:#8b6a48;margin-top:8px;}
+.nc-btn{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:.15s;background:none;}
+.nc-btn-primary{background:var(--c-side);color:#fff3d2;}
+.nc-btn-primary:hover{background:#4f2b13;}
+.nc-btn-default{background:#fff;border:1px solid #c7ae86;color:var(--c-text2);}
+.nc-btn-default:hover{background:var(--c-card-dark);}
+.nc-section{background:var(--c-card);border:1px solid var(--c-border);border-radius:12px;box-shadow:0 1px 3px rgba(76,40,14,.08);padding:24px;margin-bottom:24px;}
+.nc-sec-title{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600;margin-bottom:20px;}
+.nc-sec-title .ic{font-size:20px;color:var(--c-accent);}
+.nc-field-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;}
+@media(max-width:900px){.nc-field-grid{grid-template-columns:repeat(2,1fr);}}
+.nc-label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--c-text);}
+.nc-input{width:100%;padding:10px 12px;border:1px solid var(--c-border);border-radius:8px;background:#f1e7d3;font-size:14px;outline:none;color:var(--c-text);}
+.nc-input:focus{border-color:var(--c-accent);background:#fff;}
+/* 只读输入框仅以输入框样式（浅色底 + 灰化文字）与可输入框区分，标签不再带"只读"角标 */
+.nc-input[readonly]{background:#e9dec7;color:var(--c-muted);border-style:dashed;cursor:not-allowed;}
+.nc-textarea{width:100%;padding:10px 12px;border:1px solid var(--c-border);border-radius:8px;background:#fff;font-size:14px;outline:none;resize:vertical;min-height:88px;}
+.nc-textarea:focus{border-color:var(--c-accent);}
+.nc-full-field{margin-top:16px;}
+.nc-upload{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:72px;border:2px dashed var(--c-border);border-radius:10px;background:#f7f0e2;color:var(--c-text2);cursor:pointer;text-align:center;padding:8px;transition:.15s;}
+.nc-upload:hover{border-color:var(--c-accent);}
+.nc-upload.nc-dragover{border-color:var(--c-accent);background:#f0e3c6;box-shadow:0 0 0 3px rgba(183,131,54,.15);}
+.nc-upload .ic{font-size:16px;color:var(--c-accent);}
+.nc-upload small{color:var(--c-muted);}
+.nc-upload-name{margin-top:4px;font-size:12px;color:var(--c-accent);word-break:break-all;max-width:100%;}
+.nc-doc-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:8px;}
+@media(max-width:900px){.nc-doc-grid{grid-template-columns:1fr;}}
+.nc-doc-cell{display:flex;flex-direction:column;}
+.nc-doc-label{font-size:14px;font-weight:600;color:var(--c-side);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.nc-doc-label::before{content:'';width:3px;height:14px;border-radius:2px;background:var(--c-accent);flex:none;}
+.nc-file-card{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--c-border);border-radius:10px;background:#f7f0e2;}
+.nc-file-card .ic{font-size:22px;color:var(--c-accent);flex:none;}
+.nc-file-name{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--c-text);word-break:break-all;}
+.nc-file-del{display:inline-flex;align-items:center;gap:6px;flex:none;padding:8px 16px;border:none;border-radius:8px;background:var(--c-danger);color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;}
+.nc-file-del:hover{opacity:.88;}
+.nc-file-dl{display:inline-flex;align-items:center;gap:6px;flex:none;padding:8px 16px;border:none;border-radius:8px;background:var(--c-accent);color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;text-decoration:none;}
+.nc-file-dl:hover{opacity:.88;}
+.nc-file-prev{display:inline-flex;align-items:center;gap:6px;flex:none;padding:8px 16px;border:1px solid var(--c-accent);border-radius:8px;background:#fff;color:var(--c-accent);font-size:13px;font-weight:600;cursor:pointer;transition:.15s;}
+.nc-file-prev:hover{background:var(--c-accent);color:#fff;}
+.nc-file-ops{display:inline-flex;align-items:center;gap:8px;flex:none;}
+/* 影像资料空状态与列表内嵌"添加"按钮（与探方编辑页一致） */
+.nc-media-empty{grid-column:1/-1;color:var(--c-muted);font-size:14px;padding:26px 0;text-align:center;background:#f7f0e2;border:1px dashed var(--c-border);border-radius:10px;cursor:pointer;transition:.15s;}
+.nc-media-empty:hover{border-color:var(--c-accent);color:var(--c-accent);}
+/* 文档空状态（只读/查看模式下，无文档时显示"暂无xxx"） */
+.nc-doc-empty{color:var(--c-muted);font-size:14px;padding:16px;text-align:center;background:#f7f0e2;border:1px dashed var(--c-border);border-radius:10px;margin-top:4px;}
+.nc-file-add{display:inline-flex;align-items:center;gap:6px;flex:none;padding:8px 16px;border:none;border-radius:8px;background:var(--c-side);color:var(--c-side-text);font-size:13px;font-weight:600;cursor:pointer;transition:.15s;}
+.nc-file-add:hover{background:var(--c-side-hover);}
+/* 影像资料在线预览弹层 */
+.nc-prev-box{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#1c1208;overflow:hidden;}
+.nc-prev-media{max-width:100%;max-height:100%;object-fit:contain;display:block;}
+.nc-prev-frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;}
+.layui-layer.nc-skin .layui-layer-content{position:relative;}
+/* 标题栏关闭按钮：浅色圆形 + 深色 ×，与深色标题栏(原木棕 #3c2417)形成强对比，确保清晰可辨；hover 变白底红×并旋转 */
+.layui-layer.nc-skin .layui-layer-setwin{top:9px;right:14px;}
+.layui-layer.nc-skin .layui-layer-ico.layui-layer-close{background-image:none!important;position:absolute;top:0;right:0;width:30px;height:30px;display:flex;align-items:center;justify-content:center;background-color:#f3ead8;color:#3c2417;border:1px solid rgba(60,36,23,.3);border-radius:50%;font-size:20px;font-weight:700;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.3);opacity:1;transition:.15s;}
+.layui-layer.nc-skin .layui-layer-ico.layui-layer-close::before{content:'\00D7';font-family:inherit;}
+.layui-layer.nc-skin .layui-layer-ico.layui-layer-close:hover{background-color:#fff;color:var(--c-danger);border-color:var(--c-danger);transform:rotate(90deg);}
+.nc-tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--c-border);}
+.nc-tab{padding:12px 18px;font-size:14px;font-weight:600;color:var(--c-text2);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;}
+.nc-tab.active{color:var(--c-side);border-bottom-color:var(--c-side);}
+.nc-tabpanel{display:none;padding-top:20px;}
+.nc-tabpanel.active{display:block;}
+/* 照片竖排阶段页签：左侧阶段栏 + 右侧内容，二者同处一个外框内（连成一体） */
+/* 设计：整个区域只描一次外框（.nc-photo-layout），左侧为侧栏、右侧为面板；点击某页签时，右侧内容框与左侧菜单天然同框 */
+.nc-photo-layout{display:flex;gap:0;align-items:stretch;border:1px solid var(--c-border);border-radius:10px;overflow:hidden;background:#fff;}
+.nc-photo-side{display:flex;flex-direction:column;flex:none;width:160px;background:var(--c-bg2);border-right:1px solid var(--c-border);padding:10px;gap:2px;}
+.nc-photo-tab{padding:12px 14px;font-size:14px;font-weight:600;color:var(--c-text2);background:transparent;border:none;border-radius:6px;cursor:pointer;text-align:left;transition:.15s;position:relative;}
+.nc-photo-tab:hover{color:var(--c-side);background:var(--c-card-dark);}
+/* 激活页签：深色高亮、紧贴右侧分隔线，与右侧内容框同处一个外框（不再用伪元素连接线拼接） */
+.nc-photo-tab.active{background:var(--c-side);color:#f4d58e;}
+.nc-photo-tab.active::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--c-accent2);}
+/* 右侧关联内容：属于外框内的主面板，不再单独描边 */
+.nc-photo-main{flex:1;min-width:0;padding:16px;background:#fff;}
+.nc-photo-pane{display:none;}
+.nc-photo-pane.active{display:block;}
+/* 窄屏下竖排改为横排：选项卡在顶部成一行，主体在下方，二者仍同处一个外框 */
+@media(max-width:900px){
+  .nc-photo-layout{flex-direction:column;}
+  .nc-photo-side{flex-direction:row;flex-wrap:wrap;width:auto;padding:8px;border-right:none;border-bottom:1px solid var(--c-border);gap:4px;}
+  .nc-photo-tab.active::before{left:6px;right:6px;top:auto;bottom:0;width:auto;height:3px;}
+}
+.nc-photo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+/* 字段长度提示：超出数据库列长限度时对话框内告警（与新增遗迹/探方编辑一致，不显示实时字数计数） */
+.nc-warn{display:none;font-size:12px;color:var(--c-danger);margin-top:5px;font-weight:600;}
+.nc-input.over,.nc-textarea.over{border-color:var(--c-danger);background:#fff4ee;}
+/* 审批流：状态徽标与按钮禁用态 */
+.nc-approval-badge{display:inline-flex;align-items:center;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;align-self:center;white-space:nowrap;}
+.nc-approval-badge.c-gray{background:#eee2cc;color:#76583d;}
+.nc-approval-badge.c-blue{background:#e3edf7;color:#2f6fb3;}
+.nc-approval-badge.c-orange{background:#fbeede;color:#b78336;}
+.nc-approval-badge.c-green{background:#e6f4ea;color:#2e7d4f;}
+.nc-approval-badge.c-red{background:#fbe2da;color:#a85b35;}
+.nc-approval-badge.c-slate{background:#e6e8eb;color:#55606e;}
+/* 审批流节点卡片（与探方编辑页同一套设计令牌，保证两页查看审批对话框风格统一） */
+.nc-flow-list{display:flex;flex-direction:column;gap:10px;}
+.nc-flow-node{border:1px solid #eee2cc;border-radius:10px;padding:12px 14px;background:#fffdf8;}
+.nc-flow-node.current{border-color:#b78336;background:#fdf6e7;box-shadow:0 0 0 2px rgba(183,131,54,.12);}
+.nc-flow-node.done{border-color:#cfe6d6;background:#f4faf6;}
+.nc-flow-node.rejected{border-color:#f1cfc4;background:#fdf3ef;}
+.nc-flow-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.nc-flow-stage{font-weight:600;color:#5c4327;}
+.nc-flow-state{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;}
+.nc-flow-state.s-pending{background:#e3edf7;color:#2f6fb3;}
+.nc-flow-state.s-done{background:#e6f4ea;color:#2e7d4f;}
+.nc-flow-state.s-rejected{background:#fbe2da;color:#a85b35;}
+.nc-flow-meta{display:flex;gap:18px;font-size:13px;color:#76583d;flex-wrap:wrap;}
+.nc-flow-opinion{margin-top:6px;font-size:12px;color:#76583d;background:#f3ead8;border-radius:6px;padding:6px 8px;}
+.nc-flow-note{font-size:12px;color:#9a7955;margin-bottom:10px;}
+.nc-flow-submit{font-size:13px;color:#633718;background:#f7f0e2;border:1px solid #e0d0b2;border-radius:10px;padding:10px 14px;margin-bottom:10px;}
+.nc-flow-empty{font-size:13px;color:#9a7955;background:#f7f0e2;border:1px dashed #e0d0b2;border-radius:10px;padding:14px 16px;}
+/* 底部审批流板块的通过/驳回操作区（与探方编辑页同一套令牌，按钮右对齐、间距 12px，保证两页审批流风格统一） */
+.nc-approval-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:16px;}
+/* 「查看审批」对话框 */
+.nc-apr-modal{padding:4px 2px;}
+.nc-apr-logs{border-left:2px solid #d8c4a2;padding-left:12px;margin-left:4px;}
+.nc-apr-log{margin-bottom:12px;}
+.nc-apr-log .who{font-size:13px;font-weight:600;color:#5c4327;}
+.nc-apr-log .op{color:#b78336;font-weight:600;}
+.nc-apr-log .time{color:#9a7955;font-size:12px;margin-left:4px;}
+.nc-apr-log .opinion{font-size:12px;color:#76583d;background:#f3ead8;border-radius:6px;padding:6px 8px;margin-top:4px;}
+.nc-btn-disabled{opacity:.5;cursor:not-allowed;pointer-events:none;}
+/* 只读模式（组长/指导老师）：隐藏一切新增/修改/删除/上传控件，保留查看/下载/审批 */
+body.nc-readonly .nc-doc-upload-wrap{display:none !important;}
+body.nc-readonly .nc-file-del{display:none !important;}
+body.nc-readonly .nc-file-add{display:none !important;}
+/* 只读/查看态：媒体空态改为显示“暂无XXX”（不再隐藏），由渲染逻辑控制文案与是否可点击上传 */
+</style>
+</head>
+<body>
+<header class="nc-topbar">
+  <a href="index"><span class="nc-topbar-icon"><iconify-icon icon="lucide:landmark"></iconify-icon></span><span class="nc-topbar-text"><span class="nc-topbar-name">南城遗址</span><span class="nc-topbar-sub">遗迹数据管理 · 详情编辑</span></span></a>
+  <span class="nc-topbar-right" id="current-user"></span>
+</header>
+<main class="nc-body">
+  <div class="nc-page-head"><div><p class="nc-sub">遗迹档案 / <span id="current-relic-code">加载中…</span></p><h1 class="nc-title">遗迹管理</h1><p class="nc-desc">查看遗迹基本信息、堆积描述与采集资料</p></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <span id="approval-status" class="nc-approval-badge c-gray">审批状态：保存</span>
+      <button class="nc-btn nc-btn-default" type="button" id="btn-back"><iconify-icon icon="lucide:arrow-left"></iconify-icon>返回列表</button>
+      <button class="nc-btn nc-btn-primary" type="button" id="btn-save"><iconify-icon icon="lucide:save"></iconify-icon>保存并返回列表</button>
+      <button class="nc-btn nc-btn-default nc-btn-disabled" type="button" id="btn-submit-initial" onclick="doSubmitInitial()"><iconify-icon icon="lucide:send"></iconify-icon>发起初审</button>
+      <button class="nc-btn nc-btn-default nc-btn-disabled" type="button" id="btn-submit-final" onclick="doSubmitFinal()"><iconify-icon icon="lucide:send"></iconify-icon>发起终审</button>
+      <button class="nc-btn nc-btn-default" type="button" id="btn-withdraw" style="display:none;border-color:#a85b35;color:#a85b35;" onclick="doWithdraw()"><iconify-icon icon="lucide:undo-2"></iconify-icon>撤销审批</button>
+      <button class="nc-btn nc-btn-default" type="button" id="btn-view-approval" onclick="viewApproval()"><iconify-icon icon="lucide:history"></iconify-icon>查看审批</button>
+    </div></div>
+
+  <!-- 基本信息：年度 / 工作区域 / 所属探方 / 发掘者 为只读（来源于探方，仅以输入框样式区分，不显示"只读"角标） -->
+  <section class="nc-section">
+    <div class="nc-sec-title"><span class="ic"><iconify-icon icon="lucide:scroll-text"></iconify-icon></span>基本信息</div>
+    <div class="nc-field-grid">
+      <div><label class="nc-label">年度</label><input class="nc-input" name="year" readonly></div>
+      <div><label class="nc-label">工作区域</label><input class="nc-input" name="area" readonly></div>
+      <div><label class="nc-label">遗迹编号</label><input class="nc-input" name="code" readonly></div>
+      <div><label class="nc-label">所属探方</label><input class="nc-input" name="unit" readonly></div>
+      <div><label class="nc-label">遗迹名称</label><select class="nc-input" name="name"><option value="">请选择遗迹名称</option></select></div>
+      <div><label class="nc-label">年代</label><select class="nc-input" name="period"><option value="">请选择年代</option></select></div>
+      <div><label class="nc-label">遗迹平面形状</label><input class="nc-input" name="plan" oninput="checkRelicEditLen(this)"><span class="nc-warn" id="warn_plan">该字段最多输入 10 个字</span></div>
+      <div><label class="nc-label">遗迹剖面形状</label><input class="nc-input" name="section" oninput="checkRelicEditLen(this)"><span class="nc-warn" id="warn_section">该字段最多输入 20 个字</span></div>
+      <div><label class="nc-label">开口层位</label><input class="nc-input" name="openLayer" oninput="checkRelicEditLen(this)"><span class="nc-warn" id="warn_openLayer">该字段最多输入 20 个字</span></div>
+      <div><label class="nc-label">发掘方式</label><input class="nc-input" name="excavMethod" oninput="checkRelicEditLen(this)"><span class="nc-warn" id="warn_excavMethod">该字段最多输入 20 个字</span></div>
+      <div><label class="nc-label">发掘者</label><input class="nc-input" name="excavator" readonly></div>
+    </div>
+    <div class="nc-full-field"><label class="nc-label">扰乱情况</label><textarea class="nc-textarea" name="disturbSituation" oninput="checkRelicEditLen(this)"></textarea><span class="nc-warn" id="warn_disturbSituation">该字段最多输入 200 个字</span></div>
+    <div class="nc-full-field"><label class="nc-label">堆积特点</label><textarea class="nc-textarea" name="accumFeature" oninput="checkRelicEditLen(this)"></textarea><span class="nc-warn" id="warn_accumFeature">该字段最多输入 500 个字</span></div>
+    <div class="nc-full-field"><label class="nc-label">与其他遗迹关系</label><textarea class="nc-textarea" name="relicRelation" oninput="checkRelicEditLen(this)"></textarea><span class="nc-warn" id="warn_relicRelation">该字段最多输入 500 个字</span></div>
+  </section>
+
+  <!-- 采集资料：文档类附件（1~8）以"表格名称 + 上传组件/文件卡片"形式呈现，风格与探方编辑页统计表模块一致 -->
+  <section class="nc-section">
+    <div class="nc-sec-title"><span class="ic"><iconify-icon icon="lucide:table"></iconify-icon></span>采集资料</div>
+    <div id="doc-module-content"></div>
+  </section>
+
+  <!-- 影像资料：照片/绘图/视频/三维建模 四个页签（FILE_TYPE 9/10/12/11），与探方编辑页效果一致；照片下按发掘阶段（SUB_TYPE 1/2/3）竖排分组 -->
+  <section class="nc-section">
+    <div class="nc-sec-title"><span class="ic"><iconify-icon icon="lucide:images"></iconify-icon></span>影像资料</div>
+    <div class="nc-tabs">
+      <button type="button" class="nc-tab active" data-media="photo" onclick="switchMedia('photo')">照片</button>
+      <button type="button" class="nc-tab" data-media="drawing" onclick="switchMedia('drawing')">绘图</button>
+      <button type="button" class="nc-tab" data-media="video" onclick="switchMedia('video')">视频</button>
+      <button type="button" class="nc-tab" data-media="model" onclick="switchMedia('model')">三维建模</button>
+    </div>
+    <div class="nc-tabpanel active" data-panel="photo">
+      <div class="nc-photo-layout">
+        <div class="nc-photo-side" id="photo-phase-tabs">
+          <button type="button" class="nc-photo-tab active" data-phase="1" onclick="switchPhotoPhase(1)">发掘前期</button>
+          <button type="button" class="nc-photo-tab" data-phase="2" onclick="switchPhotoPhase(2)">发掘中期</button>
+          <button type="button" class="nc-photo-tab" data-phase="3" onclick="switchPhotoPhase(3)">发掘结束</button>
+          <button type="button" class="nc-photo-tab" data-phase="4" onclick="switchPhotoPhase(4)">建模照</button>
+          <button type="button" class="nc-photo-tab" data-phase="5" onclick="switchPhotoPhase(5)">室内整理照</button>
+          <button type="button" class="nc-photo-tab" id="photo-phase-tab-0" data-phase="0" style="display:none;" onclick="switchPhotoPhase(0)">未分类</button>
+        </div>
+        <div class="nc-photo-main">
+          <div class="nc-photo-pane active" data-phase-pane="1">
+            <input accept=".jpg,.jpeg,.png,.webp" hidden multiple type="file">
+            <span class="nc-upload-name" id="media-name-photo-1" style="display:none;"></span>
+            <div class="nc-photo-grid" id="media-list-photo-1"></div>
+          </div>
+          <div class="nc-photo-pane" data-phase-pane="2">
+            <input accept=".jpg,.jpeg,.png,.webp" hidden multiple type="file">
+            <span class="nc-upload-name" id="media-name-photo-2" style="display:none;"></span>
+            <div class="nc-photo-grid" id="media-list-photo-2"></div>
+          </div>
+          <div class="nc-photo-pane" data-phase-pane="3">
+            <input accept=".jpg,.jpeg,.png,.webp" hidden multiple type="file">
+            <span class="nc-upload-name" id="media-name-photo-3" style="display:none;"></span>
+            <div class="nc-photo-grid" id="media-list-photo-3"></div>
+          </div>
+          <div class="nc-photo-pane" data-phase-pane="4">
+            <input accept=".jpg,.jpeg,.png,.webp" hidden multiple type="file">
+            <span class="nc-upload-name" id="media-name-photo-4" style="display:none;"></span>
+            <div class="nc-photo-grid" id="media-list-photo-4"></div>
+          </div>
+          <div class="nc-photo-pane" data-phase-pane="5">
+            <input accept=".jpg,.jpeg,.png,.webp" hidden multiple type="file">
+            <span class="nc-upload-name" id="media-name-photo-5" style="display:none;"></span>
+            <div class="nc-photo-grid" id="media-list-photo-5"></div>
+          </div>
+          <div class="nc-photo-pane" data-phase-pane="0">
+            <div class="nc-photo-grid" id="media-list-photo-0"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nc-tabpanel" data-panel="drawing">
+      <div class="nc-photo-layout">
+        <div class="nc-photo-side" id="drawing-sub-tabs">
+          <button type="button" class="nc-photo-tab active" data-drawing-sub="1" onclick="switchDrawingSub(1)">电子版</button>
+          <button type="button" class="nc-photo-tab" data-drawing-sub="2" onclick="switchDrawingSub(2)">扫描版</button>
+        </div>
+        <div class="nc-photo-main">
+          <div class="nc-photo-pane active" data-drawing-pane="1">
+            <input accept=".jpg,.jpeg,.png,.pdf" hidden multiple type="file">
+            <span class="nc-upload-name" id="media-name-drawing-1" style="display:none;"></span>
+            <div class="nc-photo-grid" id="media-list-drawing-1"></div>
+          </div>
+          <div class="nc-photo-pane" data-drawing-pane="2">
+            <input accept=".jpg,.jpeg,.png,.pdf" hidden multiple type="file">
+            <span class="nc-upload-name" id="media-name-drawing-2" style="display:none;"></span>
+            <div class="nc-photo-grid" id="media-list-drawing-2"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nc-tabpanel" data-panel="video"><input accept=".mp4,.mov" hidden multiple type="file"><span class="nc-upload-name" id="media-name-video" style="display:none;"></span><div id="media-list-video" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px;"></div></div>
+    <div class="nc-tabpanel" data-panel="model"><input accept=".obj,.fbx,.glb" hidden multiple type="file"><span class="nc-upload-name" id="media-name-model" style="display:none;"></span><div id="media-list-model" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px;"></div></div>
+  </section>
+
+  <!-- 审批流板块：从审批中心点击遗迹待办进入遗迹详情时，在页面底部展示该遗迹已经完成的审批历史记录，并提供通过/驳回 -->
+  <section class="nc-section" id="approval-flow-section" style="display:none;">
+    <div class="nc-sec-title"><span class="ic"><iconify-icon icon="lucide:git-branch"></iconify-icon></span>审批流</div>
+    <div id="approval-flow-content"></div>
+    <div class="nc-approval-actions" id="approval-flow-actions" style="display:none;">
+      <button type="button" class="nc-btn nc-btn-default" id="btn-flow-reject" style="border-color:#a85b35;color:#a85b35;" onclick="flowReject()"><iconify-icon icon="lucide:undo-2"></iconify-icon>驳回</button>
+      <button type="button" class="nc-btn nc-btn-primary" id="btn-flow-approve" onclick="flowApprove()"><iconify-icon icon="lucide:check"></iconify-icon>通过</button>
+    </div>
+  </section>
+</main>
+<script src="lib/layui.js"></script>
+<script>
+/* 遗迹编辑页 —— 按主键查询遗迹基本信息、文档附件与影像资料
+   列表页"编辑"按钮传入主键：relic-edit?dbId=xxx
+   接口：GET  /relic/selectDetailByDbId?dbId=xxx   —— 加载详情
+         POST /relic/updateRelicInfo               —— 保存基本信息（必填 dbId/relicCode/trenchCode）
+         POST /relic/uploadAttachment（relicCode+fileType+file）
+         POST /relic/deleteAttachment?dbId=xxx
+         GET  /relic/downloadAttachment?dbId=xxx
+   relic_attachment.FILE_TYPE 枚举：1~12（12=视频影像为本次新增）
+   只读字段（年度/工作区域/所属探方/发掘者）仅以输入框样式区分，不显示"只读"角标
+   保存并返回列表：顶部"保存并返回列表"按钮，调用 updateRelicInfo 后跳转到 relic-list */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const params=new URLSearchParams(location.search);
+const dbId=params.get('dbId');   // 遗迹列表"编辑"传入的遗迹主键
+let layer=null;
+layui.use('layer',function(){layer=layui.layer;});
+// 当前角色基础可编辑态：领队(1)全部、学生(4)/组长(3)仅本人数据、指导老师(2)只读
+// ★ 组长(3)只能编辑/发起审批「探方负责人 = 本人」的数据，绝不含组员数据；详情返回后按 info.leaderCode 再收紧。
+const CURRENT_ROLE=Number(localStorage.getItem('nanchenCurrentRole')||0);
+const CURRENT_USER_CODE=localStorage.getItem('nanchenCurrentUserCode')||localStorage.getItem('nanchenCurrentCode')||'';
+const BASE_CAN_EDIT=(CURRENT_ROLE===1||CURRENT_ROLE===3||CURRENT_ROLE===4);
+let CAN_EDIT=BASE_CAN_EDIT;      // 详情加载后按「数据负责人」动态重算
+let DATA_OWNER_CODE='';          // 详情返回的探方负责人编码（LEADER_CODE）
+function isDataOwner(){
+  if(CURRENT_ROLE===1) return true;                       // 领队可操作全部数据
+  if(CURRENT_ROLE!==3&&CURRENT_ROLE!==4) return false;   // 指导老师等只读
+  return !!DATA_OWNER_CODE && !!CURRENT_USER_CODE && DATA_OWNER_CODE===CURRENT_USER_CODE;
+}
+// 提前声明审批中心查看态标记与待办节点主键（applyReadonlyMode / initPage 在脚本较早处即会使用，避免 const 暂时性死区）
+const APPROVAL_FROM_APPROVAL=params.get('fromApproval')==='1';  // 标记：来自审批中心“查看”
+const APPROVAL_TASK_ID=params.get('taskId');          // 从审批中心带入的待办节点主键
+// layer 未就绪时的兜底（如资源加载失败），避免点击操作无任何反应
+function ensureLayer(){
+  if(layer) return true;
+  if(window.layui&&layui.layer){ layer=layui.layer; return true; }
+  alert('页面弹层组件未加载完成，请刷新页面后重试。');
+  return false;
+}
+
+/* 当前遗迹编号（详情加载后回填，上传附件必填） */
+let currentRelicCode='';
+
+/* 文档类附件模块（FILE_TYPE 1~8），显示风格与探方编辑页统计表模块一致 */
+const docModules=[
+  {name:'发掘记录',ft:1},
+  {name:'发掘记录表',ft:2},
+  {name:'出土器物登记表',ft:3},
+  {name:'陶片数量统计表',ft:4},
+  {name:'陶片重量统计表',ft:5},
+  {name:'器型统计表',ft:6},
+  {name:'器物卡片',ft:7},
+  {name:'兽骨鉴定表',ft:8}
+];
+/* 影像资料四页签对应 FILE_TYPE：照片9/绘图10/视频12/三维建模11 */
+const mediaFileTypes={photo:9,drawing:10,video:12,model:11};
+const mediaIcons={photo:'lucide:camera',drawing:'lucide:pen-tool',video:'lucide:video',model:'lucide:box'};
+// 各影像 tab 列表内嵌"添加"按钮文案（随 tab 语义变化）
+const mediaAddLabels={photo:'添加照片',drawing:'添加绘图',video:'添加视频',model:'添加模型'};
+// 各影像 tab 空状态文案（随 tab 语义变化，不再固定"暂无照片/视频"）
+const mediaEmptyLabels={photo:'暂无照片，请上传',drawing:'暂无绘图，请上传',video:'暂无视频，请上传',model:'暂无三维模型，请上传'};
+/* 照片发掘阶段（对应 relic_attachment.SUB_TYPE）：上传时按选中的阶段页签携带，0=未分类（历史数据兜底） */
+const photoPhases=[{code:1,name:'发掘前期'},{code:2,name:'发掘中期'},{code:3,name:'发掘结束'},{code:4,name:'建模照'},{code:5,name:'室内整理照'}];
+/* 绘图子分类（对应 relic_attachment.SUB_TYPE）：1=电子版，2=扫描版；历史数据默认归入电子版 */
+const drawingSubTypes=[{code:1,name:'电子版'},{code:2,name:'扫描版'}];
+/* 遗迹名称预设选项（下拉框）：灰坑/墓葬/房址/窑址/井/路面/灶/柱洞/灰沟 */
+const RELIC_NAME_OPTIONS=['灰坑','墓葬','房址','窑址','井','路面','灶','柱洞','灰沟'];
+/* 遗迹年代预设选项（下拉框）：秦汉 / 东周 / 商 / 二里头 / 龙山（与数据报表"遗迹年代"5 列口径一致） */
+const ERA_OPTIONS=['秦汉','东周','商','二里头','龙山'];
+// 将遗迹名称下拉框填充为预设选项（仅首次执行，避免覆盖后续动态插入的历史值）
+function ensureRelicNameOptions(){
+  const sel=document.querySelector('select[name="name"]');
+  if(!sel || sel.dataset.filled==='1') return;
+  let html='<option value="">请选择遗迹名称</option>';
+  RELIC_NAME_OPTIONS.forEach(function(n){ html+='<option value="'+esc(n)+'">'+esc(n)+'</option>'; });
+  sel.innerHTML=html;
+  sel.dataset.filled='1';
+}
+// 回填遗迹名称：若详情中的名称不在预设选项中（历史数据），临时追加为可选项，保证显示正确
+let _relicNameLegacyOpt=null;
+function setRelicName(val){
+  ensureRelicNameOptions();
+  const sel=document.querySelector('select[name="name"]');
+  if(!sel) return;
+  val=val==null?'':String(val);
+  if(_relicNameLegacyOpt){ _relicNameLegacyOpt.remove(); _relicNameLegacyOpt=null; }
+  if(val && RELIC_NAME_OPTIONS.indexOf(val)<0){
+    const opt=document.createElement('option');
+    opt.value=val; opt.textContent=val;
+    sel.appendChild(opt);
+    _relicNameLegacyOpt=opt;
+  }
+  sel.value=val;
+}
+
+/* 年代（name=period）下拉框：填充预设选项；回填时若详情年代不在预设选项中（历史数据）则临时追加为可选项 */
+function ensureEraOptions(){
+  const sel=document.querySelector('select[name="period"]');
+  if(!sel || sel.dataset.filled==='1') return;
+  let html='<option value="">请选择年代</option>';
+  ERA_OPTIONS.forEach(function(n){ html+='<option value="'+esc(n)+'">'+esc(n)+'</option>'; });
+  sel.innerHTML=html;
+  sel.dataset.filled='1';
+}
+let _eraLegacyOpt=null;
+function setEra(val){
+  ensureEraOptions();
+  const sel=document.querySelector('select[name="period"]');
+  if(!sel) return;
+  val=val==null?'':String(val);
+  if(_eraLegacyOpt){ _eraLegacyOpt.remove(); _eraLegacyOpt=null; }
+  if(val && ERA_OPTIONS.indexOf(val)<0){
+    const opt=document.createElement('option');
+    opt.value=val; opt.textContent=val;
+    sel.appendChild(opt);
+    _eraLegacyOpt=opt;
+  }
+  sel.value=val;
+}
+
+function setVal(name,val){
+  const el=document.querySelector('[name="'+name+'"]');
+  if(el){ el.value=val==null?'':String(val); }
+}
+
+/* ---------- 附件上传 / 下载 / 删除（镜像探方编辑页逻辑） ---------- */
+// 调用后端 /relic/uploadAttachment 上传附件（fileType 见上方枚举；subType 为照片阶段 1/2/3/4/5，仅照片有效）
+// nameSpan 可为 null（批量上传时由调用方自行汇总状态）；onError 为可选失败回调（批量上传用于统计失败数）
+function uploadAttachment(file,fileType,nameSpan,onSuccess,subType,onError){
+  if(!currentRelicCode){
+    if(nameSpan) nameSpan.textContent='请先加载遗迹详情后再上传附件';
+    layer&&layer.msg('请先加载遗迹详情后再上传附件',{icon:0});
+    return;
+  }
+  if(nameSpan) nameSpan.textContent='上传中…';
+  const fd=new FormData();
+  fd.append('relicCode',currentRelicCode);
+  fd.append('fileType',fileType);
+  if(subType){ fd.append('subType',subType); }
+  fd.append('file',file);
+  fetch('/ncyz/relic/uploadAttachment',{method:'POST',credentials:'include',body:fd})
+    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+    .then(()=>{ if(onSuccess){ onSuccess(); } else { if(nameSpan) nameSpan.textContent='已上传：'+file.name; layer&&layer.msg('上传成功',{icon:1}); } })
+    .catch(e=>{ if(onError){ onError(e); } else { if(nameSpan) nameSpan.textContent='已选择：'+file.name; layer&&layer.msg('上传失败：'+e.message,{icon:2}); } });
+}
+// 判断文件是否匹配 accept 属性（".ext" 形式的白名单；无 accept 或无效则放行）
+function fileMatchesAccept(file,accept){
+  if(!accept) return true;
+  const parts=accept.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+  if(!parts.length) return true;
+  const name=(file&&file.name||'').toLowerCase();
+  const dot=name.lastIndexOf('.');
+  const ext=dot>0?name.substring(dot):'';
+  return parts.some(p=>p.charAt(0)==='.'?ext===p:name===p);
+}
+// 下载遗迹附件：根据附件主键调用 /relic/downloadAttachment，校验响应后触发浏览器下载
+// 采用 fetch 而非 window.location 跳转：文件已不存在（后端返回 404/JSON）时给出友好提示
+function downloadAttachment(dbId){
+  if(!dbId){ layer&&layer.msg('附件信息缺失，无法下载',{icon:2}); return; }
+  const url='/ncyz/relic/downloadAttachment?dbId='+encodeURIComponent(dbId);
+  const loadIdx=layer&&layer.load(1,{shade:0.3});
+  fetch(url,{credentials:'include'})
+    .then(function(r){
+      if(typeof loadIdx!=='undefined'&&loadIdx!=null) layer.close(loadIdx);
+      if(!r.ok){
+        return r.text().then(function(t){
+          let msg='下载失败（HTTP '+r.status+'）';
+          try{ const j=JSON.parse(t); if(j&&j.message) msg=j.message; }catch(e){}
+          layer&&layer.msg(msg,{icon:2});
+        });
+      }
+      const ct=r.headers.get('content-type')||'';
+      if(ct.indexOf('application/json')>=0){
+        return r.json().then(function(j){ layer&&layer.msg((j&&j.message)||'附件文件不存在或已删除',{icon:0}); });
+      }
+      return r.blob().then(function(blob){
+        if(!blob||blob.size===0){ layer&&layer.msg('附件文件为空或已不存在',{icon:0}); return; }
+        const a=document.createElement('a');
+        a.href=URL.createObjectURL(blob);
+        a.download=extractFileName(r.headers.get('Content-Disposition'))||'遗迹附件';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(e){} },2000);
+      });
+    })
+    .catch(function(err){
+      if(typeof loadIdx!=='undefined'&&loadIdx!=null) layer.close(loadIdx);
+      layer&&layer.msg('下载附件失败：'+err.message,{icon:2});
+    });
+}
+// 从 Content-Disposition 解析文件名（兼容 filename / filename*=UTF-8'' 两种形式）
+function extractFileName(cd){
+  if(!cd) return '';
+  const m=cd.match(/filename\*=(?:UTF-8'')?([^;]+)/i)||cd.match(/filename="?([^";]+)"?/i);
+  if(!m) return '';
+  try{ return decodeURIComponent(m[1].trim()); }catch(e){ return m[1].trim(); }
+}
+// 删除附件（文档/影像通用）：确认后调用 /relic/deleteAttachment 并刷新详情
+function deleteAttachmentByDbId(dbId,tip){
+  if(!dbId) return;
+  layer&&layer.confirm('确定删除该'+(tip||'文件')+'吗？',{title:'删除确认',btn:['删除','取消']},function(){
+    fetch('/ncyz/relic/deleteAttachment?dbId='+encodeURIComponent(dbId),{method:'POST',credentials:'include'})
+      .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+      .then(()=>{ layer&&layer.msg('已删除',{icon:1}); fetchDetail(); })
+      .catch(e=>{ layer&&layer.msg('删除失败：'+e.message,{icon:2}); });
+  });
+}
+
+/* ---------- 文档类附件（采集资料）：渲染 + 上传绑定 ---------- */
+// 渲染八个文档上传位（每个上传组件前一行显示对应表格名称，与探方统计表模块风格一致）
+function renderDocModules(){
+  const content=$('doc-module-content');
+  if(!content) return;
+  content.innerHTML='<div class="nc-doc-grid">'+docModules.map(m=>{
+    return '<div class="nc-doc-cell" data-filetype="'+m.ft+'">'
+      +'<div class="nc-doc-label">'+esc(m.name)+'</div>'
+      +'<div class="nc-doc-upload-wrap"><label class="nc-upload"><span class="ic"><iconify-icon icon="lucide:file-text"></iconify-icon></span><span class="font-semibold">点击或拖拽上传表格文档</span><input accept=".doc,.docx,.xls,.xlsx,.pdf" hidden type="file"><span class="nc-upload-name"></span></label></div>'
+      +'<div class="nc-doc-file-wrap" style="display:none;"><div class="nc-file-card"><span class="ic"><iconify-icon icon="lucide:file-text"></iconify-icon></span><span class="nc-file-name"></span><span class="nc-file-ops"><button type="button" class="nc-file-dl" onclick="downloadDocAttachment('+m.ft+')"><iconify-icon icon="lucide:download"></iconify-icon>下载</button><button type="button" class="nc-file-del" onclick="deleteDocAttachment('+m.ft+')"><iconify-icon icon="lucide:trash-2"></iconify-icon>删除</button></span></div></div>'
+      +'<div class="nc-doc-empty" style="display:none;">暂无'+esc(m.name)+'</div>'
+      +'</div>';
+  }).join('')+'</div>';
+  bindDocUploads();
+}
+// 文档上传区拖拽支持：仅接收拖入的第一个文件（单文档模式），拖入时高亮投放区，格式不符予以拦截
+function bindDocDropZone(zone,onFile){
+  if(!zone) return;
+  const input=zone.querySelector('input[type="file"]');
+  function acceptOk(file){
+    const accept=input&&input.getAttribute('accept');
+    if(!accept) return true;
+    const exts=accept.split(',').map(s=>s.trim().toLowerCase().replace(/^\./,'')).filter(Boolean);
+    if(!exts.length) return true;
+    const name=(file.name||'').toLowerCase();
+    return exts.some(x=>name.endsWith('.'+x));
+  }
+  zone.addEventListener('dragenter',function(e){ e.preventDefault(); zone.classList.add('nc-dragover'); });
+  zone.addEventListener('dragover',function(e){ e.preventDefault(); zone.classList.add('nc-dragover'); });
+  zone.addEventListener('dragleave',function(e){ if(!zone.contains(e.relatedTarget)){ zone.classList.remove('nc-dragover'); } });
+  zone.addEventListener('drop',function(e){
+    e.preventDefault();
+    zone.classList.remove('nc-dragover');
+    const files=e.dataTransfer&&e.dataTransfer.files;
+    if(!files||!files.length) return;
+    if(files.length>1){ layer&&layer.msg('仅支持上传一个文档，已自动选取第一个文件',{icon:0}); }
+    const file=files[0];
+    if(!acceptOk(file)){ layer&&layer.msg('仅支持 '+(input&&input.getAttribute('accept')||'指定')+' 格式的文档',{icon:2}); return; }
+    onFile(file);
+  });
+}
+// 为文档上传 input 绑定 change 事件，选择文件即调用上传接口
+function bindDocUploads(){
+  document.querySelectorAll('.nc-doc-cell').forEach(cell=>{
+    const input=cell.querySelector('input[type="file"]');
+    const nameLabel=cell.querySelector('.nc-upload-name');
+    const fileType=Number(cell.dataset.filetype);
+    input.addEventListener('change',function(){
+      const file=input.files[0];
+      if(file){uploadAttachment(file,fileType,nameLabel,function(){ fetchDetail(); });}else{nameLabel.textContent='';}
+    });
+    // 拖拽上传：仅取拖入的第一个文件
+    bindDocDropZone(cell.querySelector('.nc-upload'),function(file){
+      uploadAttachment(file,fileType,nameLabel,function(){ fetchDetail(); });
+    });
+  });
+}
+// 依据是否存在附件，在"上传组件"与"文件卡片(含下载/删除)"间切换（单附件模式）
+function renderDocAttachment(fileType, att){
+  const cell=document.querySelector('.nc-doc-cell[data-filetype="'+fileType+'"]');
+  if(!cell) return;
+  cell.dataset.dbId=att?att.dbId:'';
+  const uploadWrap=cell.querySelector('.nc-doc-upload-wrap');
+  const fileWrap=cell.querySelector('.nc-doc-file-wrap');
+  const emptyEl=cell.querySelector('.nc-doc-empty');
+  const nameSpan=cell.querySelector('.nc-upload-name');
+  const readonly=document.body.classList.contains('nc-readonly');
+  if(att){
+    if(emptyEl) emptyEl.style.display='none';
+    cell.querySelector('.nc-file-name').textContent=att.fileName||'文档';
+    if(uploadWrap) uploadWrap.style.display='none';
+    if(fileWrap) fileWrap.style.display='block';
+  }else{
+    if(fileWrap) fileWrap.style.display='none';
+    if(nameSpan) nameSpan.textContent='';
+    const input=cell.querySelector('input[type="file"]');
+    if(input) input.value='';
+    if(readonly){
+      if(uploadWrap) uploadWrap.style.display='none';
+      if(emptyEl) emptyEl.style.display='block';
+    }else{
+      if(uploadWrap) uploadWrap.style.display='block';
+      if(emptyEl) emptyEl.style.display='none';
+    }
+  }
+}
+function deleteDocAttachment(fileType){
+  const cell=document.querySelector('.nc-doc-cell[data-filetype="'+fileType+'"]');
+  const dbId=cell&&cell.dataset.dbId;
+  if(!dbId) return;
+  deleteAttachmentByDbId(dbId,'文档');
+}
+function downloadDocAttachment(fileType){
+  const cell=document.querySelector('.nc-doc-cell[data-filetype="'+fileType+'"]');
+  downloadAttachment(cell&&cell.dataset.dbId);
+}
+
+/* ---------- 影像资料：照片/绘图/视频/三维建模 页签切换 + 上传 + 已传列表 ---------- */
+function switchMedia(type){document.querySelectorAll('.nc-tab').forEach(t=>t.classList.toggle('active',t.dataset.media===type));document.querySelectorAll('.nc-tabpanel').forEach(p=>p.classList.toggle('active',p.dataset.panel===type));if(type==='drawing'){switchDrawingSub(1);}}
+/* 照片竖排阶段页签切换：选中即上传目标阶段 */
+function switchPhotoPhase(phase){
+  document.querySelectorAll('.nc-photo-tab').forEach(t=>t.classList.toggle('active',t.dataset.phase===String(phase)));
+  document.querySelectorAll('.nc-photo-pane').forEach(p=>p.classList.toggle('active',p.dataset.phasePane===String(phase)));
+}
+// 为各影像 tab 的上传 input 绑定 change 事件，可一次选中多个文件依次上传
+// 照片：每个阶段面板独立 input，上传时携带阶段 subType；其他 tab 维持单 input
+function bindMediaUploads(){
+  Object.keys(mediaFileTypes).forEach(type=>{
+    if(type==='photo'){
+      document.querySelectorAll('[data-phase-pane]').forEach(pane=>{
+        const phase=Number(pane.dataset.phasePane);
+        const input=pane.querySelector('input[type="file"]');
+        const nameSpan=$('media-name-photo-'+phase);
+        if(!input) return;
+        bindMediaInput(input,nameSpan,mediaFileTypes.photo,phase>0?phase:null);
+      });
+      return;
+    }
+    if(type==='drawing'){
+      document.querySelectorAll('[data-drawing-pane]').forEach(pane=>{
+        const sub=Number(pane.dataset.drawingPane);
+        const input=pane.querySelector('input[type="file"]');
+        const nameSpan=$('media-name-drawing-'+sub);
+        if(!input) return;
+        bindMediaInput(input,nameSpan,mediaFileTypes.drawing,sub);
+      });
+      return;
+    }
+    const panel=document.querySelector('[data-panel="'+type+'"]');
+    const input=panel&&panel.querySelector('input[type="file"]');
+    const nameSpan=$('media-name-'+type);
+    if(!input) return;
+    bindMediaInput(input,nameSpan,mediaFileTypes[type],null);
+  });
+}
+// 单个影像上传 input 的 change 事件：支持一次选中多个文件依次上传；sub 为子分类（照片阶段/绘图版本），可空
+function bindMediaInput(input,nameSpan,fileType,sub){
+  input.addEventListener('change',function(){
+    const files=Array.from(input.files||[]);
+    input.value='';   // 立即清空，支持再次选择相同文件
+    if(!files.length){ if(nameSpan){ nameSpan.style.display='none'; nameSpan.textContent=''; } return; }
+    // 仅保留符合 accept 格式的文件，其余提示跳过
+    const accept=input.getAttribute('accept')||'';
+    const ok=files.filter(f=>fileMatchesAccept(f,accept));
+    const skip=files.length-ok.length;
+    if(skip>0){ layer&&layer.msg('已忽略 '+skip+' 个不支持格式的文件',{icon:0}); }
+    if(!ok.length){ if(nameSpan){ nameSpan.style.display='none'; nameSpan.textContent=''; } return; }
+    const total=ok.length;
+    let done=0, fail=0;
+    if(nameSpan){ nameSpan.style.display='inline'; nameSpan.textContent='上传中…（'+total+' 个）'; }
+    ok.forEach((file,idx)=>{
+      uploadAttachment(file,fileType,null,function(){
+        done++;
+        if(idx===total-1) finishMediaBatch(total,done,fail,nameSpan);
+      },sub,function(){
+        fail++;
+        if(idx===total-1) finishMediaBatch(total,done,fail,nameSpan);
+      });
+    });
+  });
+}
+// 影像批量上传收尾：刷新列表并更新状态文案（仅展示，非交互按钮）
+function finishMediaBatch(total,done,fail,nameSpan){
+  if(nameSpan){ nameSpan.style.display='inline'; nameSpan.textContent='已上传 '+done+'/'+(total)+' 个文件'+(fail?('，失败 '+fail+' 个'):''); }
+  fetchDetail();
+}
+// 组装单个影像文件卡片（预览/下载/删除；末尾卡片内嵌"添加"按钮，已有内容时不再显示独立上传按钮）
+function buildMediaCard(a,i,type,phase,isLast){
+  const name=a.fileName||('附件'+(i+1));
+  const canPrev=isPreviewableExt(extractFileExt(name));
+  const prevBtn=canPrev
+    ? '<button type="button" class="nc-file-prev" data-dbid="'+esc(a.dbId)+'" data-name="'+esc(name)+'" onclick="previewMediaAttachment(this)"><iconify-icon icon="lucide:eye"></iconify-icon>预览</button>'
+    : '';
+  const addBtn=isLast
+    ? '<button type="button" class="nc-file-add" onclick="addMediaAttachment(\''+type+'\','+phase+')"><iconify-icon icon="lucide:plus"></iconify-icon>'+(mediaAddLabels[type]||'添加')+'</button>'
+    : '';
+  return '<div class="nc-file-card"><span class="ic"><iconify-icon icon="'+mediaIcons[type]+'"></iconify-icon></span><span class="nc-file-name" title="'+esc(name)+'">'+esc(name)+'</span><span class="nc-file-ops">'+prevBtn+'<button type="button" class="nc-file-dl" onclick="downloadAttachment(\''+esc(a.dbId)+'\')"><iconify-icon icon="lucide:download"></iconify-icon>下载</button><button type="button" class="nc-file-del" onclick="deleteMediaAttachment(\''+esc(a.dbId)+'\')"><iconify-icon icon="lucide:trash-2"></iconify-icon>删除</button>'+addBtn+'</span></div>';
+}
+// 依据详情附件渲染各影像 tab 的已上传文件列表（支持多个文件，可预览/下载/删除）
+// 照片：按发掘阶段（subType）分组渲染到对应阶段面板，subType 为空的历史数据归入"未分类"（仅在有数据时显示该页签）
+// 将附件时间字段转换为可比较的毫秒数（兼容 number / ISO 字符串 / LocalDateTime 数组）
+// 后端 VO 同时返回 uploadTime(LocalDateTime) 与 createTime(Date)，优先取上传时间
+function attTimeValue(a){
+  if(!a) return 0;
+  const v=(a.uploadTime!=null)?a.uploadTime:((a.createTime!=null)?a.createTime:null);
+  if(v==null) return 0;
+  if(typeof v==='number') return v;
+  if(typeof v==='string'){ const t=Date.parse(v); return isNaN(t)?0:t; }
+  if(Array.isArray(v)){ const d=new Date(v[0],(v[1]||1)-1,v[2]||1,v[3]||0,v[4]||0,v[5]||0); return isNaN(d.getTime())?0:d.getTime(); }
+  return 0;
+}
+// 依据详情附件渲染各影像 tab 的已上传文件列表（支持多个文件，可预览/下载/删除）
+// 默认按上传时间倒序（最新上传的排在最前）
+function renderMediaAttachments(detail){
+  const atts=((detail&&detail.attachments)||[]).slice().sort(function(a,b){ return attTimeValue(b)-attTimeValue(a); });
+  const readonly=document.body.classList.contains('nc-readonly');
+  Object.keys(mediaFileTypes).forEach(type=>{
+    if(type==='photo'){ renderPhotoAttachments(atts,readonly); return; }
+    if(type==='drawing'){ renderDrawingAttachments(atts,readonly); return; }
+    const list=$('media-list-'+type);
+    if(!list) return;
+    const items=atts.filter(a=>a.fileType===mediaFileTypes[type]);
+    // 无内容：显示随 tab 变化的空状态提示（可点击唤起上传；只读态仅显示“暂无XXX”）
+    if(!items.length){
+      const emptyText=mediaEmptyLabels[type]||'暂无照片，请上传';
+      if(readonly){
+        list.innerHTML='<div class="nc-media-empty" style="cursor:default;">'+(emptyText.replace('，请上传','').replace(/，$/,''))+'</div>';
+      }else{
+        list.innerHTML='<div class="nc-media-empty" onclick="addMediaAttachment(\''+type+'\')">'+emptyText+'</div>';
+      }
+      return;
+    }
+    list.innerHTML=items.map((a,i)=>buildMediaCard(a,i,type,0,i===items.length-1)).join('');
+  });
+}
+// 照片分组渲染：1/2/3 为发掘阶段，4=建模照，5=室内整理照，0 为未分类（历史数据兜底）
+function renderPhotoAttachments(atts,readonly){
+  const photos=atts.filter(a=>a.fileType===mediaFileTypes.photo);
+  const groups={1:[],2:[],3:[],4:[],5:[],0:[]};
+  photos.forEach(a=>{
+    const st=(a.subType===1||a.subType===2||a.subType===3||a.subType===4||a.subType===5)?a.subType:0;
+    groups[st].push(a);
+  });
+  // 未分类：无数据时隐藏对应页签；若当前正停留在该面板则切回“发掘前期”
+  const hasUncat=groups[0].length>0;
+  const tab0=$('photo-phase-tab-0');
+  if(tab0) tab0.style.display=hasUncat?'':'none';
+  if(!hasUncat){
+    const pane0=document.querySelector('[data-phase-pane="0"]');
+    if(pane0&&pane0.classList.contains('active')){ switchPhotoPhase(1); }
+  }
+  [1,2,3,4,5,0].forEach(phase=>{
+    const list=$('media-list-photo-'+phase);
+    if(!list) return;
+    const items=groups[phase];
+    if(!items.length){
+      // 未分类面板（phase===0）历史兜底本就不可点击；其余页签在只读态改为仅显示“暂无XXX”
+      const phaseName=(photoPhases.find(p=>p.code===phase)||{}).name||'';
+      const text='暂无'+(phase===0?'未分类照片':phaseName+'照片');
+      if(readonly||phase===0){
+        list.innerHTML='<div class="nc-media-empty" style="cursor:default;">'+text+'</div>';
+      }else{
+        list.innerHTML='<div class="nc-media-empty" onclick="addMediaAttachment(\'photo\','+phase+')">'+text+'</div>';
+      }
+      return;
+    }
+    list.innerHTML=items.map((a,i)=>buildMediaCard(a,i,'photo',phase,i===items.length-1)).join('');
+  });
+}
+// 绘图竖排子分类（电子版/扫描版）切换：选中即上传目标子分类
+function switchDrawingSub(sub){
+  document.querySelectorAll('[data-drawing-sub]').forEach(t=>t.classList.toggle('active',t.dataset.drawingSub===String(sub)));
+  document.querySelectorAll('[data-drawing-pane]').forEach(p=>p.classList.toggle('active',p.dataset.drawingPane===String(sub)));
+}
+// 绘图分组渲染：1=电子版，2=扫描版；subType 为空的历史数据默认归入电子版
+function renderDrawingAttachments(atts,readonly){
+  const drawings=atts.filter(a=>a.fileType===mediaFileTypes.drawing);
+  const groups={1:[],2:[]};
+  drawings.forEach(a=>{
+    const st=(a.subType===1||a.subType===2)?a.subType:1;
+    groups[st].push(a);
+  });
+  [1,2].forEach(sub=>{
+    const list=$('media-list-drawing-'+sub);
+    if(!list) return;
+    const items=groups[sub];
+    if(!items.length){
+      // 只读/查看态：仅显示“暂无XXX”，不提供上传入口
+      const nm=(drawingSubTypes.find(s=>s.code===sub)||{}).name||'';
+      if(readonly){
+        list.innerHTML='<div class="nc-media-empty" style="cursor:default;">暂无'+nm+'绘图</div>';
+      }else{
+        list.innerHTML='<div class="nc-media-empty" onclick="addMediaAttachment(\'drawing\','+sub+')">暂无'+nm+'绘图</div>';
+      }
+      return;
+    }
+    list.innerHTML=items.map((a,i)=>buildMediaCard(a,i,'drawing',sub,i===items.length-1)).join('');
+  });
+}
+// 列表/空状态"添加"按钮：唤起目标上传 input（照片需指定阶段），选择后由已绑定的 change 事件上传
+function addMediaAttachment(type,phase){
+  let input=null;
+  if(type==='photo'){
+    const pane=document.querySelector('[data-phase-pane="'+phase+'"]');
+    input=pane&&pane.querySelector('input[type="file"]');
+  } else if(type==='drawing'){
+    const pane=document.querySelector('[data-drawing-pane="'+phase+'"]');
+    input=pane&&pane.querySelector('input[type="file"]');
+  } else {
+    const panel=document.querySelector('[data-panel="'+type+'"]');
+    input=panel&&panel.querySelector('input[type="file"]');
+  }
+  if(!input){ layer&&layer.msg('上传组件未就绪，请刷新页面后重试',{icon:0}); return; }
+  try{ input.value=''; }catch(e){}
+  input.click();
+}
+// 提取文件扩展名（小写，不含点；无扩展名返回空串）
+function extractFileExt(name){
+  if(!name) return '';
+  const s=String(name); const i=s.lastIndexOf('.');
+  return i>0 ? s.substring(i+1).toLowerCase() : '';
+}
+function isImageExt(ext){ return ['jpg','jpeg','png','gif','webp','bmp'].includes(ext); }
+function isVideoExt(ext){ return ['mp4','mov','webm'].includes(ext); }
+function isPdfExt(ext){ return ext==='pdf'; }
+function isPreviewableExt(ext){ return isImageExt(ext)||isVideoExt(ext)||isPdfExt(ext); }
+// 在线预览影像资料：照片直接展示、视频内联播放、PDF 内嵌浏览；不可预览类型提示下载
+function previewMediaAttachment(el){
+  const dbId=el&&el.dataset?el.dataset.dbid:null;
+  const fileName=el&&el.dataset?el.dataset.name:null;
+  if(!dbId){ layer&&layer.msg('附件信息缺失，无法预览',{icon:2}); return; }
+  const ext=extractFileExt(fileName);
+  const url='/ncyz/relic/previewAttachment?dbId='+encodeURIComponent(dbId);
+  let inner;
+  if(isImageExt(ext)){
+    inner='<div class="nc-prev-box"><img class="nc-prev-media" src="'+url+'" alt="'+esc(fileName||'照片')+'"></div>';
+  } else if(isVideoExt(ext)){
+    inner='<div class="nc-prev-box"><video class="nc-prev-media" src="'+url+'" controls autoplay playsinline preload="auto"></video></div>';
+  } else if(isPdfExt(ext)){
+    inner='<div class="nc-prev-box"><iframe class="nc-prev-frame" src="'+url+'"></iframe></div>';
+  } else {
+    layer&&layer.msg('该文件类型暂不支持在线预览，请下载后查看',{icon:0}); return;
+  }
+  const w=Math.min(window.innerWidth*0.92, 960);
+  const h=Math.min(window.innerHeight*0.88, 800);
+  layer&&layer.open({
+    type:1, title:'预览 · '+(fileName||'附件'), skin:'nc-skin', shade:.6,
+    area:[w+'px', h+'px'], maxWidth:1040, maxHeight:860,
+    content: inner,
+    success:function(layero){
+      layero.find('.layui-layer-content').css({'padding':'0','overflow':'hidden','background':'#1c1208'});
+    }
+  });
+}
+// 删除影像附件：调用 /relic/deleteAttachment 后刷新详情
+function deleteMediaAttachment(dbId){
+  if(!dbId) return;
+  deleteAttachmentByDbId(dbId,'影像文件');
+}
+
+/* 只读模式（组长/指导老师从列表「查看」，或来自审批中心查看态）：隐藏保存、发起审批按钮、可编辑字段置只读；
+   其余新增/修改/删除/上传控件由 body.nc-readonly 的 CSS 隐藏。
+   唯一例外：可编辑角色(CAN_EDIT)且非审批中心查看态 → 保留全部顶栏按钮（正常编辑态）。
+   指导老师列表「查看」(非审批中心)：保留「查看审批」与「返回列表」，仅隐藏保存/发起审批；
+   审批中心查看态(fromApproval=1)：由 applyApprovalViewMode 隐藏「查看审批」与「返回列表」，底部审批流板块承担审批操作。 */
+function applyReadonlyMode(){
+  if(CAN_EDIT && !APPROVAL_FROM_APPROVAL) return;
+  document.body.classList.add('nc-readonly');
+  const sb=$('btn-save'); if(sb) sb.style.display='none';
+  ['btn-submit-initial','btn-submit-final','btn-withdraw'].forEach(function(id){ const el=$(id); if(el) el.style.display='none'; });
+  // 列表「查看」(非审批中心)保留「查看审批」供指导老师看审批进度；审批中心态底部已展示审批流，此处隐藏
+  if(APPROVAL_FROM_APPROVAL){ const va=$('btn-view-approval'); if(va) va.style.display='none'; }
+  ['name','period','plan','section','openLayer','excavMethod','disturbSituation','accumFeature','relicRelation'].forEach(function(n){
+    var el=document.querySelector('[name="'+n+'"]'); if(el) el.readOnly=true;
+  });
+  var nameSel=document.querySelector('select[name="name"]'); if(nameSel) nameSel.disabled=true;
+  var periodSel=document.querySelector('select[name="period"]'); if(periodSel) periodSel.disabled=true;
+}
+// 来自审批中心待办（fromApproval=1）：顶部不显示任何按钮（含“返回列表”“查看审批”），仅作详情展示；
+// 页面底部审批流板块提供通过/驳回。与探方对齐：探方 square-edit 同样在审批中心态隐藏“返回列表”，两页一致。
+function applyApprovalViewMode(){
+  if(!APPROVAL_FROM_APPROVAL) return;
+  ['btn-back','btn-save','btn-view-approval','btn-submit-initial','btn-submit-final','btn-withdraw'].forEach(function(id){ const el=$(id); if(el) el.style.display='none'; });
+}
+// 解除审批锁定：撤销审批后状态由 1/3 变为「已撤销」(8)，需移除 body.nc-readonly、锁定提示条与字段只读，
+// 恢复保存/查看审批按钮，使页面重新可编辑。审批相关按钮的显隐统一由 renderApprovalBar 按最新状态决定。
+function clearApprovalLock(){
+  document.body.classList.remove('nc-readonly');
+  ['name','period','plan','section','openLayer','excavMethod','disturbSituation','accumFeature','relicRelation'].forEach(function(n){
+    const el=document.querySelector('[name="'+n+'"]'); if(el){ el.readOnly=false; if(el.tagName==='SELECT') el.disabled=false; }
+  });
+  const tip=$('approval-lock-tip'); if(tip&&tip.parentNode) tip.parentNode.removeChild(tip);
+  ['btn-save','btn-view-approval'].forEach(function(id){ const el=$(id); if(el) el.style.display=''; });
+}
+// 初审中(1)/终审中(3)/已通过(4) 锁定：非领队禁止修改该遗迹（领队所有状态均可编辑，与后端
+// DataPermissionService.assertRelicEditableByStatus 一致）。复用 body.nc-readonly 的 CSS 隐藏新增/修改/删除/上传控件，
+// 同时隐藏保存按钮，并将可编辑字段置只读，顶部插入提示条（初审中/终审中提示可撤销审批）。
+// 发起初审/发起终审/撤销审批按钮的显隐交由 renderApprovalBar 统一控制，此处不再隐藏。
+function applyApprovalLock(bizName, status){
+  document.body.classList.add('nc-readonly');
+  const sb=$('btn-save'); if(sb) sb.style.display='none';
+  ['name','period','plan','section','openLayer','excavMethod','disturbSituation','accumFeature','relicRelation'].forEach(function(n){
+    const el=document.querySelector('[name="'+n+'"]'); if(el){ el.readOnly=true; if(el.tagName==='SELECT') el.disabled=true; }
+  });
+  let tip=document.getElementById('approval-lock-tip');
+  if(!tip){
+    tip=document.createElement('div'); tip.id='approval-lock-tip';
+    tip.style.cssText='background:#fff4e5;border:1px solid #f0c98a;color:#9a5b00;padding:8px 14px;font-size:13px;margin:10px 14px;border-radius:6px;';
+    const host=document.querySelector('.nc-content')||document.body;
+    host.insertBefore(tip, host.firstChild);
+  }
+  if(status===1||status===3){
+    tip.textContent='该'+(bizName||'数据')+'处于初审中/终审中状态，仅领队可修改；如需修改内容，可点击右上角「撤销审批」，撤销后即可编辑并重新发起初审。';
+  }else{
+    tip.textContent='该'+(bizName||'数据')+'已通过审批，仅领队可修改，您当前角色无修改权限。';
+  }
+}
+/* 应用详情数据：回填基本信息 + 渲染文档附件与影像附件 */
+function applyDetail(detail){
+  const info=detail&&detail.relicInfo;
+  if(!info){ return false; }
+  // ★ 按详情返回的「探方负责人编码」重算编辑权限：学生/组长仅本人数据可编辑、可发起审批，不含组员数据
+  DATA_OWNER_CODE=info.leaderCode||'';
+  CAN_EDIT=BASE_CAN_EDIT && isDataOwner();
+  // 每次按最新详情重算可编辑态：先解除上一次的审批锁定（撤销后 1/3 → 8 必须解除，否则学生仍被只读锁住），
+  // 再由 applyReadonlyMode 与状态锁按当前角色/状态重新应用，保证重复渲染幂等。
+  clearApprovalLock();
+  currentRelicCode=info.relicCode||'';   // 供上传附件使用
+  resetRelicEditWarnings();   // 回填前清空上一次输入可能残留的长度告警/红框
+  $('current-relic-code').textContent=info.relicCode||'无编号';
+  setVal('year',info.year);          // 年度（只读，仅样式区分）
+  setVal('area',info.areaCode);      // 工作区域：探方发掘区号（只读）
+  setVal('code',info.relicCode);
+  setVal('unit',info.trenchCode);    // 所属探方（只读）
+  setRelicName(info.relicName);
+  setEra(info.era);
+  setVal('plan',info.planeShape);
+  setVal('section',info.profileShape);
+  setVal('openLayer',info.openLayer);
+  setVal('excavMethod',info.excavMethod);
+  setVal('excavator',info.leaderName);  // 发掘者：探方负责人（只读）
+  setVal('disturbSituation',info.disturbSituation);
+  setVal('accumFeature',info.accumFeature);
+  setVal('relicRelation',info.relicRelation);
+  // 只读角色：隐藏保存按钮、字段置只读，并由 body.nc-readonly 的 CSS 隐藏新增/修改/删除/上传
+  applyReadonlyMode();
+  // 初审中(1)/终审中(3)/已通过(4)：角色感知锁定（与后端 DataPermissionService.assertRelicEditableByStatus 一致）
+  // - 领队(role=1)：所有状态（含已撤销8）均可编辑；审批按钮显隐由 renderApprovalBar 按角色(学生/组长)与状态统一控制
+  // - 其他角色（含学生/组长）：上述三态整体只读锁定；申请人(学生/组长)可在 1/3 态「撤销审批」回到已撤销(8) 后重新编辑并发起初审
+  // 必须在渲染文档/影像附件之前确定 body.nc-readonly：否则“暂无XXX”空态与上传控件的 CSS 不生效
+  if(info && (info.status===1 || info.status===3 || info.status===4)){
+    if(CURRENT_ROLE!==1){ applyApprovalLock('遗迹',info.status); }
+  }
+  // 文档类附件（1~8）：已存在显示文件卡片，否则显示上传组件/暂无XXX。
+  // 必须在上方确定 body.nc-readonly 之后再渲染：renderDocAttachment 依据 nc-readonly 决定是否显示“暂无XXX”空态
+  docModules.forEach(m=>{
+    renderDocAttachment(m.ft,(detail.attachments||[]).find(a=>a.fileType===m.ft));
+  });
+  // 影像资料四个 tab 的已上传文件列表（照片9/绘图10/视频12/三维建模11；照片按 subType 分阶段）
+  renderMediaAttachments(detail);
+  // 来自审批中心待办：顶部不显示任何按钮（含“返回列表”），底部审批流板块提供通过/驳回
+  applyApprovalViewMode();
+  // 负责人判定完成后重渲染审批栏，确保「发起初审/终审/撤销」按钮按数据负责人显隐
+  loadApproval();
+  return true;
+}
+
+/* 拉取遗迹详情并渲染（参考探方编辑页 fetchDetail 设计） */
+function fetchDetail(){
+  fetch('/ncyz/relic/selectDetailByDbId?dbId='+encodeURIComponent(dbId||''),{credentials:'include'})
+    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(res=>{
+      const detail=res&&res.data;   // GlobalResponseBodyAdvice 包裹为 {code,message,data}
+      if(detail && detail.relicInfo){ applyDetail(detail); }
+      else{ $('current-relic-code').textContent='未找到'; layer&&layer.msg('未查询到该遗迹的详情',{icon:0}); }
+    })
+    .catch(err=>{ layer&&layer.msg('加载详情失败：'+err.message,{icon:2}); });
+}
+
+/* ---------- 页面初始化 ---------- */
+function initPage(){
+  // 阻止在页面空白处拖放文件时浏览器直接打开/跳转（投放仅在各上传区内生效）
+  document.addEventListener('dragover',function(e){ e.preventDefault(); });
+  document.addEventListener('drop',function(e){ e.preventDefault(); });
+  bindMediaUploads();   // 绑定影像资料上传（照片9/绘图10/视频12/三维建模11，照片分阶段）
+  $('current-user').textContent=localStorage.getItem('nanchenCurrentUser')||'nanchen-team';
+  applyReadonlyMode();  // 只读角色尽早隐藏保存与上传控件（详情返回后 applyDetail 会再次确认）
+  renderDocModules();   // 先渲染八个文档上传位，待详情返回后回填附件
+  ensureRelicNameOptions();   // 预填遗迹名称下拉框预设选项
+  ensureEraOptions();         // 预填年代下拉框预设选项
+  bindSaveButtons();    // 绑定顶部"取消"与"保存并返回列表"按钮事件
+  applyApprovalViewMode();  // 来自审批中心待办：尽早隐藏全部顶栏按钮（含"返回列表"），仅底部审批流提供通过/驳回
+  if(!dbId){
+    $('current-relic-code').textContent='缺少主键';
+    layer&&layer.msg('缺少遗迹主键参数 dbId，无法加载详情',{icon:0});
+    setSaveEnabled(false);   // 缺少主键时禁用保存按钮，避免提交失败
+  }else{
+    fetchDetail();   // 静默加载详情
+  }
+}
+initPage();
+
+/* ---------- 字段长度校验（与新增遗迹对话框一致） ----------
+   按 ARCH_MANAGER.relic_info 列长实时告警，不显示实时字数计数；超出限度时在该字段下方显示
+   「该字段最多输入 N 个字」并给输入框加红框。只读字段（年度/工作区域/所属探方/发掘者）不参与校验。
+   varchar 按字符计（utf8mb4 下一个汉字=1），与 JS .length 直接对应。
+   字段以编辑页 DOM 的 name 属性为键（与 DB 列名对应关系见下）。 */
+const relicEditFieldMaxLen={
+  name:5,               // RELIC_NAME
+  period:10,            // ERA
+  plan:10,              // PLANE_SHAPE
+  section:20,           // PROFILE_SHAPE
+  openLayer:20,         // OPEN_LAYER
+  excavMethod:20,       // EXCAV_METHOD
+  disturbSituation:200, // DISTURB_SITUATION
+  accumFeature:500,     // ACCUM_FEATURE
+  relicRelation:500     // RELIC_RELATION
+};
+const relicEditFieldLabel={
+  name:'遗迹名称', period:'年代', plan:'遗迹平面形状', section:'遗迹剖面形状', openLayer:'开口层位',
+  excavMethod:'发掘方式', disturbSituation:'扰乱情况', accumFeature:'堆积特点', relicRelation:'与其他遗迹关系'
+};
+// 实时校验单个字段长度，超出限度时显示告警
+function checkRelicEditLen(el){
+  const max=relicEditFieldMaxLen[el.name];
+  if(!max) return;
+  const warn=document.getElementById('warn_'+el.name);
+  const len=el.value.length;
+  if(warn){
+    if(len>max){ warn.style.display='block'; warn.textContent='该字段最多输入 '+max+' 个字，已超出 '+(len-max)+' 个字'; el.classList.add('over'); }
+    else { warn.style.display='none'; el.classList.remove('over'); }
+  }
+}
+// 年代（name=period）：与新增对话框一致，纳入通用长度校验（relicEditFieldMaxLen.period=10），不再限制为 4 位数字。
+// 加载详情后清空所有长度告警状态（避免上一次输入的红框/告警残留）
+function resetRelicEditWarnings(){
+  Object.keys(relicEditFieldMaxLen).forEach(function(n){
+    const el=document.querySelector('[name="'+n+'"]');
+    const warn=document.getElementById('warn_'+n);
+    if(el) el.classList.remove('over');
+    if(warn) warn.style.display='none';
+  });
+  // 年代（period）已纳入上方 relicEditFieldMaxLen 通用复位循环，无需单独处理
+}
+// 提交前校验：任一可编辑字段超出列长或年代不合法，则阻断保存并聚焦该字段
+function validateRelicEditFields(){
+  for(var key in relicEditFieldMaxLen){
+    if(!relicEditFieldMaxLen.hasOwnProperty(key)) continue;
+    var fld=document.querySelector('[name="'+key+'"]');
+    if(!fld) continue;
+    var v=fld.value==null?'':String(fld.value);
+    if(v.length>relicEditFieldMaxLen[key]){
+      checkRelicEditLen(fld);
+      fld.focus();
+      layer.msg('「'+relicEditFieldLabel[key]+'」内容过长，最多可输入 '+relicEditFieldMaxLen[key]+' 个字符',{icon:0});
+      return false;
+    }
+  }
+  // 年代（period）已纳入上方 relicEditFieldMaxLen 通用长度校验（最多 10 个字符），选填，无需单独校验数字位数
+  return true;
+}
+
+/* ---------- 保存与取消 ---------- */
+// 收集页面上所有可编辑字段，统一通过 POST /relic/updateRelicInfo 提交
+function collectEditablePayload(){
+  const v=name=>{const el=document.querySelector('[name="'+name+'"]');return el?el.value.trim():'';};
+  const yearStr=v('year');
+  return {
+    dbId:dbId||'',                                    // 主键（来自 URL 参数）
+    relicCode:v('code'),                              // 遗迹编号（只读字段，但提交时带上保证唯一性校验通过）
+    trenchCode:v('unit'),                             // 所属探方（只读字段，同样带上保证校验通过）
+    relicName:v('name'),
+    era:v('period'),
+    year:yearStr?Number(yearStr):null,                 // 年度（只读字段，保留为后端校验使用）
+    planeShape:v('plan'),
+    profileShape:v('section'),
+    openLayer:v('openLayer'),
+    disturbSituation:v('disturbSituation'),
+    excavMethod:v('excavMethod'),
+    accumFeature:v('accumFeature'),
+    relicRelation:v('relicRelation')
+  };
+}
+// 控制保存按钮可用状态（详情未加载或正在保存时禁用，避免重复提交）
+function setSaveEnabled(enabled){
+  ['btn-save','btn-cancel'].forEach(id=>{const el=$(id);if(el){el.disabled=!enabled;el.style.opacity=!enabled?.6:1;el.style.pointerEvents=!enabled?'none':'';}});
+}
+// 取消：直接跳回遗迹列表页（保留原页面状态，不做保存）
+function goBackToList(){location.href='relic-list';}
+// 保存：收集表单 → 调后端 updateRelicInfo → 成功后跳转回列表
+function saveAndBackToList(){
+  if(!ensureLayer()) return;
+  if(!dbId){layer.msg('缺少遗迹主键，无法保存',{icon:2});return;}
+  if(!currentRelicCode){layer.msg('遗迹详情未加载完成，请稍候再试',{icon:0});return;}
+  // 提交前字段长度校验：任一可编辑字段超限或年代不合法时阻断保存并聚焦该字段
+  if(!validateRelicEditFields()){ return; }
+  const payload=collectEditablePayload();
+  setSaveEnabled(false);
+  const btn=$( 'btn-save');
+  const originalHtml=btn?btn.innerHTML:'';
+  if(btn) btn.innerHTML='<iconify-icon icon="lucide:loader"></iconify-icon>保存中…';
+  fetch('/ncyz/relic/updateRelicInfo',{
+    method:'POST',
+    credentials:'include',
+    headers:{'Content-Type':'application/json;charset=UTF-8'},
+    body:JSON.stringify(payload)
+  })
+    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+    .then(()=>{ layer.msg('保存成功',{icon:1,time:800},function(){ location.href='relic-list'; }); })
+    .catch(err=>{
+      let msg=err&&err.message||'保存失败';
+      // 兜底：把后端返回的纯文本错误信息透传给用户
+      if(err&&err.message&&err.message.indexOf('HTTP')===0){msg='保存失败（'+err.message+'）';}
+      layer.msg(msg,{icon:2,time:2500});
+      setSaveEnabled(true);
+      if(btn) btn.innerHTML=originalHtml;
+    });
+}
+function bindSaveButtons(){
+  const saveBtn=$('btn-save');if(saveBtn){saveBtn.addEventListener('click',saveAndBackToList);}
+  const backBtn=$('btn-back');if(backBtn){backBtn.addEventListener('click',goBackToList);}
+  const cancelBtn=$('btn-cancel');if(cancelBtn){cancelBtn.addEventListener('click',goBackToList);}
+}
+
+// ---------- 审批流集成（遗迹） ----------
+const APPROVAL_BIZ_TYPE='relic';
+const APPROVAL_BIZ_ID=dbId;                 // 遗迹以主键 DB_ID 作为审批业务标识
+const APPROVAL_ROLE=Number(localStorage.getItem('nanchenCurrentRole')||0);
+// 8=已撤销（申请人(学生/组长)在初审中/终审中主动撤销遗迹审批流后的状态，可编辑、可重新发起初审）
+const APPROVAL_STATUS_TEXT={0:'保存',1:'初审中',2:'初审通过待终审',3:'终审中',4:'已通过',6:'初审驳回',7:'终审驳回',8:'已撤销'};
+const APPROVAL_STATUS_CLASS={0:'c-gray',1:'c-blue',2:'c-orange',3:'c-blue',4:'c-green',6:'c-red',7:'c-red',8:'c-slate'};
+const APPROVAL_TASK_TEXT={0:'待审批',1:'已通过',2:'已驳回'};
+const APPROVAL_ACTION_TEXT={'SUBMIT_INITIAL':'发起初审','SUBMIT_FINAL':'发起终审','APPROVE':'通过','REJECT':'驳回','WITHDRAW':'撤销审批'};
+
+function loadApproval(){
+  if(!APPROVAL_BIZ_ID){ return; }
+  fetch('/ncyz/approval/detail?bizType='+APPROVAL_BIZ_TYPE+'&bizId='+encodeURIComponent(APPROVAL_BIZ_ID),{credentials:'include'})
+    .then(r=>r.json()).then(res=>{ renderApprovalBar((res&&res.data)||null); })
+    .catch(()=>{});
+}
+function renderApprovalBar(detail){
+  const inst=(detail&&detail.instance)||null;
+  const status=(inst&&inst.status!=null)?inst.status:0;
+  const badge=$('approval-status');
+  if(badge){ badge.textContent='审批状态：'+(APPROVAL_STATUS_TEXT[status]||'保存'); badge.className='nc-approval-badge '+(APPROVAL_STATUS_CLASS[status]||'c-gray'); }
+  // 审批动作仅学生(role4)/组长(role3)、非审批中心查看态、且为审批单原申请人时开放；后端再做角色/申请人/状态三重校验。
+  // 状态与动作一一对应：0/6/撤销初审(8轮次1) → 发起初审；2/7/撤销终审(8轮次2) → 只可发起终审；1/3 → 可撤销审批流；
+  // 4(已通过) 与其余状态不显示任何审批动作按钮（领队在所有状态都可编辑，但审批动作仍只归学生/组长）。
+  // 「已撤销」(8) 按审批单 currentRound 区分：撤销终审时初审结果保留，不允许回到初审，只能重新发起终审。
+  const isApplicant=!inst||!inst.applicantCode||!CURRENT_USER_CODE||inst.applicantCode===CURRENT_USER_CODE;
+  // ★ 追加数据负责人判断：学生/组长仅能对「探方负责人 = 本人」的数据发起/撤销审批，不含组员数据
+  const canAct=(CURRENT_ROLE===3||CURRENT_ROLE===4)&&!APPROVAL_FROM_APPROVAL&&isApplicant&&isDataOwner();
+  const round=(inst&&inst.currentRound!=null)?inst.currentRound:1;
+  const finalWithdrawn=(status===8 && round===2);
+  const showInit=canAct&&(status===0||status===6||status===8)&&!finalWithdrawn;
+  const showFinal=canAct&&((status===2||status===7)||finalWithdrawn);
+  const showWithdraw=canAct&&(status===1||status===3);
+  const bInit=$('btn-submit-initial'), bFinal=$('btn-submit-final'), bWithdraw=$('btn-withdraw');
+  if(bInit) bInit.style.display=showInit?'inline-flex':'none';
+  if(bFinal) bFinal.style.display=showFinal?'inline-flex':'none';
+  if(bWithdraw) bWithdraw.style.display=showWithdraw?'inline-flex':'none';
+  // 双保险：即便按钮显示，也按状态禁用（与后端 submitInitial/submitFinal/withdraw 的守卫一致）
+  const allowInit=(status===0||status===6||status===8)&&!finalWithdrawn;   // 终审已撤销时禁止发起初审
+  const allowFinal=(status===2||status===7)||finalWithdrawn;                // 初审通过待终审/终审驳回/终审已撤销 只可发起终审
+  if(bInit){ bInit.disabled=!allowInit; bInit.classList.toggle('nc-btn-disabled',!allowInit); }
+  if(bFinal){ bFinal.disabled=!allowFinal; bFinal.classList.toggle('nc-btn-disabled',!allowFinal); }
+}
+function submitApproval(endpoint, confirmText, title){
+  if(!APPROVAL_BIZ_ID||!ensureLayer()) return;
+  layer.confirm(confirmText,{title:title,btn:['确认发起','取消']},function(){
+    fetch('/ncyz/approval/'+endpoint,{method:'POST',credentials:'include',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'bizType='+APPROVAL_BIZ_TYPE+'&bizId='+encodeURIComponent(APPROVAL_BIZ_ID)})
+      .then(r=>r.json()).then(res=>{ if(res&&res.code==='00000'){ layer.msg('已发起',{icon:1}); loadApproval(); } else { layer.msg((res&&res.message)||'操作失败',{icon:2}); } })
+      .catch(err=>layer.msg('操作失败：'+err.message,{icon:2}));
+  });
+}
+function doSubmitInitial(){ submitApproval('submitInitial','确认发起初审？提交后将由指导老师与领队依次审批。','发起初审'); }
+function doSubmitFinal(){ submitApproval('submitFinal','确认发起终审？提交后将由指导老师与领队依次终审。','发起终审'); }
+// 撤销审批流（申请人(学生/组长)在初审中/终审中可见）：作废待审批节点 → 审批单与遗迹状态置「已撤销」→ 刷新页面恢复可编辑
+function doWithdraw(){
+  if(!APPROVAL_BIZ_ID||!ensureLayer()) return;
+  layer.confirm('确认撤销该遗迹的审批流吗？撤销后当前待审批节点将作废，状态变为「已撤销」，您可继续编辑并重新发起初审。',{title:'撤销审批',btn:['确认撤销','取消']},function(){
+    fetch('/ncyz/approval/withdraw',{method:'POST',credentials:'include',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'bizType='+APPROVAL_BIZ_TYPE+'&bizId='+encodeURIComponent(APPROVAL_BIZ_ID)})
+      .then(r=>r.json()).then(function(res){
+        if(res&&res.code==='00000'){ layer.msg('已撤销审批',{icon:1}); setTimeout(function(){location.reload();},400); }
+        else { layer.msg((res&&res.message)||'撤销失败',{icon:2}); }
+      })
+      .catch(function(err){ layer.msg('撤销失败：'+err.message,{icon:2}); });
+  });
+}
+function viewApproval(){
+  if(!APPROVAL_BIZ_ID||!ensureLayer()) return;
+  fetch('/ncyz/approval/detail?bizType='+APPROVAL_BIZ_TYPE+'&bizId='+encodeURIComponent(APPROVAL_BIZ_ID),{credentials:'include'})
+    .then(r=>r.json()).then(res=>{ renderApprovalModal((res&&res.data)||null); });
+}
+// 后端返回的 Date 字段序列化为带 UTC 时区的 ISO 字符串，数据库实际按中国本地时间（UTC+8）存储；
+// 此函数统一换算为中国时区墙钟时间显示，兼容时间戳数字、[年,月,日,时,分,秒] 数组与空值。
+function fmtChinaTime(v) {
+    if (v == null || v === '') return null;
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    if (typeof v === 'number') {
+        var cn = new Date(v + 480 * 60000);
+        return cn.getUTCFullYear() + '-' + p(cn.getUTCMonth() + 1) + '-' + p(cn.getUTCDate()) + ' ' + p(cn.getUTCHours()) + ':' + p(cn.getUTCMinutes()) + ':' + p(cn.getUTCSeconds());
+    }
+    if (Array.isArray(v)) {
+        return v[0] + '-' + p(v[1] || 1) + '-' + p(v[2] || 1) + ' ' + p(v[3] || 0) + ':' + p(v[4] || 0) + ':' + p(v[5] || 0);
+    }
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return null;
+    var c = new Date(d.getTime() + 480 * 60000);
+    return c.getUTCFullYear() + '-' + p(c.getUTCMonth() + 1) + '-' + p(c.getUTCDate()) + ' ' + p(c.getUTCHours()) + ':' + p(c.getUTCMinutes()) + ':' + p(c.getUTCSeconds());
+}
+// 审批详情弹窗宽度自适应屏幕：小屏时收窄以免溢出，宽屏时不超过 960px（保持可读性）
+function approvalModalArea(){
+  var vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+  var w = vw - 40;
+  if(w > 960) w = 960;
+  if(w < 320) w = 320;
+  return [w+'px','72%'];
+}
+function renderApprovalModal(detail){
+  const inst=(detail&&detail.instance)||null;
+  const tasks=(detail&&detail.tasks)||[];
+  let html='<div class="nc-apr-modal">';
+  if(!inst){
+    html+='<div class="nc-flow-empty">该遗迹尚未发起审批。</div>';
+  } else {
+    const status=inst.status!=null?inst.status:0;
+    const submitTime=fmtChinaTime(inst.createTime)||'-';
+    html+='<div class="nc-flow-submit" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">';
+    html+='<span class="nc-approval-badge '+(APPROVAL_STATUS_CLASS[status]||'c-gray')+'">审批状态：'+(APPROVAL_STATUS_TEXT[status]||'保存')+'</span>';
+    html+='<span>提交人：'+(inst.applicantName||'-')+'　提交时间：'+submitTime+'</span>';
+    html+='</div>';
+    html+='<div class="nc-flow-note">审批进度</div>';
+    if(!tasks.length){
+      html+='<div class="nc-flow-empty">暂无审批节点</div>';
+    } else {
+      html+='<div class="nc-flow-list">';
+      tasks.forEach(function(t){
+        const ts=t.status!=null?t.status:0;
+        const cls='nc-flow-node '+(ts===1?'done':(ts===2?'rejected':'current'));
+        const sc='nc-flow-state '+(ts===1?'s-done':(ts===2?'s-rejected':'s-pending'));
+        const time=fmtChinaTime(t.approveTime||t.createTime)||'-';
+        html+='<div class="'+cls+'">';
+        html+='<div class="nc-flow-head"><span class="nc-flow-stage">第'+(t.round||1)+'轮 · '+(t.stageLabel||'')+'</span><span class="'+sc+'">'+(APPROVAL_TASK_TEXT[ts]||'')+'</span></div>';
+        html+='<div class="nc-flow-meta"><span>审批人：'+(t.approverName||'-')+'</span><span>时间：'+time+'</span></div>';
+        if(t.opinion) html+='<div class="nc-flow-opinion">意见：'+esc(t.opinion)+'</div>';
+        html+='</div>';
+      });
+      html+='</div>';
+    }
+  }
+  html+='</div>';
+  // 对话框标题展示遗迹号(relicCode)，而非 APPROVAL_BIZ_ID(=dbId 32位主键)；详情未加载完成时回退到主键
+  const relicNo = currentRelicCode || APPROVAL_BIZ_ID;
+  layer.open({type:1,title:'审批详情 · '+relicNo,skin:'nc-skin',shade:.4,area:approvalModalArea(),content:html});
+}
+
+// ---------- 审批流板块（从审批中心进入后，在页面底部渲染当前审批环节/时间/审批人，并提供通过/驳回） ----------
+function loadApprovalFlow(){
+  if(!APPROVAL_FROM_APPROVAL || !APPROVAL_BIZ_ID){ return; }
+  fetch('/ncyz/approval/detail?bizType='+APPROVAL_BIZ_TYPE+'&bizId='+encodeURIComponent(APPROVAL_BIZ_ID),{credentials:'include'})
+    .then(r=>r.json()).then(res=>{ renderApprovalFlow((res&&res.data)||null); })
+    .catch(()=>{});
+}
+function renderApprovalFlow(detail){
+  const section=$('approval-flow-section'), content=$('approval-flow-content'), actions=$('approval-flow-actions');
+  if(!section||!content) return;
+  if(!detail || !detail.instance){ section.style.display='none'; return; }
+  const inst=detail.instance;
+  const allTasks=(detail.tasks||[]).slice().sort(function(a,b){ return (a.round||0)-(b.round||0) || (a.nodeNo||0)-(b.nodeNo||0); });
+  // 只展示该业务数据「已经审批过」的历史记录（已通过/已驳回），不再展示将要执行的待审批节点
+  const history=allTasks.filter(function(t){ return (t.status!=null?t.status:0)!==0; });
+  const status=inst.status!=null?inst.status:0;
+  const submitTime=fmtChinaTime(inst.createTime)||'-';
+  let html='<div style="margin-bottom:14px;"><span class="nc-approval-badge '+(APPROVAL_STATUS_CLASS[status]||'c-gray')+'">审批状态：'+(APPROVAL_STATUS_TEXT[status]||'保存')+'</span></div>';
+  html+='<div class="nc-flow-submit">提交人：'+(inst.applicantName||'-')+'　提交时间：'+submitTime+'</div>';
+  html+='<div class="nc-flow-note">以下为该业务数据已完成的审批记录</div>';
+  if(history.length){
+    html+='<div class="nc-flow-list">';
+    history.forEach(function(t){
+      const tstatus=t.status!=null?t.status:0;
+      const tcls='nc-flow-node '+(tstatus===1?'done':'rejected');
+      const time=fmtChinaTime(t.approveTime||t.createTime)||'-';
+      html+='<div class="'+tcls+'">';
+      html+='<div class="nc-flow-head"><span class="nc-flow-stage">第'+(t.round||1)+'轮 · '+(t.stageLabel||'')+'</span><span class="nc-flow-state '+(tstatus===1?'s-done':'s-rejected')+'">'+(APPROVAL_TASK_TEXT[tstatus]||'')+'</span></div>';
+      html+='<div class="nc-flow-meta"><span>审批人：'+(t.approverName||'-')+'</span><span>时间：'+(time||'-')+'</span></div>';
+      if(t.opinion) html+='<div class="nc-flow-opinion">意见：'+esc(t.opinion)+'</div>';
+      html+='</div>';
+    });
+    html+='</div>';
+  } else {
+    html+='<div class="nc-flow-empty">该业务数据暂无已完成的审批记录</div>';
+  }
+  content.innerHTML=html;
+  section.style.display='';
+  // 当前用户是否为该待办节点（taskId 匹配且仍待审批）的审批人：是则显示通过/驳回
+  const pending=(allTasks.find(function(t){ return APPROVAL_TASK_ID && t.dbId===APPROVAL_TASK_ID && t.status===0; }))||null;
+  if(actions){ actions.style.display = pending ? 'flex' : 'none'; }
+}
+function flowApprove(){
+  if(!APPROVAL_TASK_ID||!ensureLayer()) return;
+  layer.confirm('确认通过该审批事项吗？',{title:'审批通过',btn:['确认通过','取消']},function(index){
+    layer.close(index);   // 点击确认后关闭对话框
+    flowDecision('approve','');
+  });
+}
+function flowReject(){
+  if(!APPROVAL_TASK_ID||!ensureLayer()) return;
+  layer.prompt({title:'请输入驳回意见（退回补充）',formType:2},function(op, index){
+    if(!op || !op.trim()){ layer.msg('请填写驳回意见后再提交',{icon:0}); return; }  // 意见为空则留在本对话框
+    layer.close(index);   // 点击确定后关闭对话框
+    flowDecision('reject', op.trim());
+  });
+}
+function flowDecision(action, opinion){
+  const url='/ncyz/approval/'+action+'?taskId='+encodeURIComponent(APPROVAL_TASK_ID)+'&opinion='+encodeURIComponent(opinion||'');
+  fetch(url,{method:'POST',credentials:'include'})
+    .then(r=>r.json()).then(function(res){
+      if(res&&res.code==='00000'){ layer.msg(action==='approve'?'已通过':'已退回',{icon:1}); loadApprovalFlow(); loadApproval(); }
+      else { layer.msg((res&&res.message)||'操作失败',{icon:2}); }
+    })
+    .catch(function(){ layer.msg('操作失败，请重试',{icon:2}); });
+}
+loadApproval();
+loadApprovalFlow();
+</script>
+</body>
+</html>

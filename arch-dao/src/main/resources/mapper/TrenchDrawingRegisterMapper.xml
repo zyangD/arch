@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arch.nancheng.dao.trench.TrenchDrawingRegisterMapper">
+
+    <resultMap id="BaseResultMap" type="com.arch.nancheng.domain.trench.TrenchDrawingRegisterDO">
+        <id column="DB_ID" property="dbId"/>
+        <result column="TRENCH_CODE" property="trenchCode"/>
+        <result column="DRAWING_CODE" property="drawingCode"/>
+        <result column="DRAWING_TYPE" property="drawingType"/>
+        <result column="DRAWING_NAME" property="drawingName"/>
+        <result column="SCALE" property="scale"/>
+        <result column="DRAWING_TIME" property="drawingTime"/>
+        <result column="DRAWING_METHOD" property="drawingMethod"/>
+        <result column="DRAFTSMAN" property="draftsman"/>
+        <result column="REMARK" property="remark"/>
+        <result column="CREATE_TIME" property="createTime"/>
+        <result column="UPDATE_TIME" property="updateTime"/>
+        <result column="SEQ_NO" property="seqNo"/>
+        <result column="DELETE_FLAG" property="deleteFlag"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        DB_ID, TRENCH_CODE, DRAWING_CODE, DRAWING_TYPE, DRAWING_NAME, SCALE, DRAWING_TIME,
+        DRAWING_METHOD, DRAFTSMAN, REMARK, CREATE_TIME, UPDATE_TIME, SEQ_NO, DELETE_FLAG
+    </sql>
+
+    <!-- 根据探方编号查询绘图登记表数据（排除已删除） -->
+    <select id="selectByTrenchCode" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM trench_drawing_register
+        WHERE TRENCH_CODE = #{trenchCode}
+          AND DELETE_FLAG = 0
+        ORDER BY CREATE_TIME ASC, DB_ID ASC
+    </select>
+
+</mapper>

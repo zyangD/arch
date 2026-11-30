@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arch.nancheng.dao.remember.RememberTokenMapper">
+
+    <!-- 记住我令牌结果映射（日期字段显式声明 DateTypeHandler，规避 Druid 兼容性问题） -->
+    <resultMap id="RememberTokenMap" type="com.arch.nancheng.domain.remember.RememberTokenDO">
+        <id column="DB_ID" property="dbId"/>
+        <result column="USER_CODE" property="userCode"/>
+        <result column="TOKEN" property="token"/>
+        <result column="EXPIRE_TIME" property="expireTime" typeHandler="com.arch.nancheng.common.handler.DateTypeHandler"/>
+        <result column="CREATE_TIME" property="createTime" typeHandler="com.arch.nancheng.common.handler.DateTypeHandler"/>
+        <result column="UPDATE_TIME" property="updateTime" typeHandler="com.arch.nancheng.common.handler.DateTypeHandler"/>
+        <result column="DELETE_FLAG" property="deleteFlag"/>
+    </resultMap>
+
+    <!-- 按令牌查询未删除且未过期的记录 -->
+    <select id="selectByToken" resultMap="RememberTokenMap">
+        SELECT DB_ID, USER_CODE, TOKEN, EXPIRE_TIME, CREATE_TIME, UPDATE_TIME, DELETE_FLAG
+        FROM remember_token
+        WHERE TOKEN = #{token}
+          AND DELETE_FLAG = 0
+          AND EXPIRE_TIME > NOW()
+    </select>
+
+    <!-- 按令牌逻辑删除（吊销单个令牌） -->
+    <update id="deleteByToken">
+        UPDATE remember_token SET DELETE_FLAG = 1 WHERE TOKEN = #{token} AND DELETE_FLAG = 0
+    </update>
+
+    <!-- 按用户编号逻辑删除其全部令牌 -->
+    <update id="deleteByUserCode">
+        UPDATE remember_token SET DELETE_FLAG = 1 WHERE USER_CODE = #{userCode} AND DELETE_FLAG = 0
+    </update>
+
+</mapper>

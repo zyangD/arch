@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arch.nancheng.dao.trench.TrenchSmallFindRegisterMapper">
+
+    <resultMap id="BaseResultMap" type="com.arch.nancheng.domain.trench.TrenchSmallFindRegisterDO">
+        <id column="DB_ID" property="dbId"/>
+        <result column="TRENCH_CODE" property="trenchCode"/>
+        <result column="FIND_CODE" property="findCode"/>
+        <result column="ARTIFACT_NAME" property="artifactName"/>
+        <result column="TEXTURE" property="texture"/>
+        <result column="QUANTITY" property="quantity"/>
+        <result column="RTK_CODE" property="rtkCode"/>
+        <result column="COORD_WEST" property="coordWest"/>
+        <result column="COORD_SOUTH" property="coordSouth"/>
+        <result column="COORD_DEPTH" property="coordDepth"/>
+        <result column="RECORD_DATE" property="recordDate"/>
+        <result column="REMARK" property="remark"/>
+        <result column="CREATE_TIME" property="createTime"/>
+        <result column="UPDATE_TIME" property="updateTime"/>
+        <result column="SEQ_NO" property="seqNo"/>
+        <result column="DELETE_FLAG" property="deleteFlag"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        DB_ID, TRENCH_CODE, FIND_CODE, ARTIFACT_NAME, TEXTURE, QUANTITY,
+        RTK_CODE, COORD_WEST, COORD_SOUTH, COORD_DEPTH, RECORD_DATE, REMARK, CREATE_TIME, UPDATE_TIME, SEQ_NO, DELETE_FLAG
+    </sql>
+
+    <!-- 根据探方编号查询小件出土登记表数据（排除已删除） -->
+    <select id="selectByTrenchCode" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM trench_small_find_register
+        WHERE TRENCH_CODE = #{trenchCode}
+          AND DELETE_FLAG = 0
+        ORDER BY CREATE_TIME ASC, DB_ID ASC
+    </select>
+
+</mapper>

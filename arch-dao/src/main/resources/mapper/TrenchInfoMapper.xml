@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arch.nancheng.dao.trench.TrenchInfoMapper">
+
+    <resultMap id="BaseResultMap" type="com.arch.nancheng.domain.trench.TrenchInfoDO">
+        <id column="DB_ID" property="dbId"/>
+        <result column="TRENCH_CODE" property="trenchCode"/>
+        <result column="AREA_CODE" property="areaCode"/>
+        <result column="LEADER_CODE" property="leaderCode"/>
+        <result column="LEADER_NAME" property="leaderName"/>
+        <result column="YEAR" property="year"/>
+        <result column="EXCAV_PROCESS" property="excaProcess"/>
+        <result column="CREATE_TIME" property="createTime"/>
+        <result column="UPDATE_TIME" property="updateTime"/>
+        <result column="STATUS" property="status"/>
+        <result column="DELETE_FLAG" property="deleteFlag"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        DB_ID, TRENCH_CODE, AREA_CODE, LEADER_CODE, LEADER_NAME, YEAR, EXCAV_PROCESS,
+        CREATE_TIME, UPDATE_TIME, STATUS, DELETE_FLAG
+    </sql>
+
+    <!-- 查询所有探方数据（排除已删除） -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM trench_info
+        WHERE DELETE_FLAG = 0
+        ORDER BY DB_ID
+    </select>
+
+    <!-- 根据可见用户编码集合查询探方数据（本人 + 全部下级，排除已删除） -->
+    <select id="selectByVisibleCodes" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM trench_info
+        WHERE DELETE_FLAG = 0
+        <if test="visibleCodes != null and visibleCodes.size > 0">
+            AND LEADER_CODE IN
+            <foreach collection="visibleCodes" item="c" open="(" separator="," close=")">#{c}</foreach>
+        </if>
+        ORDER BY DB_ID
+    </select>
+
+    <!-- 根据探方编号查询探方基本信息（排除已删除） -->
+    <select id="selectByTrenchCode" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM trench_info
+        WHERE TRENCH_CODE = #{trenchCode}
+          AND DELETE_FLAG = 0
+    </select>
+
+    <!-- 分页查询探方数据（排除已删除）；按 visibleCodes（本人 + 全部下级）做数据隔离 -->
+    <select id="selectAllPaged" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM trench_info
+        WHERE DELETE_FLAG = 0
+        <if test="visibleCodes != null and visibleCodes.size > 0">
+            AND LEADER_CODE IN
+            <foreach collection="visibleCodes" item="c" open="(" separator="," close=")">#{c}</foreach>
+        </if>
+        ORDER BY DB_ID
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 统计未删除探方数据总条数；按 visibleCodes 隔离 -->
+    <select id="countAll" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM trench_info
+        WHERE DELETE_FLAG = 0
+        <if test="visibleCodes != null and visibleCodes.size > 0">
+            AND LEADER_CODE IN
+            <foreach collection="visibleCodes" item="c" open="(" separator="," close=")">#{c}</foreach>
+        </if>
+    </select>
+
+    <!-- 分页查询探方数据（支持按负责人/探方编号/发掘区号筛选，排除已删除） -->
+    <select id="selectAllPagedFiltered" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM trench_info
+        WHERE DELETE_FLAG = 0
+        <if test="visibleCodes != null and visibleCodes.size > 0">
+            AND LEADER_CODE IN
+            <foreach collection="visibleCodes" item="c" open="(" separator="," close=")">#{c}</foreach>
+        </if>
+        <if test="trenchCode != null and trenchCode != ''">
+            AND TRENCH_CODE = #{trenchCode}
+        </if>
+        <if test="areaCode != null and areaCode != ''">
+            AND AREA_CODE = #{areaCode}
+        </if>
+        <if test="status != null">
+            AND STATUS = #{status}
+        </if>
+        <if test="leaderName != null and leaderName != ''">
+            AND LEADER_NAME LIKE CONCAT('%', #{leaderName}, '%')
+        </if>
+        ORDER BY DB_ID
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 统计未删除探方数据总条数（支持按负责人/探方编号/发掘区号筛选） -->
+    <select id="countAllFiltered" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM trench_info
+        WHERE DELETE_FLAG = 0
+        <if test="visibleCodes != null and visibleCodes.size > 0">
+            AND LEADER_CODE IN
+            <foreach collection="visibleCodes" item="c" open="(" separator="," close=")">#{c}</foreach>
+        </if>
+        <if test="trenchCode != null and trenchCode != ''">
+            AND TRENCH_CODE = #{trenchCode}
+        </if>
+        <if test="areaCode != null and areaCode != ''">
+            AND AREA_CODE = #{areaCode}
+        </if>
+        <if test="status != null">
+            AND STATUS = #{status}
+        </if>
+        <if test="leaderName != null and leaderName != ''">
+            AND LEADER_NAME LIKE CONCAT('%', #{leaderName}, '%')
+        </if>
+    </select>
+
+    <!-- 查询所有符合筛选条件的探方数据（无分页，用于导出） -->
+    <select id="selectFiltered" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM trench_info
+        WHERE DELETE_FLAG = 0
+        <if test="visibleCodes != null and visibleCodes.size > 0">
+            AND LEADER_CODE IN
+            <foreach collection="visibleCodes" item="c" open="(" separator="," close=")">#{c}</foreach>
+        </if>
+        <if test="trenchCode != null and trenchCode != ''">
+            AND TRENCH_CODE = #{trenchCode}
+        </if>
+        <if test="areaCode != null and areaCode != ''">
+            AND AREA_CODE = #{areaCode}
+        </if>
+        <if test="leaderName != null and leaderName != ''">
+            AND LEADER_NAME LIKE CONCAT('%', #{leaderName}, '%')
+        </if>
+        ORDER BY DB_ID
+    </select>
+
+</mapper>

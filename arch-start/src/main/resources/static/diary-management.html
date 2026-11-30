@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>南城遗址数据汇总系统｜发掘日记管理</title>
+<link rel="stylesheet" href="lib/layui.css">
+<script src="lib/iconify-icons.js"></script>
+<script src="lib/iconify-icon.min.js"></script>
+<style>
+:root{
+  --c-bg:#eee4d0; --c-bg2:#fbf6e9; --c-card:#fff9e9; --c-card-dark:#f3ead8;
+  --c-side:#3c2417; --c-side-text:#ead9b7; --c-side-muted:#bd9a67; --c-side-hover:#593a24; --c-side-border:rgba(141,100,53,.5);
+  --c-text:#392419; --c-text2:#76583d; --c-muted:#9a7955; --c-accent:#95622d; --c-accent2:#b78336;
+  --c-border:#d8c4a2; --c-danger:#a85b35;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--c-bg);color:var(--c-text);font-size:14px;}
+a{text-decoration:none;color:inherit;}
+.nc-layout{display:flex;min-height:100vh;}
+.nc-side{width:256px;flex-shrink:0;background:var(--c-side);color:var(--c-side-text);display:flex;flex-direction:column;}
+.nc-brand{display:flex;align-items:center;gap:12px;padding:24px;border-bottom:1px solid var(--c-side-border);}
+.nc-brand:hover{background:var(--c-side-hover);}
+.nc-brand-icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--c-accent2);display:flex;align-items:center;justify-content:center;color:var(--c-accent2);font-size:20px;}
+.nc-brand-name{display:block;font-weight:700;letter-spacing:.05em;}
+.nc-brand-sub{display:block;font-size:10px;color:var(--c-side-muted);margin-top:2px;}
+.nc-nav{padding:16px;display:flex;flex-direction:column;gap:8px;}
+.nc-nav a{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;font-size:14px;color:var(--c-side-text);}
+.nc-nav a:hover{background:var(--c-side-hover);}
+.nc-nav a.active{background:var(--c-side-hover);color:#f4d58e;}
+.nc-side-foot{padding:20px;border-top:1px solid var(--c-side-border);font-size:12px;color:var(--c-side-muted);text-align:center;margin-top:auto;}
+.nc-main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.nc-header{height:80px;background:var(--c-bg2);border-bottom:1px solid var(--c-border);padding:0 36px;display:flex;align-items:center;justify-content:space-between;}
+.nc-header-sub{font-size:12px;color:var(--c-muted);margin-bottom:2px;}
+.nc-header-title{font-size:22px;font-weight:700;}
+.nc-header-right{display:flex;align-items:center;gap:20px;}
+.nc-user{font-size:14px;font-weight:600;color:var(--c-text2);}
+.nc-link{font-size:14px;color:var(--c-text2);}
+.nc-link:hover{color:var(--c-accent);}
+.nc-body{padding:36px;width:100%;}
+.nc-page-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px;gap:16px;flex-wrap:wrap;}
+.nc-title{font-size:22px;font-weight:700;}
+.nc-desc{font-size:13px;color:var(--c-muted);margin-top:4px;}
+.nc-row{display:flex;flex-wrap:wrap;gap:20px;}
+.nc-col-3{flex:0 0 calc(33.333% - 14px);}
+@media(max-width:900px){.nc-col-3{flex:0 0 100%;}}
+.nc-card{background:var(--c-card);border:1px solid var(--c-border);border-radius:12px;box-shadow:0 1px 3px rgba(76,40,14,.08);}
+.nc-card-pad{padding:28px;}
+.nc-module{background:var(--c-card);border:1px solid var(--c-border);border-radius:12px;padding:24px;cursor:pointer;transition:.15s;text-align:left;}
+.nc-module:hover{transform:translateY(-2px);border-color:var(--c-accent2);box-shadow:0 8px 20px rgba(76,40,14,.12);}
+.nc-mod-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:16px;}
+.nc-module h3{font-size:18px;font-weight:700;color:var(--c-side);}
+.nc-module p{margin-top:8px;font-size:13px;color:#876b4c;line-height:1.6;}
+.nc-module .more{display:inline-flex;align-items:center;gap:4px;margin-top:16px;font-size:13px;font-weight:600;color:var(--c-accent);}
+.nc-table{width:100%;border-collapse:collapse;}
+.nc-table thead{background:var(--c-card-dark);color:var(--c-text2);}
+.nc-table th{text-align:left;padding:14px 18px;font-weight:600;font-size:13px;white-space:nowrap;}
+.nc-table td{padding:14px 18px;border-bottom:1px solid #eee2cc;font-size:14px;}
+.nc-table tbody tr:hover{background:#f7f0e2;}
+.nc-idx{color:var(--c-accent);font-weight:600;}
+.nc-timeline{border-left:2px solid var(--c-border);padding-left:32px;position:relative;margin-top:8px;}
+.nc-timeline-item{position:relative;margin-bottom:24px;}
+.nc-timeline-dot{position:absolute;left:-41px;top:6px;width:20px;height:20px;border-radius:50%;border:4px solid var(--c-card);background:var(--c-accent);}
+.nc-timeline-date{font-weight:700;color:var(--c-side);margin-bottom:12px;}
+.nc-diary-card{background:var(--c-card);border:1px solid var(--c-border);border-radius:10px;padding:16px;margin-bottom:12px;cursor:pointer;}
+.nc-diary-card:hover{border-color:var(--c-accent2);background:var(--c-card-dark);}
+.nc-empty{text-align:center;color:var(--c-muted);padding:40px;}
+.nc-btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:.15s;background:none;}
+.nc-btn-primary{background:var(--c-side);color:#fff3d2;}
+.nc-btn-primary:hover{background:#4f2b13;}
+.nc-btn-default{background:#fff;border:1px solid #c7ae86;color:var(--c-text2);}
+.nc-btn-default:hover{background:var(--c-card-dark);}
+.nc-btn-link{color:var(--c-accent);}
+.nc-btn-link:hover{color:#4f2b13;}
+/* 分页组件：与探方数据管理列表保持一致（左统计 / 右分页） */
+.nc-pagebar{display:flex;justify-content:space-between;align-items:center;margin-top:20px;flex-wrap:wrap;gap:12px;padding-left:18px;}
+.nc-pagebar .summary{font-size:13px;color:var(--c-muted);}
+/* 弹窗表单（与新增遗迹弹窗保持一致的 nc-modal-* 风格） */
+.nc-modal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 16px;padding:6px 2px 2px;}
+.nc-modal-grid .full{grid-column:1 / -1;}
+.nc-modal-label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--c-text);}
+.nc-modal-label .req{color:var(--c-danger);margin-left:2px;}
+.nc-modal-input{width:100%;padding:9px 11px;border:1px solid var(--c-border);border-radius:8px;background:#f1e7d3;font-size:14px;outline:none;color:var(--c-text);}
+.nc-modal-input:focus{border-color:var(--c-accent);background:#fff;}
+.nc-modal-textarea{width:100%;padding:9px 11px;border:1px solid var(--c-border);border-radius:8px;background:#f1e7d3;font-size:14px;outline:none;resize:vertical;min-height:120px;color:var(--c-text);font-family:inherit;}
+.nc-modal-textarea:focus{border-color:var(--c-accent);background:#fff;}
+.nc-modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--c-border);}
+/* 录入领队日记弹窗：适当放大，正文输入区留足书写空间 */
+#diary-entry-modal form{padding:22px 26px 10px;}
+#diary-entry-modal .nc-modal-grid{gap:16px 18px;}
+#diary-entry-modal .nc-modal-textarea{min-height:230px;line-height:1.7;}
+#diary-entry-modal .nc-field-error{border-color:var(--c-danger);background:#fff8f6;}
+/* 编辑日记弹窗：与录入弹窗保持一致风格 */
+#diary-edit-modal form{padding:22px 26px 10px;}
+#diary-edit-modal .nc-modal-textarea{min-height:230px;line-height:1.7;}
+#diary-edit-modal .nc-field-error{border-color:var(--c-danger);background:#fff8f6;}
+body .layui-layer{border-radius:12px;overflow:hidden;}
+body .layui-layer-title{background:var(--c-card-dark);color:var(--c-text);font-weight:700;border-bottom:1px solid var(--c-border);}
+body .layui-layer-btn{background:var(--c-card);border-top:1px solid var(--c-border);padding:10px 16px;}
+body .layui-layer-btn a{border-radius:8px;font-weight:600;}
+body .layui-layer-btn .layui-layer-btn0{background:var(--c-side);border-color:var(--c-side);color:#fff3d2;}
+body .layui-layer-btn .layui-layer-btn1{background:#fff;border-color:#c7ae86;color:var(--c-text2);}
+</style>
+</head>
+<body>
+<div class="nc-layout">
+  <aside class="nc-side">
+    <a class="nc-brand" href="index"><span class="nc-brand-icon"><iconify-icon icon="lucide:landmark"></iconify-icon></span><span><span class="nc-brand-name">南城遗址</span><span class="nc-brand-sub">数据管理平台</span></span></a>
+    <nav class="nc-nav">
+      <a href="index"><iconify-icon icon="lucide:house"></iconify-icon>数据总览</a>
+      <a href="excavation-list"><iconify-icon icon="lucide:layers-3"></iconify-icon>探方数据管理</a>
+      <a href="relic-list"><iconify-icon icon="lucide:archive"></iconify-icon>遗迹数据管理</a>
+      <a class="active" href="diary-management"><iconify-icon icon="lucide:notebook-pen"></iconify-icon>发掘日记管理</a>
+      <a href="ai-workbench"><iconify-icon icon="lucide:bot"></iconify-icon>AI工作台</a>
+      <a id="nav-approval" href="message-center"><iconify-icon icon="lucide:clipboard-check"></iconify-icon>审批中心<span class="nc-nav-badge" id="nav-pending-count" style="display:none"></span></a>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='4'){document.getElementById('nav-approval').style.display='none';}}catch(e){}</script>
+
+      <details class="nc-nav-group" id="nav-report" style="border-radius:8px;display:none;">
+        <summary style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;color:var(--c-side-text);cursor:pointer;list-style:none;"><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</summary>
+        <a href="trench-report" style="display:block;padding:9px 16px 9px 46px;border-radius:8px;color:var(--c-side-muted);font-size:13px;">探方基本数据</a>
+      </details>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-report').style.display='';}}catch(e){}</script>
+      <a id="nav-student" href="student-management" style="display:none;"><iconify-icon icon="lucide:users"></iconify-icon>人员管理</a>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-student').style.display='';}}catch(e){}</script>
+    </nav>
+    <div class="nc-side-foot">南城遗址 · 发掘项目</div>
+  </aside>
+  <div class="nc-main">
+    <header class="nc-header">
+      <div><div class="nc-header-sub">南城遗址 · 发掘项目</div><div class="nc-header-title">郑州大学考古文化遗产学院</div></div>
+      <div class="nc-header-right"><span class="nc-user" id="current-user">nanchen-team</span><a class="nc-link" href="/ncyz/user/logout" onclick="localStorage.removeItem('nanchenCurrentUser')">退出</a></div>
+    </header>
+    <div class="nc-body">
+      <div class="nc-page-head"><div><div class="nc-title" id="table-title">发掘日记管理</div><div class="nc-desc" id="table-description">记录、整理与查看南城遗址的田野工作过程</div></div>
+        <div id="diary-actions" style="display:none;gap:10px;"><button class="nc-btn nc-btn-default" onclick="exportDiaries()"><iconify-icon icon="lucide:download"></iconify-icon>导出</button><button class="nc-btn nc-btn-link" onclick="showDiaryModules()">返回日记管理</button></div>
+      </div>
+      <div id="diary-modules" class="nc-row">
+        <div class="nc-col-3" id="mod-entry"><div class="nc-module" onclick="openDiaryEntryModal()"><div class="nc-mod-icon" style="background:#4b2a18;color:#e9bf67;"><iconify-icon icon="lucide:pen-line"></iconify-icon></div><h3 id="mod-entry-title">录入领队日记</h3><p id="mod-entry-desc">记录今日现场工作、发现与安排</p><span class="more">新增记录 <iconify-icon icon="lucide:arrow-right"></iconify-icon></span></div></div>
+        <div class="nc-col-3" id="mod-square"><div class="nc-module" onclick="renderDiaryDirectory('square')"><div class="nc-mod-icon" style="background:#ead7b2;color:#633718;"><iconify-icon icon="lucide:layers-3"></iconify-icon></div><h3>查看探方日记</h3><p id="mod-square-desc">按探方和负责人查看日记归档</p><span class="more">进入列表 <iconify-icon icon="lucide:arrow-right"></iconify-icon></span></div></div>
+        <div class="nc-col-3" id="mod-leader"><div class="nc-module" onclick="renderDiaryDirectory('leader')"><div class="nc-mod-icon" style="background:#f0e1bd;color:#633718;"><iconify-icon icon="lucide:book-open-text"></iconify-icon></div><h3>查看领队日记</h3><p>按日期查看领队现场工作记录</p><span class="more">进入列表 <iconify-icon icon="lucide:arrow-right"></iconify-icon></span></div></div>
+        <div class="nc-col-3" id="mod-mine" style="display:none;"><div class="nc-module" onclick="renderMyDiary()"><div class="nc-mod-icon" style="background:#ead7b2;color:#633718;"><iconify-icon icon="lucide:user-round"></iconify-icon></div><h3>查看个人日记</h3><p>按日期查看我本人提交的日记</p><span class="more">进入列表 <iconify-icon icon="lucide:arrow-right"></iconify-icon></span></div></div>
+      </div>
+      <div id="diary-panel" class="nc-card nc-card-pad" style="display:none;"></div>
+    </div>
+  </div>
+</div>
+<div id="diary-entry-modal" style="display:none;">
+  <form id="diary-add-form" style="padding:18px 22px 8px;">
+    <p style="font-size:12px;color:var(--c-muted);margin:0 0 12px;">记录当天的发掘进展与现场安排</p>
+    <div class="nc-modal-grid">
+      <div><label class="nc-modal-label">日记日期<span class="req">*</span></label><input class="nc-modal-input" name="date" type="date" required></div>
+      <div><label class="nc-modal-label">天气<span class="req">*</span></label><select class="nc-modal-input" name="weather"><option value="">请选择天气</option><option>晴</option><option>多云</option><option>阴</option><option>小雨</option><option>中雨</option><option>大雨</option><option>雷阵雨</option><option>雪</option><option>雾</option><option>霾</option><option>沙尘</option><option>其他</option></select></div>
+      <div class="full"><label class="nc-modal-label">日记内容<span class="req">*</span></label><textarea class="nc-modal-textarea" name="text" maxlength="1000" placeholder="请输入今日现场记录，约 1000 字以内" required></textarea></div>
+    </div>
+    <div class="nc-modal-actions"><button type="button" class="nc-btn nc-btn-default" onclick="layer.closeAll()">取 消</button><button type="button" class="nc-btn nc-btn-default" onclick="saveDiaryDraft()">保 存</button><button type="button" class="nc-btn nc-btn-primary" onclick="submitDiaryForApproval()">提交并审核</button></div>
+  </form>
+</div>
+<div id="diary-edit-modal" style="display:none;">
+  <form id="diary-edit-form" style="padding:18px 22px 8px;">
+    <p style="font-size:12px;color:var(--c-muted);margin:0 0 12px;">修改日记的日期与内容（保存后即时生效）</p>
+    <div class="nc-modal-grid">
+      <div><label class="nc-modal-label">日记日期<span class="req">*</span></label><input class="nc-modal-input" name="date" type="date" required></div>
+      <div><label class="nc-modal-label">天气<span class="req">*</span></label><select class="nc-modal-input" name="weather"><option value="">请选择天气</option><option>晴</option><option>多云</option><option>阴</option><option>小雨</option><option>中雨</option><option>大雨</option><option>雷阵雨</option><option>雪</option><option>雾</option><option>霾</option><option>沙尘</option><option>其他</option></select></div>
+      <div class="full"><label class="nc-modal-label">日记内容<span class="req">*</span></label><textarea class="nc-modal-textarea" name="text" maxlength="1000" placeholder="请输入今日现场记录，约 1000 字以内" required></textarea></div>
+    </div>
+    <div class="nc-modal-actions"><button type="button" class="nc-btn nc-btn-default" onclick="layer.closeAll()">取 消</button><button type="button" class="nc-btn nc-btn-primary" onclick="submitDiaryEdit()">保存修改</button></div>
+  </form>
+</div>
+<script src="lib/layui.js"></script>
+<script>
+const diarySeed=[{date:'2026-09-03',author:'陈思远',type:'leader',unit:'领队',text:'今日完成三号发掘区北侧清理，复核夯土基址边界并安排明日测绘。现场记录已交由资料员整理。'},{date:'2026-09-02',author:'陈思远',type:'leader',unit:'领队',text:'组织全队进行发掘进度复盘，明确各探方记录规范，下午完成现场安全巡查。'},{date:'2026-09-03',author:'李雪',type:'square',unit:'T03',text:'清理三号发掘区东壁，发现细碎陶片若干，已完成编号和绘图。'},{date:'2026-09-01',author:'李雪',type:'square',unit:'T03',text:'完成T03探方第五层土清理，土色和土质变化已在剖面图中标注。'},{date:'2026-09-02',author:'王晨',type:'square',unit:'T05',text:'五号发掘区清理至第二层，发现灰坑边界，已请负责人现场确认。'}];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let laypage,layer;
+let diaryRows=(function(){try{const stored=JSON.parse(localStorage.getItem('nanchenDiaries')||'null');if(Array.isArray(stored))return stored;if(stored&&Array.isArray(stored.diaries))return stored.diaries;return diarySeed.slice()}catch(e){return diarySeed.slice()}})();
+diaryRows=diaryRows.filter(e=>e&&typeof e==='object').map(e=>e.type==='leader'||e.unit==='领队'?Object.assign({},e,{type:'leader',unit:'领队'}):e);
+let currentDiaryEntries=[],sqPeople=[],currentView='';
+function saveDiaryRows(){localStorage.setItem('nanchenDiaries',JSON.stringify(diaryRows));}
+function showDiaryModules(){$('diary-modules').style.display='flex';$('diary-panel').style.display='none';$('diary-actions').style.display='none';$('table-title').textContent='发掘日记管理';$('table-description').textContent='记录、整理与查看南城遗址的田野工作过程';}
+function openDiaryEntryModal(){const f=$('diary-add-form');f.reset();f.elements.date.value=new Date().toISOString().slice(0,10);layer.open({type:1,title:(localStorage.getItem('nanchenCurrentRole')!=='1'?'录入个人日记':'新增领队日记'),area:['760px','auto'],shade:.5,content:layui.$($('diary-entry-modal'))});}
+/* 读取并校验录入对话框：返回 {date,text,weather} 或校验失败返回 null */
+function readDiaryForm(){const f=$('diary-add-form');const fd=new FormData(f);const date=String(fd.get('date')||'');const text=String(fd.get('text')??'');const weather=String(fd.get('weather')||'');const textarea=f.elements.text;const weatherSel=f.elements.weather;if(!weather){weatherSel.classList.add('nc-field-error');layer.msg('请选择天气',{icon:2,anim:6});weatherSel.focus();return null;}weatherSel.classList.remove('nc-field-error');if(!text.trim()){textarea.classList.add('nc-field-error');layer.msg('请输入日记内容',{icon:2,anim:6});textarea.focus();return null;}textarea.classList.remove('nc-field-error');return {date:date,text:text,weather:weather};}
+/* 仅保存为状态 0（保存），不发起审批 */
+function saveDiaryDraft(){const v=readDiaryForm();if(!v)return;fetch('/ncyz/diary/addDiary',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({diaryDate:v.date,content:v.text,weather:v.weather})})
+    .then(function(r){return r.json();})
+    .then(function(res){
+      if(res&&(res.code==='00000'||res.code==='OK')){
+        diaryRows.unshift({date:v.date,author:(res.data&&res.data.userName)||(localStorage.getItem('nanchenCurrentUser')||'我'),type:'leader',unit:'领队',text:v.text,weather:v.weather,status:0});
+        saveDiaryRows();
+        layer.closeAll();
+        if(localStorage.getItem('nanchenCurrentRole')!=='1'){renderMyDiary();layer.msg('已保存',{icon:1});}
+        else{renderDiaryDirectory('leader');layer.msg('已保存',{icon:1});}
+      }else{layer.msg((res&&res.message)||'保存失败',{icon:2});}
+    })
+    .catch(function(){layer.msg('保存失败，请稍后重试',{icon:2});});}
+/* 提交并审核：保存后由审批引擎发起 组长→指导老师→领队（自动跳过申请人自身角色）多级审批 */
+function submitDiaryForApproval(){const v=readDiaryForm();if(!v)return;fetch('/ncyz/diary/submitForApproval',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({diaryDate:v.date,content:v.text,weather:v.weather})})
+    .then(function(r){return r.json();})
+    .then(function(res){
+      if(res&&(res.code==='00000'||res.code==='OK')){
+        diaryRows.unshift({date:v.date,author:(res.data&&res.data.userName)||(localStorage.getItem('nanchenCurrentUser')||'我'),type:'leader',unit:'领队',text:v.text,weather:v.weather,status:1});
+        saveDiaryRows();
+        layer.closeAll();
+        if(localStorage.getItem('nanchenCurrentRole')!=='1'){renderMyDiary();layer.msg('日记已提交并送审',{icon:1});}
+        else{renderDiaryDirectory('leader');layer.msg('日记已提交并送审',{icon:1});}
+      }else{layer.msg((res&&res.message)||'提交失败',{icon:2});}
+    })
+    .catch(function(){layer.msg('提交失败，请稍后重试',{icon:2});});}
+/* 探方日记列表 —— 对接 DiaryController 后端分页接口
+   接口1：GET /diary/listUserDiaryPage?pageNum=1&pageSize=10 → 用户与日记总量（PageResult 原样返回）
+   接口2：GET /diary/listPageByUser?userCode=U001&pageNum=1&pageSize=10 → 该用户日记列表 */
+function renderDiaryDirectory(type){currentView=type;$('diary-modules').style.display='none';$('diary-panel').style.display='block';$('diary-actions').style.display='flex';if(type==='square'){$('table-title').textContent='探方日记列表';$('table-description').textContent='按人员查看探方日记的日期归档';loadUserDiarySummary(1,5);return;}if(type==='leader'){leaderLoaded=5;$('table-title').textContent='领队日记列表';$('table-description').textContent='按日期查看领队现场工作记录';loadLeaderDiary();return;}const entries=diaryRows.filter(e=>e.type===type);currentDiaryEntries=entries;renderDiaryCalendar('陈思远','领队',entries);}
+function loadUserDiarySummary(p,s){
+  fetch('/ncyz/diary/listUserDiaryPage?pageNum='+p+'&pageSize='+s,{credentials:'include'})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(res){
+      const list=(res&&res.list)||[];const total=(res&&res.total)||0;currentDiaryEntries=list;
+      let html='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><h3 style="font-size:16px;font-weight:700;color:var(--c-side);">探方日记归档</h3></div>';
+      if(!list.length){html+='<div class="nc-empty"><p>暂无用户日记数据</p></div>';}
+      else{
+        html+='<div style="overflow-x:auto;"><table class="nc-table"><thead><tr><th>序号</th><th>姓名</th><th>角色</th><th>日记总量</th><th>最近日记日期</th><th>操作</th></tr></thead><tbody>'
+        +list.map(function(u,i){return '<tr><td class="nc-idx">'+((p-1)*s+i+1)+'</td><td>'+esc(u.userName)+'</td><td>'+esc(roleText(u.role))+'</td><td>'+u.diaryCount+'</td><td>'+esc(u.latestDiaryDate||'—')+'</td><td><a class="nc-btn-link" href="javascript:;" onclick="renderPersonDiary(\''+esc(u.userCode)+'\',\''+esc(u.userName)+'\')">查看</a></td></tr>';}).join('')
+        +'</tbody></table></div><div class="nc-pagebar"><div class="summary" id="diary-user-summary"></div><div id="diary-user-page"></div></div>';
+      }
+      $('diary-panel').innerHTML=html;
+      if(total>0){$('diary-user-summary').textContent='共 '+total+' 位用户';laypage.render({elem:'diary-user-page',count:total,limit:s,curr:p,theme:'#95622d',limits:[5,10,20],layout:['prev','page','next','limit'],jump:function(obj,first){if(!first)loadUserDiarySummary(obj.curr,obj.limit);}});}
+    })
+    .catch(function(err){layer.msg('加载用户日记数据失败：'+err.message,{icon:2});$('diary-panel').innerHTML='<div class="nc-empty"><p>加载失败，请稍后重试</p></div>';});
+}
+/* 点击"查看"进入该用户的日记页面：后端分页 + 加载更多
+   接口：GET /diary/listPageByUser?userCode=U001&pageNum=1&pageSize=N
+   默认显示 5 篇，点击"加载更多"每次再多显示 5 篇，直至全部加载 */
+let personUserCode='', personUserName='', personLoaded=5, personBack='square', leaderLoaded=5;
+function renderPersonDiary(userCode,userName){personBack='square';personUserCode=userCode;personUserName=userName;personLoaded=5;currentView='person';loadUserDiaryList();}
+function loadUserDiaryList(){
+  const userCode=personUserCode,userName=personUserName,loaded=personLoaded;
+  const isLeader=localStorage.getItem('nanchenCurrentRole')==='1';
+  $('table-title').textContent=userName+'的日记';$('table-description').textContent='按日期纵向查看每天日记记录';
+  fetch('/ncyz/diary/listPageByUser?userCode='+encodeURIComponent(userCode)+'&pageNum=1&pageSize='+loaded,{credentials:'include'})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(res){
+      const list=(res&&res.list)||[];const total=(res&&res.total)||0;currentDiaryEntries=list;
+      const grouped={};list.forEach(function(e){const d=String(e.diaryDate||'未填写日期');(grouped[d]||(grouped[d]=[])).push(e);});
+      const dates=Object.keys(grouped).sort().reverse();
+      let html='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><div><h3 style="font-size:16px;font-weight:700;color:var(--c-side);">'+esc(userName)+' · 日记归档</h3><p class="nc-desc">共 '+total+' 篇日记，已显示 '+list.length+' 篇</p></div><button class="nc-btn nc-btn-default" onclick="personBackTo()"><iconify-icon icon="lucide:arrow-left"></iconify-icon>'+(personBack==='modules'?'返回日记管理':'返回用户列表')+'</button></div>';
+      if(!dates.length){html+='<div class="nc-empty"><p>该用户暂无日记记录</p></div>';}
+      else{html+='<div class="nc-timeline">'+dates.map(function(date){return '<div class="nc-timeline-item"><span class="nc-timeline-dot"></span><div class="nc-timeline-date">'+esc(date)+' <span style="font-size:12px;color:var(--c-muted);font-weight:400;">'+grouped[date].length+' 条记录</span></div>'+grouped[date].map(function(entry){var idx=currentDiaryEntries.indexOf(entry);var st=(entry.status!=null)?entry.status:0;return '<div class="nc-diary-card" onclick="openDiaryDetail('+idx+')"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-weight:600;font-size:14px;">'+esc(entry.userName||entry.userCode||'未署名')+' · '+esc(entry.diaryDate||'未填写日期')+'</span><span style="font-size:12px;color:var(--c-accent);">查看详情</span></div><div style="margin-bottom:6px;">'+diaryStatusBadge(st)+'</div><p style="font-size:13px;color:var(--c-text2);line-height:1.6;white-space:pre-wrap;">'+esc(entry.content||'暂无内容')+'</p>'+((isLeader||canSubmitDiary(entry))?'<div style="margin-top:8px;display:flex;gap:8px;justify-content:flex-end;">'+(isLeader?'<button type="button" class="nc-btn nc-btn-default" onclick="event.stopPropagation();openDiaryEdit('+idx+')"><iconify-icon icon="lucide:pencil"></iconify-icon>编辑</button>':'')+(canSubmitDiary(entry)?'<button type="button" class="nc-btn nc-btn-primary" onclick="event.stopPropagation();submitDiaryApproval(\''+esc(entry.dbId)+'\')"><iconify-icon icon="lucide:send"></iconify-icon>送审</button>':'')+'</div>':'')+'</div>';}).join('')+'</div>';}).join('')+'</div>';}
+      if(list.length<total){
+        html+='<div style="text-align:center;margin-top:18px;"><button class="nc-btn nc-btn-default" id="diary-load-more" onclick="loadMorePersonDiary()"><iconify-icon icon="lucide:plus"></iconify-icon> 加载更多</button></div>';
+      }else if(total>0){
+        html+='<div class="nc-empty" style="padding:18px;color:var(--c-muted);font-size:13px;">已加载全部 '+total+' 篇日记</div>';
+      }
+      $('diary-panel').innerHTML=html;
+    })
+    .catch(function(err){layer.msg('加载日记数据失败：'+err.message,{icon:2});$('diary-panel').innerHTML='<div class="nc-empty"><p>加载失败，请稍后重试</p></div>';});
+}
+function loadMorePersonDiary(){personLoaded+=5;loadUserDiaryList();}
+/* 领队日记列表 —— 对接后端分页接口加载当前领队本人日记，并支持编辑
+   接口：GET /diary/listPageByUser?userCode=<领队userCode>&pageNum=1&pageSize=N
+   领队（role=1）可对本人日记直接编辑；默认显示 5 篇，点击"加载更多"每次再多显示 5 篇 */
+function loadLeaderDiary(){
+  const userCode=localStorage.getItem('nanchenCurrentUserCode')||'';
+  $('table-title').textContent='领队日记列表';$('table-description').textContent='按日期查看领队现场工作记录';
+  const loaded=leaderLoaded;const isLeader=localStorage.getItem('nanchenCurrentRole')==='1';
+  if(!userCode){$('diary-panel').innerHTML='<div class="nc-empty"><p>未获取到当前领队信息，请重新登录后重试</p></div>';return;}
+  fetch('/ncyz/diary/listPageByUser?userCode='+encodeURIComponent(userCode)+'&pageNum=1&pageSize='+loaded,{credentials:'include'})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(res){
+      const list=(res&&res.list)||[];const total=(res&&res.total)||0;currentDiaryEntries=list;
+      const grouped={};list.forEach(function(e){const d=String(e.diaryDate||'未填写日期');(grouped[d]||(grouped[d]=[])).push(e);});
+      const dates=Object.keys(grouped).sort().reverse();
+      let html='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><div><h3 style="font-size:16px;font-weight:700;color:var(--c-side);">领队 · 日记归档</h3><p class="nc-desc">共 '+total+' 篇日记，已显示 '+list.length+' 篇</p></div><button class="nc-btn nc-btn-default" onclick="showDiaryModules()"><iconify-icon icon="lucide:arrow-left"></iconify-icon>返回日记管理</button></div>';
+      if(!dates.length){html+='<div class="nc-empty"><p>暂无领队日记记录</p></div>';}
+      else{html+='<div class="nc-timeline">'+dates.map(function(date){return '<div class="nc-timeline-item"><span class="nc-timeline-dot"></span><div class="nc-timeline-date">'+esc(date)+' <span style="font-size:12px;color:var(--c-muted);font-weight:400;">'+grouped[date].length+' 条记录</span></div>'+grouped[date].map(function(entry){var idx=currentDiaryEntries.indexOf(entry);var st=(entry.status!=null)?entry.status:0;return '<div class="nc-diary-card" onclick="openDiaryDetail('+idx+')"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-weight:600;font-size:14px;">'+esc(entry.userName||entry.userCode||'未署名')+' · '+esc(entry.diaryDate||'未填写日期')+'</span><span style="font-size:12px;color:var(--c-accent);">查看详情</span></div><div style="margin-bottom:6px;">'+diaryStatusBadge(st)+'</div><p style="font-size:13px;color:var(--c-text2);line-height:1.6;white-space:pre-wrap;">'+esc(entry.content||'暂无内容')+'</p>'+((isLeader||canSubmitDiary(entry))?'<div style="margin-top:8px;display:flex;gap:8px;justify-content:flex-end;">'+(isLeader?'<button type="button" class="nc-btn nc-btn-default" onclick="event.stopPropagation();openDiaryEdit('+idx+')"><iconify-icon icon="lucide:pencil"></iconify-icon>编辑</button>':'')+(canSubmitDiary(entry)?'<button type="button" class="nc-btn nc-btn-primary" onclick="event.stopPropagation();submitDiaryApproval(\''+esc(entry.dbId)+'\')"><iconify-icon icon="lucide:send"></iconify-icon>送审</button>':'')+'</div>':'')+'</div>';}).join('')+'</div>';}).join('')+'</div>';}
+      if(list.length<total){html+='<div style="text-align:center;margin-top:18px;"><button class="nc-btn nc-btn-default" id="diary-load-more" onclick="loadMoreLeaderDiary()"><iconify-icon icon="lucide:plus"></iconify-icon> 加载更多</button></div>';}
+      else if(total>0){html+='<div class="nc-empty" style="padding:18px;color:var(--c-muted);font-size:13px;">已加载全部 '+total+' 篇日记</div>';}
+      $('diary-panel').innerHTML=html;
+    })
+    .catch(function(err){layer.msg('加载领队日记失败：'+err.message,{icon:2});$('diary-panel').innerHTML='<div class="nc-empty"><p>加载失败，请稍后重试</p></div>';});
+}
+function loadMoreLeaderDiary(){leaderLoaded+=5;loadLeaderDiary();}
+function personBackTo(){if(personBack==='modules'){showDiaryModules();}else{renderDiaryDirectory('square');}}
+function renderMyDiary(){personBack='modules';personUserCode=localStorage.getItem('nanchenCurrentUserCode')||'';personUserName=localStorage.getItem('nanchenCurrentUser')||'我';personLoaded=5;currentView='person';$('diary-modules').style.display='none';$('diary-panel').style.display='block';$('diary-actions').style.display='flex';loadUserDiaryList();}
+function renderDiaryCalendar(author,unit,entries){entries=Array.isArray(entries)?entries:[];currentDiaryEntries=entries;$('table-title').textContent=author+'的日记';$('table-description').textContent='按日期纵向查看每天日记记录';const grouped={};entries.forEach(e=>{const d=String(e.date||'未填写日期');(grouped[d]||(grouped[d]=[])).push(e);});const dates=Object.keys(grouped).sort().reverse();let html='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><div><h3 style="font-size:16px;font-weight:700;color:var(--c-side);">'+esc(author)+' · '+esc(unit)+'</h3><p class="nc-desc">共 '+entries.length+' 篇日记，按日期归档</p></div></div>';if(!dates.length){html+='<div class="nc-empty"><p>暂无日记记录</p></div>';}else{html+='<div class="nc-timeline">'+dates.map(date=>'<div class="nc-timeline-item"><span class="nc-timeline-dot"></span><div class="nc-timeline-date">'+esc(date)+' <span style="font-size:12px;color:var(--c-muted);font-weight:400;">'+grouped[date].length+' 条记录</span></div>'+grouped[date].map(entry=>'<div class="nc-diary-card" onclick="openDiaryDetail('+diaryRows.indexOf(entry)+')"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-weight:600;font-size:14px;">'+esc(entry.author||'未署名')+' · '+esc(entry.unit||'未填写')+'</span><span style="font-size:12px;color:var(--c-accent);">查看详情</span></div><p style="font-size:13px;color:var(--c-text2);line-height:1.6;">'+esc(entry.text||'暂无内容')+'</p></div>').join('')+'</div>').join('')+'</div>';}$('diary-panel').innerHTML=html;}
+function openDiaryDetail(idx){const e=currentDiaryEntries[idx];if(!e)return;const author=e.userName||e.author||'未署名';const date=e.diaryDate||e.date||'未填写日期';const unit=e.userCode||e.unit||'';const weather=e.weather||'';const text=e.content||e.text||'暂无内容';layer.open({type:1,title:date+' 日记',area:['560px','auto'],shade:.5,content:'<div style="padding:24px;"><div style="font-size:12px;color:#a16d2f;margin-bottom:6px;">'+esc(author)+(unit?' · '+esc(unit):'')+(weather?' · '+esc(weather):'')+'</div><div style="background:#f1e7d3;padding:16px;border-radius:8px;font-size:14px;color:#5c4028;line-height:1.8;white-space:pre-wrap;">'+esc(text)+'</div><div style="text-align:right;margin-top:16px;"><button class="nc-btn nc-btn-primary" onclick="layer.closeAll()">关闭</button></div></div>'});}
+/* 打开编辑日记弹窗：按索引取出日记原内容，预填日期与正文 */
+let currentEditDbId='';
+function openDiaryEdit(idx){
+  const e=currentDiaryEntries[idx];
+  if(!e||!e.dbId){ layer.msg('日记信息缺失，无法编辑',{icon:2}); return; }
+  currentEditDbId=e.dbId;
+  const f=$('diary-edit-form');
+  f.reset();
+  f.elements.date.value=(e.diaryDate||'').slice(0,10);
+  f.elements.weather.value=(e.weather||'');
+  f.elements.text.value=e.content||'';
+  f.elements.text.classList.remove('nc-field-error');
+  layer.open({type:1,title:'编辑日记',area:['760px','auto'],shade:.5,content:layui.$($('diary-edit-modal'))});
+}
+/* 提交日记编辑：调用后端 /diary/updateDiary，保存后刷新当前用户日记列表 */
+function submitDiaryEdit(){
+  const f=$('diary-edit-form');
+  const fd=new FormData(f);
+  const dbId=currentEditDbId||String(fd.get('dbId')||'');
+  const date=String(fd.get('date')||'');
+  const text=String(fd.get('text')??'');
+  const weather=String(fd.get('weather')||'');
+  const textarea=f.elements.text;
+  const weatherSel=f.elements.weather;
+  if(!dbId){ layer.msg('日记信息缺失，无法编辑',{icon:2}); return; }
+  if(!weather){ weatherSel.classList.add('nc-field-error'); layer.msg('请选择天气',{icon:2,anim:6}); weatherSel.focus(); return; }
+  weatherSel.classList.remove('nc-field-error');
+  if(!text.trim()){ textarea.classList.add('nc-field-error'); layer.msg('请输入日记内容',{icon:2,anim:6}); textarea.focus(); return; }
+  textarea.classList.remove('nc-field-error');
+  fetch('/ncyz/diary/updateDiary',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dbId:dbId,diaryDate:date,content:text,weather:weather})})
+    .then(function(r){return r.json();})
+    .then(function(res){
+      if(res&&(res.code==='00000'||res.code==='OK')){
+        layer.closeAll();
+        layer.msg('日记已更新',{icon:1});
+        if(currentView==='leader'){loadLeaderDiary();}else{loadUserDiaryList();}
+      }else{
+        layer.msg((res&&res.message)||'更新失败',{icon:2});
+      }
+    })
+    .catch(function(){layer.msg('更新失败，请稍后重试',{icon:2});});
+}
+/* 将 yyyy-MM-dd 转换为"年月日 星期"（如"2026年9月3日 星期四"）；无法解析时回退原串 */
+function formatCnDate(dateStr){
+  const m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(dateStr||'');
+  if(!m){ return dateStr||'未填写日期'; }
+  const y=+m[1], mo=+m[2], d=+m[3];
+  const wk=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][new Date(y,mo-1,d).getDay()];
+  return y+'年'+mo+'月'+d+'日 '+wk;
+}
+/* 田野日记导出：生成真实 .docx（OOXML，可被 Word 直接打开），与后端 DiaryInfoServiceImpl.buildDiaryDocx 保持一致。
+   整篇文档第一行固定为地点行（仅出现一次，不随每条日记重复）；其后逐篇日记：日期行 → 正文段落（首行缩进 2 字符，保留原文换行）。
+   文件名为"姓名+的发掘日记.docx"。 */
+const DIARY_LOCATION_LINE='地点：荥阳南城遗址';
+
+/* XML 文本转义（用于 OOXML 部件内容） */
+function escapeXml(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c];
+  });
+}
+/* OOXML 固定部件（与后端 DOCX_CONTENT_TYPES / DOCX_ROOT_RELS / DOCX_DOCUMENT_RELS / DOCX_STYLES / DOCX_APP 一致） */
+const DOCX_CONTENT_TYPES='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'
+  +'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+  +'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+  +'<Default Extension="xml" ContentType="application/xml"/>'
+  +'<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+  +'<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
+  +'<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
+  +'<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>'
+  +'</Types>';
+const DOCX_ROOT_RELS='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'
+  +'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+  +'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
+  +'<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'
+  +'<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>'
+  +'</Relationships>';
+const DOCX_DOCUMENT_RELS='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'
+  +'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+  +'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+  +'</Relationships>';
+const DOCX_STYLES='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'
+  +'<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+  +'<w:docDefaults><w:rPrDefault><w:rPr>'
+  +'<w:rFonts w:ascii="SimSun" w:eastAsia="SimSun" w:hAnsi="SimSun"/>'
+  +'<w:sz w:val="21"/><w:szCs w:val="21"/>'
+  +'</w:rPr></w:rPrDefault>'
+  +'<w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="360" w:lineRule="auto"/>'
+  +'<w:ind w:firstLineChars="200"/></w:pPr></w:pPrDefault></w:docDefaults>'
+  +'<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>'
+  +'</w:styles>';
+const DOCX_APP='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'
+  +'<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">'
+  +'<Application>arch-center</Application></Properties>';
+
+/* 单个 OOXML 段落：首行缩进 2 字符，继承 Normal 样式的五号宋体、约 1.5 倍行距 */
+function docxParagraph(text){
+  return '<w:p><w:pPr><w:ind w:firstLineChars="200"/></w:pPr>'
+    +'<w:r><w:t xml:space="preserve">'+escapeXml(text)+'</w:t></w:r></w:p>';
+}
+/* 组装整篇 .docx 的正文 XML：首行固定地点行（仅一次），其后逐篇日记输出日期行与正文段落（保留原文换行） */
+function buildDiaryDocxBodyXml(entries){
+  let sb=docxParagraph(DIARY_LOCATION_LINE);
+  (entries||[]).forEach(function(e){
+    const date=(e.diaryDate||e.date||'未填写日期');
+    const content=(e.content||e.text||'');
+    const weather=(e.weather||'');
+    const dateLine=formatCnDate(date)+(weather?(' '+(weather.indexOf('天气')===0?weather:('天气'+weather))):'');
+    sb+=docxParagraph(dateLine);
+    const lines=String(content).split(/\r\n|\r|\n/);
+    let any=false;
+    lines.forEach(function(line){ const t=line.trim(); if(!t){return;} sb+=docxParagraph(t); any=true; });
+    if(!any){ sb+='<w:p/>'; }
+    sb+='<w:p/>'; // 篇与篇之间空一行
+  });
+  return sb;
+}
+/* 生成真实 .docx 字节（Uint8Array）：ZIP 容器（stored，不压缩）包裹各 OOXML 部件 */
+function buildDiaryDocxBytes(title, entries){
+  const body=buildDiaryDocxBodyXml(entries);
+  const documentXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'
+    +'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>'
+    +body
+    +'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1800" w:bottom="1440" w:left="1800" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr>'
+    +'</w:body></w:document>';
+  const coreXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'
+    +'<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
+    +'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" '
+    +'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
+    +'<dc:title>'+escapeXml(title)+'</dc:title>'
+    +'<dc:creator>arch-center</dc:creator>'
+    +'<cp:lastModifiedBy>arch-center</cp:lastModifiedBy>'
+    +'</cp:coreProperties>';
+  const files=[
+    {name:'[Content_Types].xml', data:DOCX_CONTENT_TYPES},
+    {name:'_rels/.rels', data:DOCX_ROOT_RELS},
+    {name:'word/document.xml', data:documentXml},
+    {name:'word/_rels/document.xml.rels', data:DOCX_DOCUMENT_RELS},
+    {name:'word/styles.xml', data:DOCX_STYLES},
+    {name:'docProps/core.xml', data:coreXml},
+    {name:'docProps/app.xml', data:DOCX_APP}
+  ];
+  return buildZip(files);
+}
+/* CRC32（用于 ZIP 本地/中央目录校验） */
+function crc32(bytes){
+  let table=crc32._t;
+  if(!table){ table=crc32._t=[]; for(let n=0;n<256;n++){let c=n; for(let k=0;k<8;k++){c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);} table[n]=c>>>0;} }
+  let crc=0xFFFFFFFF;
+  for(let i=0;i<bytes.length;i++){ crc=(crc>>>8)^table[(crc^bytes[i])&0xFF]; }
+  return (crc^0xFFFFFFFF)>>>0;
+}
+/* 构造 ZIP 容器（stored 存储，不压缩），输入 files:[{name,data:String}]，输出 Uint8Array */
+function buildZip(files){
+  const enc=new TextEncoder();
+  const prepared=files.map(function(f){ return {name:f.name, nameBytes:enc.encode(f.name), data:enc.encode(f.data)}; });
+  const parts=[]; const central=[]; let offset=0;
+  prepared.forEach(function(f){
+    const crc=crc32(f.data);
+    const local=new Uint8Array(30+f.nameBytes.length);
+    const dv=new DataView(local.buffer);
+    dv.setUint32(0,0x04034b50,true);
+    dv.setUint16(4,20,true); dv.setUint16(6,0,true); dv.setUint16(8,0,true);
+    dv.setUint16(10,0,true); dv.setUint16(12,0,true);
+    dv.setUint32(14,crc,true);
+    dv.setUint32(18,f.data.length,true);
+    dv.setUint32(22,f.data.length,true);
+    dv.setUint16(26,f.nameBytes.length,true); dv.setUint16(28,0,true);
+    local.set(f.nameBytes,30);
+    parts.push(local, f.data);
+    const cen=new Uint8Array(46+f.nameBytes.length);
+    const cd=new DataView(cen.buffer);
+    cd.setUint32(0,0x02014b50,true);
+    cd.setUint16(4,20,true); cd.setUint16(6,20,true); cd.setUint16(8,0,true);
+    cd.setUint16(10,0,true); cd.setUint16(12,0,true); cd.setUint16(14,0,true);
+    cd.setUint32(16,crc,true);
+    cd.setUint32(20,f.data.length,true);
+    cd.setUint32(24,f.data.length,true);
+    cd.setUint16(28,f.nameBytes.length,true); cd.setUint16(30,0,true);
+    cd.setUint16(32,0,true); cd.setUint16(34,0,true); cd.setUint16(36,0,true);
+    cd.setUint32(38,0,true);
+    cd.setUint32(42,offset,true);
+    cen.set(f.nameBytes,46);
+    central.push(cen);
+    offset+=local.length+f.data.length;
+  });
+  let centralSize=0; central.forEach(function(c){ centralSize+=c.length; });
+  const end=new Uint8Array(22);
+  const ed=new DataView(end.buffer);
+  ed.setUint32(0,0x06054b50,true);
+  ed.setUint16(8,prepared.length,true); ed.setUint16(10,prepared.length,true);
+  ed.setUint32(12,centralSize,true);
+  ed.setUint32(16,offset,true);
+  const all=new Uint8Array(offset+centralSize+22);
+  let pos=0;
+  parts.forEach(function(p){ all.set(p,pos); pos+=p.length; });
+  central.forEach(function(c){ all.set(c,pos); pos+=c.length; });
+  all.set(end,pos);
+  return all;
+}
+/* 下载真实 .docx 文件 */
+function downloadDocx(filename, bytes){
+  const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();URL.revokeObjectURL(a.href);
+}
+/* 将"探方日记列表"按用户打包为 ZIP 压缩包下载（文件名：探方日记_YYYYMMDD.zip） */
+function exportSquareDiaries(){
+  if(!layer){return;}
+  layer.msg('正在生成探方日记压缩包…',{icon:16,time:1200});
+  const url='/ncyz/diary/exportSquare';
+  const frame=document.createElement('iframe');
+  frame.style.display='none';
+  frame.name='diary_export_frame_'+(+new Date());
+  let handled=false;
+  function finishAsEmpty(msg){
+    if(handled){ return; }
+    handled=true;
+    layer.msg(msg || '暂无可导出的探方日记', {icon:0});
+    setTimeout(function(){ try{ document.body.removeChild(frame); }catch(e){} }, 3000);
+  }
+  frame.onload=function(){
+    try{
+      const doc=frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+      const txt=doc && doc.body ? (doc.body.innerText || '') : '';
+      if(txt && txt.trim().charAt(0)==='{'){
+        let msg='';
+        try{ const j=JSON.parse(txt); msg=j && j.message ? j.message : ''; }catch(e){}
+        finishAsEmpty(msg);
+      }
+    }catch(e){ /* 跨域/无权限读取时忽略，按成功（已触发下载）处理 */ }
+  };
+  frame.onerror=function(){
+    if(handled){ return; }
+    handled=true;
+    layer.msg('导出失败：下载被浏览器拦截，请允许本站点下载或重试',{icon:2});
+    try{ document.body.removeChild(frame); }catch(e){}
+  };
+  document.body.appendChild(frame);
+  // 关键：在用户手势内同步发起原生下载（避免异步 fetch 后用户手势失效 / 过早 revoke 导致下载中断）
+  frame.src=url;
+  setTimeout(function(){
+    if(handled){ return; }
+    const d=todayStr();
+    layer.msg('已触发导出「探方日记_'+d+'.zip」',{icon:1});
+    setTimeout(function(){ try{ document.body.removeChild(frame); }catch(e){} }, 8000);
+  }, 1500);
+}
+/* 生成 YYYYMMDD 格式日期串 */
+function todayStr(){
+  const n=new Date();const p=function(x){return (x<10?'0':'')+x;};
+  return n.getFullYear()+p(n.getMonth()+1)+p(n.getDate());
+}
+function exportDiaries(){
+  if(currentView==='square'){
+    // 探方日记列表：后端将所有用户的日记打包为一个 ZIP 压缩包下载（文件名含日期）
+    exportSquareDiaries();
+    return;
+  }
+  // 个人/领队日记：将当前列表的日记导出为一个真实 .docx 文档（文件名：<日记归属人>+的发掘日记.docx）
+  if(!currentDiaryEntries||!currentDiaryEntries.length){layer.msg('暂无可导出的日记',{icon:2});return;}
+  const curName=resolveDiaryOwnerName();
+  const title=curName+'的发掘日记';
+  downloadDocx(curName+'的发掘日记.docx', buildDiaryDocxBytes(title, currentDiaryEntries));
+}
+/* 导出文件的归属人名：必须是「日记的作者」而非当前登录人
+   （领队查看某位成员的日记时，文件名要为该成员姓名，而不是领队自己的姓名）。
+   取值优先级：当前列表日记自身的 userName/author（唯一值优先）→ 进入个人日记页时记录的用户名
+   → 列表中首个作者名 → 登录人本地名字 → "我"。 */
+function resolveDiaryOwnerName(){
+  const names=[];
+  (currentDiaryEntries||[]).forEach(function(e){
+    const n=e&&(e.userName||e.author);
+    if(n && names.indexOf(n)<0){ names.push(n); }
+  });
+  if(names.length===1){ return names[0]; }
+  if(currentView==='person'&&personUserName){ return personUserName; }
+  if(names.length){ return names[0]; }
+  return localStorage.getItem('nanchenCurrentUser')||'我';
+}
+$('current-user').textContent=localStorage.getItem('nanchenCurrentUser')||'nanchen-team';
+/* 角色字典（与 user_info.ROLE 列一致：1=领队；2=指导老师；3=组长；4=学生）；未知/空显示“-” */
+const ROLE_TEXT={1:'领队',2:'指导老师',3:'组长',4:'学生'};
+const SQUARE_ROLE_DESC={1:'按探方和负责人查看全部成员日记归档',2:'查看本人、名下组长及其名下学生的日记',3:'查看本人及名下学生的日记'};
+function roleText(r){ return ROLE_TEXT[Number(r)] || '-'; }
+/* 日记模块角色权限 —— 后端已按 MANAGER_CODE 递归子树做数据隔离（本人 + 全部下级），
+   前端只需决定入口是否展示：
+   查看探方日记：领队(1) / 指导老师(2) / 组长(3) 可见，学生(4) 只见本人；
+   查看领队日记：仅领队(1)；
+   查看个人日记：非领队可见（含指导老师与组长）；
+   录入：非领队一律落为“个人日记”。 */
+/* 日记审批流集成 —— 学生提交本人日记送审给组长（单级审批） */
+const DIARY_STATUS_TEXT={0:'保存',1:'审核中',2:'初审通过待终审',3:'终审中',4:'已通过',5:'已驳回'};
+function diaryStatusBadge(st){
+  st=(st!=null)?st:0;
+  const map={0:['保存','#eee2cc','#76583d'],1:['送审中','#e3edf7','#2f6fb3'],2:['初审通过待终审','#fbeede','#b78336'],3:['终审中','#e3edf7','#2f6fb3'],4:['已通过','#e6f4ea','#2e7d4f'],5:['已驳回','#fbe2da','#a85b35']};
+  const c=map[st]||['审批中','#e3edf7','#2f6fb3'];
+  return '<span style="display:inline-block;padding:2px 10px;border-radius:10px;font-size:12px;font-weight:600;background:'+c[1]+';color:'+c[2]+';">'+c[0]+'</span>';
+}
+function canSubmitDiary(entry){
+  const role=Number(localStorage.getItem('nanchenCurrentRole')||0);
+  if(!(role===1||role===2||role===3||role===4)) return false;   // 已登录且具备角色（领队/指导老师/组长/学生）
+  const owner=localStorage.getItem('nanchenCurrentUserCode')||'';
+  if(entry.userCode!==owner) return false;         // 仅本人日记
+  const st=(entry.status!=null)?entry.status:0;
+  return (st===0||st===5);                         // 保存或已驳回可重新送审
+}
+function submitDiaryApproval(dbId){
+  if(!dbId) return;
+  layer.confirm('确认将本篇日记提交给组长审批？',{title:'提交送审',btn:['确认送审','取消']},function(){
+    fetch('/ncyz/approval/submitInitial',{method:'POST',credentials:'include',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'bizType=diary&bizId='+encodeURIComponent(dbId)})
+      .then(function(r){return r.json();})
+      .then(function(res){ if(res&&res.code==='00000'){ layer.msg('已提交送审',{icon:1}); loadUserDiaryList(); } else { layer.msg((res&&res.message)||'操作失败',{icon:2}); } })
+      .catch(function(err){layer.msg('操作失败：'+(err&&err.message),{icon:2});});
+  });
+}
+function applyDiaryRole(){
+  var role=localStorage.getItem('nanchenCurrentRole');
+  var isLeader=(role==='1');
+  var canViewSquare=(role==='1'||role==='2'||role==='3');   // 学生(4)不看 aggregator 列表
+  var el=$('mod-square'); if(el) el.style.display=canViewSquare?'':'none';
+  el=$('mod-leader'); if(el) el.style.display=isLeader?'':'none';
+  el=$('mod-mine'); if(el) el.style.display=isLeader?'none':'';
+  if($('mod-square-desc') && SQUARE_ROLE_DESC[role]) $('mod-square-desc').textContent=SQUARE_ROLE_DESC[role];
+  if($('mod-entry-title')) $('mod-entry-title').textContent=isLeader?'录入领队日记':'录入个人日记';
+  if($('mod-entry-desc')) $('mod-entry-desc').textContent=isLeader?'记录今日现场工作、发现与安排':'记录我本人当天的发掘进展与现场安排';
+}
+applyDiaryRole();
+(function(){const ta=$('diary-add-form').elements.text;ta.addEventListener('input',function(){if(ta.value.trim())ta.classList.remove('nc-field-error');});})();
+(function(){const ws=$('diary-add-form').elements.weather;ws.addEventListener('change',function(){if(ws.value)ws.classList.remove('nc-field-error');});})();
+(function(){const wse=$('diary-edit-form').elements.weather;wse.addEventListener('change',function(){if(wse.value)wse.classList.remove('nc-field-error');});})();
+layui.use(['laypage','layer'],function(){laypage=layui.laypage;layer=layui.layer;});
+</script>
+<script src="lib/nav-badge.js"></script>
+</body>
+</html>

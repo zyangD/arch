@@ -1,0 +1,58 @@
+### ============================================================
+### 探方模块（TrenchController）接口请求脚本
+### 基础地址：http://localhost:8080
+### ============================================================
+
+### 查询所有探方数据
+GET http://localhost:8080/trench/list
+Accept: application/json
+
+### 分页查询所有探方数据（pageNum 从 1 开始，pageSize 每页数量）
+GET http://localhost:8080/trench/listPage?pageNum=1&pageSize=10
+Accept: application/json
+
+### 根据负责人编号查询探方数据
+GET http://localhost:8080/trench/selectByLeaderCode?leaderCode=NC_001
+Accept: application/json
+
+### 根据探方编号查询探方详细数据
+GET http://localhost:8080/trench/selectDetailByTrenchCode?trenchCode=T_001
+Accept: application/json
+
+### 新增探方登记项
+POST http://localhost:8080/trench/addRegister
+Content-Type: application/json
+
+{
+  "trenchCode": "T_001",
+  "regType": 1,
+  "regCode": "REG_001",
+  "sampleUnit": "T1②",
+  "sampleName": "陶片",
+  "quantity": 12,
+  "collector": "张三",
+  "recordDate": "2026-09-12",
+  "remark": "试掘点采集"
+}
+
+### 删除探方登记项
+POST http://localhost:8080/trench/deleteRegister?dbId=登记项主键
+
+### 修改探方登记项
+POST http://localhost:8080/trench/updateRegister
+Content-Type: application/json
+
+{
+  "dbId": "登记项主键",
+  "trenchCode": "T_001",
+  "regType": 1,
+  "regCode": "REG_001",
+  "sampleUnit": "T1②",
+  "sampleName": "陶片",
+  "quantity": 20,
+  "collector": "李四",
+  "recordDate": "2026-09-12",
+  "remark": "补录修正"
+}
+
+

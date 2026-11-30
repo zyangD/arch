@@ -1,0 +1,2839 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>南城遗址数据汇总系统｜探方管理</title>
+<link rel="stylesheet" href="lib/layui.css">
+<script src="lib/iconify-icons.js"></script>
+<script src="lib/iconify-icon.min.js"></script>
+<style>
+:root{
+  --c-bg:#eee4d0; --c-bg2:#fbf6e9; --c-card:#fff9e9; --c-card-dark:#f3ead8;
+  --c-side:#3c2417; --c-side-text:#ead9b7; --c-side-muted:#bd9a67; --c-side-hover:#593a24; --c-side-border:rgba(141,100,53,.5);
+  --c-text:#392419; --c-text2:#76583d; --c-muted:#9a7955; --c-accent:#95622d; --c-accent2:#b78336;
+  --c-border:#d8c4a2; --c-danger:#a85b35;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--c-bg);color:var(--c-text);font-size:14px;}
+a{text-decoration:none;color:inherit;}
+.nc-topbar{height:80px;background:var(--c-side);color:#f8edcf;padding:0 32px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(210,163,78,.5);}
+.nc-topbar a{display:flex;align-items:center;gap:12px;}
+.nc-topbar-text{display:flex;flex-direction:column;line-height:1.25;gap:2px;}
+.nc-topbar-icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--c-accent2);display:flex;align-items:center;justify-content:center;color:var(--c-accent2);font-size:20px;}
+.nc-topbar-name{font-weight:700;letter-spacing:.05em;}
+.nc-topbar-sub{font-size:10px;color:var(--c-side-muted);margin-top:2px;}
+.nc-topbar-right{font-size:14px;font-weight:600;color:var(--c-side-text);}
+.nc-body{padding:32px;width:100%;}
+.nc-page-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px;gap:16px;flex-wrap:wrap;}
+.nc-title{font-size:28px;font-weight:700;}
+.nc-sub{font-size:12px;color:var(--c-accent);margin-bottom:8px;}
+.nc-desc{font-size:13px;color:#8b6a48;margin-top:8px;}
+.nc-btn{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:.15s;background:none;}
+.nc-btn-primary{background:var(--c-side);color:#fff3d2;}
+.nc-btn-primary:hover{background:#4f2b13;}
+.nc-btn-default{background:#fff;border:1px solid #c7ae86;color:var(--c-text2);}
+.nc-btn-default:hover{background:var(--c-card-dark);}
+/* 登记项批量删除按钮（危险操作，红色强调，与新增/导入按钮区隔） */
+.nc-btn-danger{background:var(--c-danger);border:1px solid var(--c-danger);color:#fff;}
+.nc-btn-danger:hover{filter:brightness(.94);}
+/* 登记模块表格首列「选择」复选框列 */
+.nc-chk-col{width:38px;text-align:center;vertical-align:middle;}
+.nc-chk-col input[type=checkbox]{width:16px;height:16px;cursor:pointer;vertical-align:middle;accent-color:var(--c-accent);}
+/* 分页条「每页条数」下拉 */
+.nc-pg-size{margin-left:10px;padding:5px 8px;font-size:13px;color:var(--c-text);background:var(--c-bg2);border:1px solid var(--c-border);border-radius:6px;cursor:pointer;}
+.nc-section{background:var(--c-card);border:1px solid var(--c-border);border-radius:12px;box-shadow:0 1px 3px rgba(76,40,14,.08);padding:24px;margin-bottom:24px;}
+.nc-sec-title{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600;margin-bottom:20px;}
+.nc-sec-title .ic{font-size:20px;color:var(--c-accent);}
+.nc-field-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;}
+@media(max-width:900px){.nc-field-grid{grid-template-columns:repeat(2,1fr);}}
+.nc-label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--c-text);}
+.nc-input{width:100%;padding:10px 12px;border:1px solid var(--c-border);border-radius:8px;background:#f1e7d3;font-size:14px;outline:none;color:var(--c-text);}
+.nc-input:focus{border-color:var(--c-accent);background:#fff;}
+.nc-input[readonly]{background:#efe6d3;color:var(--c-text2);}
+.nc-textarea{width:100%;padding:10px 12px;border:1px solid var(--c-border);border-radius:8px;background:#fff;font-size:14px;outline:none;resize:vertical;min-height:120px;}
+.nc-textarea:focus{border-color:var(--c-accent);}
+.nc-upload{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:72px;border:2px dashed var(--c-border);border-radius:10px;background:#f7f0e2;color:var(--c-text2);cursor:pointer;text-align:center;padding:8px;transition:.15s;}
+.nc-upload:hover{border-color:var(--c-accent);}
+.nc-upload.nc-dragover{border-color:var(--c-accent);background:#f0e3c6;box-shadow:0 0 0 3px rgba(183,131,54,.15);}
+.nc-upload .ic{font-size:16px;color:var(--c-accent);}
+.nc-upload small{color:var(--c-muted);}
+.nc-upload-name{margin-top:4px;font-size:12px;color:var(--c-accent);word-break:break-all;max-width:100%;}
+.nc-doc-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:8px;}
+@media(max-width:900px){.nc-doc-grid{grid-template-columns:1fr;}}
+.nc-doc-cell{display:flex;flex-direction:column;}
+.nc-doc-label{font-size:14px;font-weight:600;color:var(--c-side);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.nc-doc-label::before{content:'';width:3px;height:14px;border-radius:2px;background:var(--c-accent);flex:none;}
+.nc-file-card{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--c-border);border-radius:10px;background:#f7f0e2;}
+.nc-file-card .ic{font-size:22px;color:var(--c-accent);flex:none;}
+.nc-file-name{flex:1;min-width:0;font-size:14px;font-weight:600;color:var(--c-text);word-break:break-all;}
+.nc-file-del{display:inline-flex;align-items:center;gap:6px;flex:none;padding:8px 16px;border:none;border-radius:8px;background:var(--c-danger);color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;}
+.nc-file-del:hover{opacity:.88;}
+.nc-file-dl{display:inline-flex;align-items:center;gap:6px;flex:none;padding:8px 16px;border:none;border-radius:8px;background:var(--c-accent);color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;text-decoration:none;}
+.nc-file-dl:hover{opacity:.88;}
+.nc-file-prev{display:inline-flex;align-items:center;gap:6px;flex:none;padding:8px 16px;border:1px solid var(--c-accent);border-radius:8px;background:#fff;color:var(--c-accent);font-size:13px;font-weight:600;cursor:pointer;transition:.15s;}
+.nc-file-prev:hover{background:var(--c-accent);color:#fff;}
+.nc-file-ops{display:inline-flex;align-items:center;gap:8px;flex:none;}
+/* 影像资料空状态与列表底部"添加图片"按钮 */
+.nc-media-empty{grid-column:1/-1;color:var(--c-muted);font-size:14px;padding:26px 0;text-align:center;background:#f7f0e2;border:1px dashed var(--c-border);border-radius:10px;cursor:pointer;transition:.15s;}
+.nc-media-empty:hover{border-color:var(--c-accent);color:var(--c-accent);}
+/* 文档空状态（只读/查看模式下，无文档时显示"暂无xxx"） */
+.nc-doc-empty{color:var(--c-muted);font-size:14px;padding:16px;text-align:center;background:#f7f0e2;border:1px dashed var(--c-border);border-radius:10px;margin-top:4px;}
+.nc-file-add{display:inline-flex;align-items:center;gap:6px;flex:none;padding:8px 16px;border:none;border-radius:8px;background:var(--c-side);color:#fff3d2;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;}
+.nc-file-add:hover{background:#4f2b13;}
+/* 影像资料在线预览弹层 */
+.nc-prev-box{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#1c1208;overflow:hidden;}
+.nc-prev-media{max-width:100%;max-height:100%;object-fit:contain;display:block;}
+.nc-prev-frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff;}
+.layui-layer.nc-skin .layui-layer-content{position:relative;}
+/* 标题栏关闭按钮：浅色圆形 + 深色 ×，与深色标题栏(原木棕 #3c2417)形成强对比，确保清晰可辨；hover 变白底红×并旋转 */
+.layui-layer.nc-skin .layui-layer-setwin{top:9px;right:14px;}
+.layui-layer.nc-skin .layui-layer-ico.layui-layer-close{background-image:none!important;position:absolute;top:0;right:0;width:30px;height:30px;display:flex;align-items:center;justify-content:center;background-color:#f3ead8;color:#3c2417;border:1px solid rgba(60,36,23,.3);border-radius:50%;font-size:20px;font-weight:700;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.3);opacity:1;transition:.15s;}
+.layui-layer.nc-skin .layui-layer-ico.layui-layer-close::before{content:'\00D7';font-family:inherit;}
+.layui-layer.nc-skin .layui-layer-ico.layui-layer-close:hover{background-color:#fff;color:var(--c-danger);border-color:var(--c-danger);transform:rotate(90deg);}
+.nc-tbl-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.nc-tbl-head .t{margin-right:auto;font-size:15px;font-weight:600;color:var(--c-side);}
+.nc-mod-card{margin-bottom:20px;border:1px solid var(--c-border);border-radius:10px;padding:16px;background:var(--c-bg2);}
+.nc-table{width:100%;border-collapse:collapse;}
+.nc-table thead{background:var(--c-card-dark);color:var(--c-text2);}
+.nc-table th{text-align:left;padding:11px 13px;font-weight:600;font-size:13px;white-space:nowrap;}
+.nc-table td{padding:7px 9px;border-bottom:1px solid #eee2cc;font-size:13px;}
+.nc-table input{width:100%;padding:7px 9px;border:1px solid var(--c-border);border-radius:6px;background:#fff;font-size:13px;outline:none;color:var(--c-text);}
+.nc-table input:focus{border-color:var(--c-accent);}
+.nc-table .op{color:var(--c-danger);cursor:pointer;white-space:nowrap;}
+.nc-row-ops{display:flex;gap:12px;align-items:center;}
+.nc-row-op{font-size:13px;font-weight:600;color:var(--c-accent);cursor:pointer;white-space:nowrap;transition:.15s;}
+.nc-row-op:hover{text-decoration:underline;}
+.nc-row-op.op{color:var(--c-danger);}
+/* 登记模块分页条 */
+.nc-mod-pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid #eee2cc;}
+.nc-pg-info{font-size:13px;color:var(--c-text2);margin-right:auto;}
+.nc-pg-btn{padding:5px 11px;font-size:13px;color:var(--c-text);background:var(--c-bg2);border:1px solid var(--c-border);border-radius:6px;cursor:pointer;transition:.15s;min-width:34px;}
+.nc-pg-btn:hover:not([disabled]):not(.active){border-color:var(--c-accent);color:var(--c-accent);}
+.nc-pg-btn.active{background:var(--c-accent);color:#f4d58e;border-color:var(--c-accent);font-weight:600;cursor:default;}
+.nc-pg-btn[disabled]{opacity:.45;cursor:not-allowed;}
+.nc-pg-ellipsis{color:var(--c-muted);padding:0 2px;}
+/* 登记项新增/修改对话框：与页面同色系皮肤，覆盖 layui 默认蓝色主题 */
+.nc-modal{display:none;padding:22px 24px 20px;}
+.nc-modal .nc-modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;}
+.nc-modal .nc-modal-grid .nc-span2{grid-column:1/-1;}
+.nc-modal-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid #eee2cc;}
+/* 影像资料预览弹窗与遗迹编辑页保持一致：不覆盖 layui 默认标题栏，仅保留关闭钮与暗色内容区样式（见上方 .nc-prev-* 与 .layui-layer.nc-skin 关闭钮规则） */
+.nc-tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--c-border);}
+.nc-tab{padding:12px 18px;font-size:14px;font-weight:600;color:var(--c-text2);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;}
+.nc-tab.active{color:var(--c-side);border-bottom-color:var(--c-side);}
+.nc-tabpanel{display:none;padding-top:20px;}
+.nc-tabpanel.active{display:block;}
+/* 影像资料照片/绘图 竖排子分类（四壁照等 / 电子版·扫描版）：左侧子分类栏 + 右侧内容，二者同处一个外框内（连成一体） */
+/* 设计：整个区域只描一次外框（.nc-photo-layout），左侧为侧栏、右侧为面板；点击某子分类时，右侧内容框与左侧菜单天然同框 */
+.nc-photo-layout{display:flex;gap:0;align-items:stretch;border:1px solid var(--c-border);border-radius:10px;overflow:hidden;background:#fff;}
+.nc-photo-side{display:flex;flex-direction:column;flex:none;width:160px;background:var(--c-bg2);border-right:1px solid var(--c-border);padding:10px;gap:2px;}
+.nc-photo-tab{padding:12px 14px;font-size:14px;font-weight:600;color:var(--c-text2);background:transparent;border:none;border-radius:6px;cursor:pointer;text-align:left;transition:.15s;position:relative;}
+.nc-photo-tab:hover{color:var(--c-side);background:var(--c-card-dark);}
+/* 激活子分类：深色高亮、紧贴右侧分隔线，与右侧内容框同处一个外框（不再用伪元素连接线拼接） */
+.nc-photo-tab.active{background:var(--c-side);color:#f4d58e;}
+.nc-photo-tab.active::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:2px;background:var(--c-accent2);}
+/* 右侧关联内容：属于外框内的主面板，不再单独描边 */
+.nc-photo-main{flex:1;min-width:0;padding:16px;background:#fff;}
+.nc-photo-pane{display:none;}
+.nc-photo-pane.active{display:block;}
+/* 窄屏下竖排改为横排：选项卡在顶部成一行，主体在下方，二者仍同处一个外框 */
+@media(max-width:900px){
+  .nc-photo-layout{flex-direction:column;}
+  .nc-photo-side{flex-direction:row;flex-wrap:wrap;width:auto;padding:8px;border-right:none;border-bottom:1px solid var(--c-border);gap:4px;}
+  .nc-photo-tab.active::before{left:6px;right:6px;top:auto;bottom:0;width:auto;height:3px;}
+}
+.nc-photo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+/* 字段长度提示：超出限度时对话框内告警（不再显示实时字数计数） */
+.nc-warn{display:none;font-size:12px;color:var(--c-danger);margin-top:5px;font-weight:600;}
+.nc-input.over,.nc-textarea.over{border-color:var(--c-danger);background:#fff4ee;}
+/* 必填项标记：登记项中"编号"类字段前的红色星号 */
+.nc-required{color:var(--c-danger);font-weight:700;margin-right:3px;}
+/* 审批流：状态徽标与按钮禁用态 */
+.nc-approval-badge{display:inline-flex;align-items:center;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;align-self:center;white-space:nowrap;}
+.nc-approval-badge.c-gray{background:#eee2cc;color:#76583d;}
+.nc-approval-badge.c-blue{background:#e3edf7;color:#2f6fb3;}
+.nc-approval-badge.c-orange{background:#fbeede;color:#b78336;}
+.nc-approval-badge.c-green{background:#e6f4ea;color:#2e7d4f;}
+.nc-approval-badge.c-red{background:#fbe2da;color:#a85b35;}
+.nc-approval-badge.c-slate{background:#e6e8eb;color:#55606e;}
+.nc-btn-disabled{opacity:.5;cursor:not-allowed;pointer-events:none;}
+/* 审批流板块（从审批中心进入探方详情时，在页面底部展示） */
+.nc-flow-list{display:flex;flex-direction:column;gap:10px;}
+.nc-flow-node{border:1px solid #eee2cc;border-radius:10px;padding:12px 14px;background:#fffdf8;}
+.nc-flow-node.current{border-color:#b78336;background:#fdf6e7;box-shadow:0 0 0 2px rgba(183,131,54,.12);}
+.nc-flow-node.done{border-color:#cfe6d6;background:#f4faf6;}
+.nc-flow-node.rejected{border-color:#f1cfc4;background:#fdf3ef;}
+.nc-flow-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.nc-flow-stage{font-weight:600;color:#5c4327;}
+.nc-flow-state{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;}
+.nc-flow-state.s-pending{background:#e3edf7;color:#2f6fb3;}
+.nc-flow-state.s-done{background:#e6f4ea;color:#2e7d4f;}
+.nc-flow-state.s-rejected{background:#fbe2da;color:#a85b35;}
+.nc-flow-meta{display:flex;gap:18px;font-size:13px;color:#76583d;flex-wrap:wrap;}
+.nc-flow-opinion{margin-top:6px;font-size:12px;color:#76583d;background:#f3ead8;border-radius:6px;padding:6px 8px;}
+/* 审批流板块仅展示历史审批记录时的说明与空态 */
+.nc-flow-note{font-size:12px;color:#9a7955;margin-bottom:10px;}
+.nc-flow-submit{font-size:13px;color:#633718;background:#f7f0e2;border:1px solid #e0d0b2;border-radius:10px;padding:10px 14px;margin-bottom:10px;}
+.nc-flow-empty{font-size:13px;color:#9a7955;background:#f7f0e2;border:1px dashed #e0d0b2;border-radius:10px;padding:14px 16px;}
+.nc-approval-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:16px;}
+/* 「查看审批」对话框：复用与页面底部"审批流"板块同一套设计令牌，保证系统风格统一 */
+.nc-apr-modal{padding:4px 2px;}
+.nc-apr-logs{border-left:2px solid #d8c4a2;padding-left:12px;margin-left:4px;}
+.nc-apr-log{margin-bottom:12px;}
+.nc-apr-log .who{font-size:13px;font-weight:600;color:#5c4327;}
+.nc-apr-log .op{color:#b78336;font-weight:600;}
+.nc-apr-log .time{color:#9a7955;font-size:12px;margin-left:4px;}
+.nc-apr-log .opinion{font-size:12px;color:#76583d;background:#f3ead8;border-radius:6px;padding:6px 8px;margin-top:4px;}
+/* 只读模式（组长/指导老师）：隐藏一切新增/修改/删除/上传控件，保留查看/下载/导出/审批 */
+body.nc-readonly .nc-upload{display:none !important;}
+body.nc-readonly .nc-file-del{display:none !important;}
+body.nc-readonly .nc-file-add{display:none !important;}
+/* 只读/查看态：媒体空态改为显示“暂无XXX”（不再隐藏），由渲染逻辑控制文案与是否可点击上传 */
+body.nc-readonly .nc-row-op{display:none !important;}
+/* 查看/只读态：隐藏登记模块“新增数据项”按钮（与修改/删除 .nc-row-op 一致，由 body.nc-readonly 控制） */
+body.nc-readonly .nc-add-entry-btn{display:none !important;}
+/* 查看/只读态：隐藏登记模块「批量删除」按钮与行选择复选框（与修改/删除 .nc-row-op 一致，由 body.nc-readonly 控制） */
+body.nc-readonly .nc-btn-danger{display:none !important;}
+body.nc-readonly .nc-chk-col{display:none !important;}
+/* ---- 登记项批量导入弹窗（小件登记 / 陶片、石块登记 共用） ---- */
+.si-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;}
+.si-target{font-size:13px;color:var(--c-text2);}
+.si-target b{color:var(--c-accent);}
+.si-tpl-btn{border:none;background:none;color:var(--c-accent);font-size:13px;cursor:pointer;text-decoration:underline;padding:0;}
+.si-tip{font-size:12px;color:var(--c-muted);line-height:1.8;background:#f7f0e2;border:1px solid var(--c-border);border-radius:8px;padding:10px 12px;margin-bottom:12px;}
+.si-summary{font-size:13px;color:var(--c-text2);margin:12px 0 8px;line-height:1.8;min-height:18px;}
+.si-summary .ok{color:#3f7d4f;font-weight:600;}
+.si-summary .warn{color:#a8732d;font-weight:600;}
+.si-summary .err{color:var(--c-danger);font-weight:600;}
+.si-preview-wrap{max-height:250px;overflow:auto;border:1px solid var(--c-border);border-radius:8px;margin-bottom:10px;}
+.si-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap;}
+.si-table th,.si-table td{border:1px solid var(--c-border);padding:6px 8px;text-align:center;}
+.si-table th{background:var(--c-card-dark);color:var(--c-text2);font-weight:600;position:sticky;top:0;z-index:1;}
+.si-table tr.si-bad td{background:#fdeee9;}
+.si-table tr.si-dup td{background:#fdf6e3;}
+.si-table tr.si-warn td{background:#fff8e8;}
+.si-tag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:600;}
+.si-tag.ok{background:#e5f2e8;color:#3f7d4f;}
+.si-tag.warn{background:#fdf0d8;color:#a8732d;}
+.si-tag.err{background:#f8e2dc;color:var(--c-danger);}
+.si-tag.dup{background:#eee8d5;color:#8a6d3b;}
+.si-tag.skip{background:#eee8d5;color:#8a6d3b;}
+.si-dup{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--c-text2);margin:4px 0 2px;cursor:pointer;}
+.si-progress{font-size:13px;color:var(--c-accent);min-height:18px;margin-top:6px;}
+</style>
+</head>
+<body>
+<header class="nc-topbar">
+  <a href="index"><span class="nc-topbar-icon"><iconify-icon icon="lucide:landmark"></iconify-icon></span><span class="nc-topbar-text"><span class="nc-topbar-name">南城遗址</span><span class="nc-topbar-sub">探方数据管理 · 详情编辑</span></span></a>
+  <span class="nc-topbar-right" id="current-user">nanchen-team</span>
+</header>
+<main class="nc-body">
+  <div class="nc-page-head"><div><p class="nc-sub">探方档案 / <span id="current-square-code">无编号</span></p><h1 class="nc-title">探方管理</h1><p class="nc-desc">完善探方基本信息、登记资料与影像档案</p></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;"><span id="approval-status" class="nc-approval-badge c-gray">审批状态：保存</span><a class="nc-btn nc-btn-default" id="btn-back-list" href="excavation-list">返回列表</a><button id="btn-save" class="nc-btn nc-btn-primary" type="button" onclick="document.getElementById('square-form').requestSubmit()"><iconify-icon icon="lucide:save"></iconify-icon>保存并返回列表</button><button class="nc-btn nc-btn-default nc-btn-disabled" type="button" id="btn-submit-initial" onclick="doSubmitInitial()"><iconify-icon icon="lucide:send"></iconify-icon>发起初审</button><button class="nc-btn nc-btn-default nc-btn-disabled" type="button" id="btn-submit-final" onclick="doSubmitFinal()"><iconify-icon icon="lucide:send"></iconify-icon>发起终审</button><button class="nc-btn nc-btn-default" type="button" id="btn-withdraw" style="display:none;border-color:#a85b35;color:#a85b35;" onclick="doWithdraw()"><iconify-icon icon="lucide:undo-2"></iconify-icon>撤销审批</button><button class="nc-btn nc-btn-default" type="button" id="btn-view-approval" onclick="viewApproval()"><iconify-icon icon="lucide:history"></iconify-icon>查看审批</button></div></div>
+  <form id="square-form" onsubmit="saveSquare(event)">
+    <section class="nc-section">
+      <div class="nc-sec-title"><span class="ic"><iconify-icon icon="lucide:scroll-text"></iconify-icon></span>基本信息</div>
+      <div class="nc-field-grid">
+        <div><label class="nc-label">年度</label><input class="nc-input" name="year" readonly></div>
+        <div><label class="nc-label">工作区域</label><input class="nc-input" name="area" readonly></div>
+        <div><label class="nc-label">探方编号</label><input class="nc-input" name="code" readonly></div>
+        <div><label class="nc-label">负责人</label><input class="nc-input" name="excavator" readonly></div>
+        <div style="grid-column:1/-1;"><label class="nc-label">发掘经过</label><textarea class="nc-textarea" name="excaProcess" oninput="checkBasicLen()" placeholder="请输入发掘经过（最多1000字）"></textarea><span class="nc-warn" id="warn-excaProcess">该字段最多输入 1000 个字</span></div>
+        <div style="grid-column:1/-1;"><label class="nc-label">发掘记录</label><div id="record-upload-wrap"><label class="nc-upload"><span class="ic"><iconify-icon icon="lucide:file-text"></iconify-icon></span><span class="font-semibold">点击或拖拽上传发掘记录 Word 文档</span><input accept=".doc,.docx" hidden name="record" type="file"><span class="nc-upload-name" id="record-name"></span></label></div><div id="record-file-wrap" style="display:none;"><div class="nc-file-card"><span class="ic"><iconify-icon icon="lucide:file-text"></iconify-icon></span><span class="nc-file-name" id="record-file-name"></span><span class="nc-file-ops"><button type="button" class="nc-file-dl" onclick="downloadRecordAttachment()"><iconify-icon icon="lucide:download"></iconify-icon>下载</button><button type="button" class="nc-file-del" onclick="deleteRecordAttachment()"><iconify-icon icon="lucide:trash-2"></iconify-icon>删除</button></span></div></div><div class="nc-doc-empty" id="record-empty" style="display:none;">暂无发掘记录</div></div>
+      </div>
+    </section>
+    <section class="nc-section">
+      <div class="nc-sec-title"><span class="ic"><iconify-icon icon="lucide:clipboard-list"></iconify-icon></span>登记模块</div>
+      <div id="module-content"></div>
+    </section>
+    <section class="nc-section">
+      <div class="nc-sec-title"><span class="ic"><iconify-icon icon="lucide:table"></iconify-icon></span>统计表</div>
+      <div id="doc-module-content"></div>
+    </section>
+    <section class="nc-section">
+      <div class="nc-sec-title"><span class="ic"><iconify-icon icon="lucide:images"></iconify-icon></span>影像资料</div>
+      <div class="nc-tabs">
+        <button type="button" class="nc-tab active" data-media="picture" onclick="switchMedia('picture')">照片</button>
+        <button type="button" class="nc-tab" data-media="drawing" onclick="switchMedia('drawing')">绘图</button>
+        <button type="button" class="nc-tab" data-media="video" onclick="switchMedia('video')">视频</button>
+        <button type="button" class="nc-tab" data-media="model" onclick="switchMedia('model')">三维建模</button>
+      </div>
+      <div class="nc-tabpanel active" data-panel="picture">
+        <div class="nc-photo-layout">
+          <div class="nc-photo-side" id="picture-sub-tabs">
+            <button type="button" class="nc-photo-tab active" data-photo-sub="1" onclick="switchMediaSub('photo',1)">四壁照</button>
+            <button type="button" class="nc-photo-tab" data-photo-sub="2" onclick="switchMediaSub('photo',2)">探方层下照</button>
+            <button type="button" class="nc-photo-tab" data-photo-sub="3" onclick="switchMediaSub('photo',3)">小件照</button>
+          </div>
+          <div class="nc-photo-main">
+            <div class="nc-photo-pane active" data-photo-pane="1"><input id="media-input-picture-1" accept=".jpg,.jpeg,.png,.webp" hidden multiple type="file"><span class="nc-upload-name" id="media-name-picture-1" style="display:none;"></span><div id="media-list-picture-1" class="nc-photo-grid"></div></div>
+            <div class="nc-photo-pane" data-photo-pane="2"><input id="media-input-picture-2" accept=".jpg,.jpeg,.png,.webp" hidden multiple type="file"><span class="nc-upload-name" id="media-name-picture-2" style="display:none;"></span><div id="media-list-picture-2" class="nc-photo-grid"></div></div>
+            <div class="nc-photo-pane" data-photo-pane="3"><input id="media-input-picture-3" accept=".jpg,.jpeg,.png,.webp" hidden multiple type="file"><span class="nc-upload-name" id="media-name-picture-3" style="display:none;"></span><div id="media-list-picture-3" class="nc-photo-grid"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="nc-tabpanel" data-panel="drawing">
+        <div class="nc-photo-layout">
+          <div class="nc-photo-side" id="drawing-sub-tabs">
+            <button type="button" class="nc-photo-tab active" data-drawing-sub="1" onclick="switchMediaSub('drawing',1)">电子版</button>
+            <button type="button" class="nc-photo-tab" data-drawing-sub="2" onclick="switchMediaSub('drawing',2)">扫描版</button>
+          </div>
+          <div class="nc-photo-main">
+            <div class="nc-photo-pane active" data-drawing-pane="1"><input id="media-input-drawing-1" accept=".jpg,.jpeg,.png,.pdf" hidden multiple type="file"><span class="nc-upload-name" id="media-name-drawing-1" style="display:none;"></span><div id="media-list-drawing-1" class="nc-photo-grid"></div></div>
+            <div class="nc-photo-pane" data-drawing-pane="2"><input id="media-input-drawing-2" accept=".jpg,.jpeg,.png,.pdf" hidden multiple type="file"><span class="nc-upload-name" id="media-name-drawing-2" style="display:none;"></span><div id="media-list-drawing-2" class="nc-photo-grid"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="nc-tabpanel" data-panel="video"><input id="media-input-video" accept=".mp4,.mov" hidden multiple type="file"><span class="nc-upload-name" id="media-name-video" style="display:none;"></span><div id="media-list-video" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px;"></div></div>
+      <div class="nc-tabpanel" data-panel="model"><input id="media-input-model" accept=".obj,.fbx,.glb" hidden multiple type="file"><span class="nc-upload-name" id="media-name-model" style="display:none;"></span><div id="media-list-model" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px;"></div></div>
+    </section>
+  </form>
+  <!-- 审批流板块：从审批中心点击待办进入探方详情时，在页面底部展示该探方已经完成的审批历史记录，并提供通过/驳回 -->
+  <section class="nc-section" id="approval-flow-section" style="display:none;">
+    <div class="nc-sec-title"><span class="ic"><iconify-icon icon="lucide:git-branch"></iconify-icon></span>审批流</div>
+    <div id="approval-flow-content"></div>
+    <div class="nc-approval-actions" id="approval-flow-actions" style="display:none;">
+      <button type="button" class="nc-btn nc-btn-default" id="btn-flow-reject" style="border-color:#a85b35;color:#a85b35;" onclick="flowReject()"><iconify-icon icon="lucide:undo-2"></iconify-icon>驳回</button>
+      <button type="button" class="nc-btn nc-btn-primary" id="btn-flow-approve" onclick="flowApprove()"><iconify-icon icon="lucide:check"></iconify-icon>通过</button>
+    </div>
+  </section>
+</main>
+<!-- 登记项新增/修改对话框（七个 reg 类登记模块共用，字段随模块动态生成） -->
+<div id="entry-modal" class="nc-modal">
+  <div id="entry-fields" class="nc-modal-grid"></div>
+  <div class="nc-modal-foot">
+    <button type="button" class="nc-btn nc-btn-default" onclick="closeEntryModal()">取消</button>
+    <button type="button" class="nc-btn nc-btn-primary" onclick="submitEntry()"><iconify-icon icon="lucide:check"></iconify-icon>提交</button>
+  </div>
+</div>
+<!-- 登记项批量导入对话框（小件登记 / 陶片、石块登记 共用，由 IMPORT_CONFIGS 按模块名切换文案与预览列） -->
+<div id="small-import-modal" class="nc-modal">
+  <div class="si-head">
+    <div class="si-target">导入到探方：<b id="si-trench-code"></b></div>
+    <button type="button" class="si-tpl-btn" onclick="downloadImportTemplate()">下载导入模板</button>
+  </div>
+  <div class="si-tip" id="si-tip"></div>
+  <div id="si-drop" class="nc-upload">
+    <iconify-icon icon="lucide:file-up" class="ic"></iconify-icon>
+    <div>点击选择 Excel 文件，或将文件拖拽到此处</div>
+    <small>一次导入一个文件，建议先用上方模板整理数据</small>
+    <div id="si-file-name" class="nc-upload-name"></div>
+  </div>
+  <input type="file" id="si-file-input" accept=".xlsx,.xls,.csv" style="display:none;">
+  <div id="si-summary" class="si-summary"></div>
+  <div id="si-preview-wrap" class="si-preview-wrap" style="display:none;">
+    <table class="si-table"><thead><tr id="si-preview-head"></tr></thead><tbody id="si-preview-body"></tbody></table>
+  </div>
+  <label class="si-dup"><input type="checkbox" id="si-skip-dup" checked> 跳过已存在的编号（避免重复导入）</label>
+  <label class="si-dup" id="si-opt-empty" style="display:none;"><input type="checkbox" id="si-allow-empty"> 允许导入编号为空的行（编号留空，默认不导入）</label>
+  <label class="si-dup" id="si-opt-type" style="display:none;">附件已含「类型」列时以其为准；无该列时按此填充：<select id="si-default-type" class="nc-input" style="width:auto;min-width:190px;height:32px;padding:0 8px;margin-left:6px;"></select></label>
+  <div id="si-progress" class="si-progress"></div>
+  <div class="nc-modal-foot">
+    <button type="button" class="nc-btn nc-btn-default" onclick="closeModuleImport()">取消</button>
+    <button type="button" class="nc-btn nc-btn-primary" id="si-submit-btn" onclick="submitModuleImport()"><iconify-icon icon="lucide:check"></iconify-icon>确认导入</button>
+  </div>
+</div>
+<script src="lib/layui.js"></script>
+<!-- 小件登记批量导入：本地化 SheetJS（遵守禁外网 CDN 约定），仅 square-edit.html 使用 -->
+<script src="lib/xlsx.full.min.js"></script>
+<script>
+// 探方编辑页不再内置示例/兜底假数据；真实数据一律来自接口 selectDetailByTrenchCode
+const modules=['小件登记','陶片、石块登记','人骨登记','兽骨登记','土样、植硅石登记','炭样登记','绘图登记','摄影登记','RTK数据','发掘出土器物（标本）登记表','陶片数量统计表','陶片重量统计表','器型统计表'];
+const headers={
+'小件登记':['序号','出土编号','器物名称','质地','数量','RTK','坐标（米）','日期','备注','操作'],
+'陶片、石块登记':['序号','编号','出土单位（位置）','名称','数量','采集者','起始时间','结束时间','备注','操作'],
+'人骨登记':['序号','编号','取样单位（位置）','数量','采集者','日期','备注','操作'],
+'兽骨登记':['序号','编号','取样单位（位置）','数量','采集者','起始时间','结束时间','备注','操作'],
+'土样、植硅石登记':['序号','编号','取样单位（位置）','名称','数量','采集者','日期','备注','操作'],
+'炭样登记':['序号','编号','取样单位（位置）','样本名称','数量','采集者','日期','备注','操作'],
+'绘图登记':['序号','类型','绘图号','图名','比例','绘图时间','绘图方式','绘图人','备注','操作'],
+'摄影登记':['序号','拍摄内容','相机类型','摄影号','拍摄方向','天气','时间','摄影者','备注','操作'],
+'RTK数据':['序号','遗迹号/小件号','开口层位','坐标','名称/修改点位信息','时间','备注','操作'],
+'发掘出土器物（标本）登记表':['序号','标本号','器物名称','质地','数量','出土单位','日期','备注','操作'],
+'陶片数量统计表':['序号','探方','层位','陶片数量','陶质','备注','操作'],
+'陶片重量统计表':['序号','探方','层位','重量(kg)','陶质','备注','操作'],
+'器型统计表':['序号','探方','层位','器型','数量','备注','操作']
+};
+// 四个表格以"文档上传"形式呈现（参照发掘记录效果），不再作为数据表渲染
+const docModules=['发掘出土器物（标本）登记表','陶片数量统计表','陶片重量统计表','器型统计表'];
+// 与后端 TrenchController.uploadAttachment 的 fileType 枚举对应
+const docFileTypes={'发掘出土器物（标本）登记表':2,'陶片数量统计表':3,'陶片重量统计表':4,'器型统计表':5};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// （已移除：不再依赖内置示例/兜底假数据，真实数据一律来自接口）
+const params=new URLSearchParams(location.search);
+const trenchCode=params.get('trenchCode');                 // 探方列表"编辑"传入的探方编号
+const index=Number(params.get('index')||0);
+let layer=null;
+layui.use('layer',function(){layer=layui.layer;});
+// 当前角色基础可编辑态：领队(1)全部、学生(4)/组长(3)仅本人数据、指导老师(2)只读
+// ★ 组长(3)只能编辑/发起审批「探方负责人 = 本人」的数据，绝不含组员数据；详情返回后按 info.leaderCode 再收紧。
+const CURRENT_ROLE=Number(localStorage.getItem('nanchenCurrentRole')||0);
+const CURRENT_USER_CODE=localStorage.getItem('nanchenCurrentUserCode')||localStorage.getItem('nanchenCurrentCode')||'';
+const BASE_CAN_EDIT=(CURRENT_ROLE===1||CURRENT_ROLE===3||CURRENT_ROLE===4);
+let CAN_EDIT=BASE_CAN_EDIT;      // 详情加载后按「数据负责人」动态重算
+let DATA_OWNER_CODE='';          // 详情返回的探方负责人编码（LEADER_CODE）
+function isDataOwner(){
+  if(CURRENT_ROLE===1) return true;                       // 领队可操作全部数据
+  if(CURRENT_ROLE!==3&&CURRENT_ROLE!==4) return false;   // 指导老师等只读
+  return !!DATA_OWNER_CODE && !!CURRENT_USER_CODE && DATA_OWNER_CODE===CURRENT_USER_CODE;
+}
+// layer 未就绪时的兜底（如资源加载失败），避免点击"新增数据项"无任何反应
+function ensureLayer(){
+  if(layer) return true;
+  if(window.layui&&layui.layer){ layer=layui.layer; return true; }
+  alert('页面弹层组件未加载完成，请刷新页面后重试。');
+  return false;
+}
+
+// ---------- 字段映射：将后端 VO 字段映射到各登记模块的数据列 ----------
+// 模块 -> 后端数据来源（small/drawing/photo/rtk 为独立列表；reg 为 registers 按 regType 过滤）
+const moduleSource={
+  '小件登记':{type:'small'},
+  '陶片、石块登记':{type:'reg',regTypes:[1,2],regType:1},
+  '人骨登记':{type:'reg',regType:3},
+  '兽骨登记':{type:'reg',regType:4},
+  '土样、植硅石登记':{type:'reg',regTypes:[5,7],regType:5},
+  '炭样登记':{type:'reg',regType:6},
+  '绘图登记':{type:'drawing'},
+  '摄影登记':{type:'photo'},
+  'RTK数据':{type:'rtk'}
+};
+// 模块 -> 列名到 VO 字段名 的映射
+const moduleFieldMaps={
+  '小件登记':{findCode:'出土编号',artifactName:'器物名称',texture:'质地',quantity:'数量',rtkCode:'RTK',coord:'坐标（米）',recordDate:'日期',remark:'备注'},
+  '陶片、石块登记':{regCode:'编号',sampleUnit:'出土单位（位置）',sampleName:'名称',quantity:'数量',collector:'采集者',startDate:'起始时间',endDate:'结束时间',remark:'备注'},
+  '人骨登记':{regCode:'编号',sampleUnit:'取样单位（位置）',quantity:'数量',collector:'采集者',startDate:'日期',remark:'备注'},
+  '兽骨登记':{regCode:'编号',sampleUnit:'取样单位（位置）',quantity:'数量',collector:'采集者',startDate:'起始时间',endDate:'结束时间',remark:'备注'},
+  '土样、植硅石登记':{regCode:'编号',sampleUnit:'取样单位（位置）',sampleName:'名称',quantity:'数量',collector:'采集者',startDate:'日期',remark:'备注'},
+  '炭样登记':{regCode:'编号',sampleUnit:'取样单位（位置）',sampleName:'样本名称',quantity:'数量',collector:'采集者',startDate:'日期',remark:'备注'},
+  '绘图登记':{drawingCode:'绘图号',drawingType:'类型',drawingName:'图名',scale:'比例',drawingTime:'绘图时间',drawingMethod:'绘图方式',draftsman:'绘图人',remark:'备注'},
+  '摄影登记':{photoContent:'拍摄内容',cameraType:'相机类型',photoCode:'摄影号',photoDir:'拍摄方向',weather:'天气',shootTime:'时间',photographer:'摄影者',remark:'备注'},
+  'RTK数据':{relatedCode:'遗迹号/小件号',openLayer:'开口层位',coord:'坐标',pointName:'名称/修改点位信息',recordTime:'时间',remark:'备注'}
+};
+// 模块类型 -> 后端增删改接口（与 TrenchController 一一对应）
+// reg 类共用 addRegister/updateRegister/deleteRegister，通过 regType 区分；
+// small/drawing/photo/rtk 各有独立的新增/修改/删除接口
+const moduleEndpoints={
+  reg:      {add:'/ncyz/trench/addRegister',            update:'/ncyz/trench/updateRegister',            remove:'/ncyz/trench/deleteRegister'},
+  small:    {add:'/ncyz/trench/addSmallFindRegister',   update:'/ncyz/trench/updateSmallFindRegister',   remove:'/ncyz/trench/deleteSmallFindRegister'},
+  drawing:  {add:'/ncyz/trench/addDrawingRegister',     update:'/ncyz/trench/updateDrawingRegister',     remove:'/ncyz/trench/deleteDrawingRegister'},
+  photo:    {add:'/ncyz/trench/addPhotographRegister',  update:'/ncyz/trench/updatePhotographRegister',  remove:'/ncyz/trench/deletePhotographRegister'},
+  rtk:      {add:'/ncyz/trench/addRtkRegister',         update:'/ncyz/trench/updateRtkRegister',         remove:'/ncyz/trench/deleteRtkRegister'}
+};
+const textureLabels={0:'石',1:'骨',2:'陶',3:'铜',4:'铁'};
+// 合并模块的类别（regType）中文文案（全局，用于单元格展示与兜底）：陶片=1/石块=2/土样=5/植硅石=7
+const regTypeLabels={1:'陶片',2:'石块',5:'土样',7:'植硅石'};
+// 各合并模块的下拉选项（仅展示本模块包含的类别，避免不同合并模块的类别下拉框串台）
+const moduleRegTypeOptions={'陶片、石块登记':[1,2],'土样、植硅石登记':[5,7]};
+// 「名称」列作为类别选择器（两个合并模块"陶片、石块登记"/"土样、植硅石登记"）：对话框中"名称"用类别下拉框替代自由文本，
+// 选择即决定 regType（等级类别，存数字 1/2/5/7）并写入 sampleName（样本名称，存名称文本"陶片"/"石块"/"土样"/"植硅石"）
+const moduleNameAsCategory={'陶片、石块登记':true,'土样、植硅石登记':true};
+// 「坐标」列的三文本框（西/南/深）录入仅适用于"小件登记"（后端按 COORD_WEST/COORD_SOUTH/COORD_DEPTH 三字段存储）；
+// 其余模块（如 RTK数据）的"坐标"为单一普通字符输入，直接存 COORD 串（长度上限见 fieldMaxLen.coord=50）
+const coordThreeBoxModules={'小件登记':true};
+// 名称文本 -> regType 数字 的反查表（与 regTypeLabels 互为逆映射）
+const nameToRegType={'陶片':1,'石块':2,'土样':5,'植硅石':7};
+// 摄影登记"天气"下拉选项：河南常见天气（供用户选择，避免自由填写不一致）
+const weatherOptions=['晴','多云','阴','小雨','中雨','大雨','暴雨','雷阵雨','阵雨','小雪','中雪','大雪','雨夹雪','雾','霾','沙尘','浮尘','霜','霜冻','大风','扬沙'];
+// 绘图登记"类型"下拉选项（用户指定三种类型，避免自由填写不一致）
+const drawingTypeOptions=['总平面图','四壁图','层下平面图','遗迹平剖面图'];
+
+function fmtDate(v){ if(!v) return ''; return String(v).slice(0,10); }
+// 后端返回的 Date 字段序列化为带 UTC 时区的 ISO 字符串（如 2026-11-05T12:37:14.000+00:00），
+// 数据库实际按中国本地时间（UTC+8）存储；直接截取字符串会得到比真实时间早 8 小时的结果。
+// 此函数统一将 ISO 时间换算为中国时区墙钟时间显示，兼容时间戳数字、[年,月,日,时,分,秒] 数组与空值。
+function fmtChinaTime(v) {
+    if (v == null || v === '') return null;
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    if (typeof v === 'number') {
+        var cn = new Date(v + 480 * 60000);
+        return cn.getUTCFullYear() + '-' + p(cn.getUTCMonth() + 1) + '-' + p(cn.getUTCDate()) + ' ' + p(cn.getUTCHours()) + ':' + p(cn.getUTCMinutes()) + ':' + p(cn.getUTCSeconds());
+    }
+    if (Array.isArray(v)) {
+        return v[0] + '-' + p(v[1] || 1) + '-' + p(v[2] || 1) + ' ' + p(v[3] || 0) + ':' + p(v[4] || 0) + ':' + p(v[5] || 0);
+    }
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return null;
+    var c = new Date(d.getTime() + 480 * 60000);
+    return c.getUTCFullYear() + '-' + p(c.getUTCMonth() + 1) + '-' + p(c.getUTCDate()) + ' ' + p(c.getUTCHours()) + ':' + p(c.getUTCMinutes()) + ':' + p(c.getUTCSeconds());
+}
+
+// ---------- 探方基本信息占位（不填充任何假数据） ----------
+// 由列表"编辑"传入探方编号；未传入时不臆造假数据，仅用中性占位，待接口返回真实数据后覆盖
+const code=trenchCode||'';
+const area=trenchCode?'—':'—';
+const person=trenchCode?'—':'—';
+const year=trenchCode?'':'';
+
+// （已移除：不再为登记模块生成示例/假数据行；无对应数据时由 renderModuleBody 显示"暂无登记数据"）
+function dataCols(name){const h=headers[name]||[];return h.slice(1,h.length-1);}
+
+// 登记模块数据：模块名 -> [{cells:[...], dbId, regType}]
+let registrations={};
+// 登记模块分页：每个模块独立记录当前页码；默认每页 5 条（用户要求）
+const MODULE_PAGE_SIZE=5;
+const modulePage={};
+// 每个模块独立记录「每页条数」选择（5/10/20），默认回退到 MODULE_PAGE_SIZE
+const modulePageSize={};
+// 批量删除：模块索引 -> 已勾选行 dbId 集合（跨页保留勾选状态）
+const moduleChecked={};
+// 坐标（米）三字段（西/南/深）合并展示与回填工具：列表单元格用单一"坐标（米）"列承载，
+// 但后端仍按 coordWest/coordSouth/coordDepth 三个字段存储；对话框用三个文本框分别录入
+function combineCoord(w,s,d){
+  return '西:'+(w==null||w===''?'':String(w))+' 南:'+(s==null||s===''?'':String(s))+' 深:'+(d==null||d===''?'':String(d));
+}
+function parseCoord(str){
+  const o={w:'',s:'',d:''};
+  if(!str) return o;
+  const m=/西:([^\s]*)[\s]*南:([^\s]*)[\s]*深:([^\s]*)/.exec(String(str));
+  if(m){ o.w=m[1]||''; o.s=m[2]||''; o.d=m[3]||''; }
+  return o;
+}
+function mapCell(name,fmap,col,item){
+  const field=Object.keys(fmap).find(k=>fmap[k]===col);
+  if(!field) return '';
+  if(field==='coord' && coordThreeBoxModules[name]){
+    // 合成列：由后端三个坐标字段合并为"西:x 南:y 深:z"展示（仅小件登记使用）
+    return combineCoord(item.coordWest,item.coordSouth,item.coordDepth);
+  }
+  const v=item[field];
+  // 单元格统一存储原始值（枚举 code、日期/时间原串等），展示与导出交由 fmtCell 统一映射，编辑对话框按原始值回填
+  return v==null?'':String(v);
+}
+// 单元格展示映射：枚举字段（如质地 texture：0=石）按 code 转中文文案；其余原样展示
+function fmtCell(name,col,val){
+  const fmap=moduleFieldMaps[name]||{};
+  const field=Object.keys(fmap).find(k=>fmap[k]===col);
+  if(field==='texture'){
+    if(val==null||val==='') return '';
+    return textureLabels[val]!=null?textureLabels[val]:val;   // code -> 中文（如 0 -> 石）
+  }
+  if(field==='regType'){
+    if(val==null||val==='') return '';
+    return regTypeLabels[val]!=null?regTypeLabels[val]:val;   // 1 -> 陶片, 2 -> 石块, 5 -> 土样, 7 -> 植硅石
+  }
+  if(dateOnlyFields.includes(field)) return fmtDate(val);     // 仅日期（年-月-日，时间字段不再保存时分秒）
+  return val==null?'':String(val);
+}
+// 登记数据项按「序号（SEQ_NO）」正序（升序）排列：序号可在新增/修改弹窗中编辑，列表顺序即时反映用户设定的编号。
+// 缺少序号或序号非数字的记录排在末尾；序号相同时以 CREATE_TIME 升序兜底（sort 为稳定排序），保证顺序可预期。
+function regTimeValue(item){
+  const v=item&&item.createTime;
+  if(v==null||v==='') return Number.MAX_SAFE_INTEGER;
+  if(typeof v==='number') return v;
+  const t=Date.parse(String(v).replace(' ','T'));
+  return isNaN(t)?Number.MAX_SAFE_INTEGER:t;
+}
+function regSeqValue(item){
+  const v=item&&item.seqNo;
+  if(v==null||v==='') return Number.MAX_SAFE_INTEGER;
+  const n=Number(v);
+  return isNaN(n)?Number.MAX_SAFE_INTEGER:n;
+}
+function sortRegBySeqNo(list){
+  if(!Array.isArray(list)) return [];
+  return list.slice().sort(function(a,b){
+    const d=regSeqValue(a)-regSeqValue(b);
+    return d!==0?d:regTimeValue(a)-regTimeValue(b);
+  });
+}
+function buildRegistrations(detail){
+  registrations={};
+  modules.filter(name=>!docModules.includes(name)).forEach(name=>{
+    const src=moduleSource[name];
+    let list=[];
+    if(detail){
+      if(src.type==='small') list=detail.smallFindRegisters||[];
+      else if(src.type==='drawing') list=detail.drawingRegisters||[];
+      else if(src.type==='photo') list=detail.photographRegisters||[];
+      else if(src.type==='rtk') list=detail.rtkRegisters||[];
+      else if(src.type==='reg'){ const types=src.regTypes||[src.regType]; list=(detail.registers||[]).filter(r=>types.includes(r.regType)); }
+    }
+    list=sortRegBySeqNo(list);   // 数据项按序号（SEQ_NO）正序排列；序号缺失的记录排末尾
+    const fmap=moduleFieldMaps[name]||{};
+    const cols=dataCols(name);
+    if(list&&list.length){
+      registrations[name]=list.map(item=>({cells:cols.map(col=>mapCell(name,fmap,col,item)),dbId:item.dbId,regType:src.type==='reg'?(item.regType!=null?item.regType:src.regType):null,raw:item,seqNo:item.seqNo}));
+    }else{
+      // 没有对应数据时不填充假数据，保持空列表；renderModuleBody 会显示"暂无登记数据"
+      registrations[name]=[];
+    }
+  });
+}
+
+function setVal(n,v){const el=document.querySelector('[name="'+n+'"]');if(el)el.value=(v==null||v===undefined)?'':v;}
+
+function renderModuleBody(mi){
+  const name=modules[mi];
+  const cols=dataCols(name);
+  const rows=registrations[name]||[];
+  const body=$('mod-body-'+mi);
+  if(!body) return;
+  const baseColspan=cols.length+2+(CAN_EDIT?1:0); // 序号 + 数据列 + 操作(+勾选列)
+  if(!rows.length){ body.innerHTML='<tr><td colspan="'+baseColspan+'" style="text-align:center;color:var(--c-muted);padding:18px;">暂无登记数据</td></tr>'; renderModulePager(mi,0,1,1); return; }
+  // 分页：每页条数取模块独立选择（默认 MODULE_PAGE_SIZE），记录全局序号（editRow/deleteRow 使用全局索引）
+  const ps=modulePageSize[mi]||MODULE_PAGE_SIZE;
+  const total=rows.length;
+  const totalPages=Math.max(1,Math.ceil(total/ps));
+  let curPage=modulePage[mi]||1;
+  if(curPage>totalPages) curPage=totalPages;
+  modulePage[mi]=curPage;
+  const start=(curPage-1)*ps;
+  const pageRows=rows.slice(start,start+ps);
+  const checkedSet=moduleChecked[mi]||new Set();
+  body.innerHTML=pageRows.map((row,li)=>{
+    const ri=start+li;                 // 全局行索引（editRow/deleteRow 依赖）
+    const hasId=row.dbId!=null&&row.dbId!=='';
+    const chk=(CAN_EDIT&&hasId)?'<td class="nc-chk-col"><input type="checkbox" class="mod-chk" data-dbid="'+esc(String(row.dbId))+'"'+(checkedSet.has(String(row.dbId))?' checked':'')+' onchange="onModuleCheck('+mi+',this)"></td>':(CAN_EDIT?'<td class="nc-chk-col"></td>':'');
+    return '<tr>'+chk+'<td style="color:var(--c-accent);font-weight:600;white-space:nowrap;">'+(row.seqNo!=null?row.seqNo:'')+'</td>'+cols.map((c,ci)=>'<td>'+esc(fmtCell(name,c,row.cells[ci]??''))+'</td>').join('')+'<td class="nc-row-ops" style="white-space:nowrap;"><span class="nc-row-op" onclick="editRow('+mi+','+ri+')">修改</span><span class="nc-row-op op" onclick="deleteRow('+mi+','+ri+')">删除</span></td></tr>';
+  }).join('');
+  renderModulePager(mi,total,totalPages,curPage,ps);
+}
+// 渲染登记模块底部分页条（上一页 / 页码窗口 / 下一页 / 总条数 / 每页条数下拉 5·10·20）
+function renderModulePager(mi,total,totalPages,curPage,ps){
+  const pager=$('mod-pager-'+mi);
+  if(!pager) return;
+  if(total===0){ pager.innerHTML=''; return; }
+  const prevDisabled=curPage<=1?'disabled':'';
+  const nextDisabled=curPage>=totalPages?'disabled':'';
+  // 页码窗口：当前页左右各展 2 页，过远处以省略号收起
+  let nums='';
+  const pages=[];
+  for(let p=1;p<=totalPages;p++){
+    if(p===1||p===totalPages||(p>=curPage-2&&p<=curPage+2)) pages.push(p);
+    else if(pages.length&&pages[pages.length-1]!=='…') pages.push('…');
+  }
+  pages.forEach(p=>{
+    if(p==='…'){ nums+='<span class="nc-pg-ellipsis">…</span>'; return; }
+    nums+='<button class="nc-pg-btn'+(p===curPage?' active':'')+'" onclick="gotoModulePage('+mi+','+p+')">'+p+'</button>';
+  });
+  const curPs=ps||modulePageSize[mi]||MODULE_PAGE_SIZE;
+  const szOpts=[5,10,20].map(s=>'<option value="'+s+'"'+(s===curPs?' selected':'')+'>'+s+' 条/页</option>').join('');
+  pager.innerHTML='<span class="nc-pg-info">共 '+total+' 条</span>'+
+    '<button class="nc-pg-btn" '+prevDisabled+' onclick="gotoModulePage('+mi+','+(curPage-1)+')">上一页</button>'+
+    nums+
+    '<button class="nc-pg-btn" '+nextDisabled+' onclick="gotoModulePage('+mi+','+(curPage+1)+')">下一页</button>'+
+    '<select class="nc-pg-size" onchange="changeModulePageSize('+mi+',this.value)">'+szOpts+'</select>';
+}
+// 跳转到指定页码（边界自动夹取）
+function gotoModulePage(mi,page){
+  const total=(registrations[modules[mi]]||[]).length;
+  const ps=modulePageSize[mi]||MODULE_PAGE_SIZE;
+  const tp=Math.max(1,Math.ceil(total/ps));
+  modulePage[mi]=Math.min(Math.max(1,page),tp);
+  renderModuleBody(mi);
+}
+// 勾选单行：维护 moduleChecked[mi] 集合（dbId 字符串），跨页保留
+function onModuleCheck(mi,el){
+  if(!moduleChecked[mi]) moduleChecked[mi]=new Set();
+  const id=el.getAttribute('data-dbid');
+  if(!id) return;
+  if(el.checked) moduleChecked[mi].add(id); else moduleChecked[mi].delete(id);
+}
+// 表头「全选当前页」：切换本页所有含 dbId 行的勾选状态后重渲染（复选框状态由 moduleChecked 还原）
+function toggleModulePageAll(mi,el){
+  if(!moduleChecked[mi]) moduleChecked[mi]=new Set();
+  const ps=modulePageSize[mi]||MODULE_PAGE_SIZE;
+  const cur=modulePage[mi]||1;
+  const rows=registrations[modules[mi]]||[];
+  const start=(cur-1)*ps;
+  rows.slice(start,start+ps).forEach(r=>{
+    if(r.dbId==null||r.dbId==='') return;
+    if(el.checked) moduleChecked[mi].add(String(r.dbId)); else moduleChecked[mi].delete(String(r.dbId));
+  });
+  renderModuleBody(mi);
+}
+// 切换每页条数（5/10/20）：重置到第一页后重渲染
+function changeModulePageSize(mi,val){
+  modulePageSize[mi]=parseInt(val,10)||MODULE_PAGE_SIZE;
+  modulePage[mi]=1;
+  renderModuleBody(mi);
+}
+// 批量删除已勾选的登记项：逐个调用各模块 remove 接口（与 deleteRow 同参数 ?dbId=），逻辑删除
+function batchDeleteRows(mi){
+  if(!CAN_EDIT) return;
+  if(!ensureLayer()) return;
+  const name=modules[mi];
+  const set=moduleChecked[mi]||new Set();
+  const ids=Array.from(set).filter(Boolean);
+  if(!ids.length){ layer&&layer.msg('请先勾选要删除的数据项',{icon:0}); return; }
+  const src=moduleSource[name]||{};
+  const ep=moduleEndpoints[src.type]&&moduleEndpoints[src.type].remove;
+  if(!ep){ layer&&layer.msg('该模块暂不支持批量删除',{icon:0}); return; }
+  layer&&layer.confirm('确定批量删除选中的 '+ids.length+' 条登记数据吗？删除后不可恢复。',{title:'批量删除确认',skin:'nc-skin',btn:['确定删除','取消']},function(){
+    let done=0, fail=0;
+    const q=ids.slice();
+    function step(){
+      if(!q.length){ finish(); return; }
+      const id=q.shift();
+      fetch(ep+'?dbId='+encodeURIComponent(id),{method:'POST',credentials:'include'})
+        .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); })
+        .then(()=>{ done++; })
+        .catch(()=>{ fail++; })
+        .then(step);
+    }
+    function finish(){
+      const rs=registrations[name]||[];
+      registrations[name]=rs.filter(r=>!ids.includes(String(r.dbId)));
+      moduleChecked[mi]=new Set();
+      renderModuleBody(mi);
+      if(fail>0) layer&&layer.msg('批量删除完成：成功 '+done+' 条，失败 '+fail+' 条',{icon:2});
+      else layer&&layer.msg('已批量删除 '+done+' 条',{icon:1});
+    }
+    step();
+  });
+}
+function renderModules(){
+  const content=$('module-content');
+  // 普通登记模块：渲染为数据表，并在第一列显示"序号"表头
+  const regularModules=modules.filter(name=>!docModules.includes(name));
+  const regularHtml=regularModules.map(name=>{
+    const mi=modules.indexOf(name);
+    const cols=dataCols(name);
+    const chkHead=CAN_EDIT?'<th class="nc-chk-col"><input type="checkbox" onclick="toggleModulePageAll('+mi+',this)"></th>':'';
+    const batchBtn=CAN_EDIT?'<button class="nc-btn nc-btn-danger" type="button" onclick="batchDeleteRows('+mi+')"><iconify-icon icon="lucide:trash-2"></iconify-icon>批量删除</button>':'';
+    return '<div class="nc-mod-card"><div class="nc-tbl-head"><span class="t">'+esc(name)+'</span><button class="nc-btn nc-btn-default" type="button" onclick="exportModuleExcel('+mi+')"><iconify-icon icon="lucide:download"></iconify-icon>导出数据项</button>'+(CAN_EDIT?'<button class="nc-btn nc-btn-default nc-add-entry-btn" type="button" onclick="openEntryModal('+mi+')"><iconify-icon icon="lucide:plus"></iconify-icon>新增数据项</button>':'')+(CAN_EDIT&&IMPORT_CONFIGS[name]?'<button class="nc-btn nc-btn-default nc-add-entry-btn" type="button" onclick="openModuleImport(\''+name+'\')"><iconify-icon icon="lucide:file-up"></iconify-icon>批量导入</button>':'')+batchBtn+'</div><div style="overflow-x:auto;"><table class="nc-table"><thead><tr>'+chkHead+'<th>序号</th>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'<th>操作</th></tr></thead><tbody id="mod-body-'+mi+'"></tbody></table></div><div class="nc-mod-pager" id="mod-pager-'+mi+'"></div></div>';
+  }).join('');
+  content.innerHTML=regularHtml;
+  modules.forEach((name,mi)=>renderModuleBody(mi));
+}
+// 导出某个登记模块的数据为 Excel（SpreadsheetML 2003 XML，免依赖，双击可被 Excel 直接打开）
+// 文件名形如 探方编号_模块名.xls（如 NC_001_小件登记表.xls），"该项"即当前登记模块的全部数据行
+function xmlEscape(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));}
+function xmlCell(v){
+  const s=String(v==null?'':v);
+  const isNum=s!==''&&/^-?\d+(\.\d+)?$/.test(s);
+  return '<Cell><Data ss:Type="'+(isNum?'Number':'String')+'">'+xmlEscape(s)+'</Data></Cell>';
+}
+// 支持合并的单元格：ma=向右合并的额外列数，md=向下合并的额外行数
+function xmlCellM(v,ma,md){
+  const s=String(v==null?'':v);
+  const isNum=s!==''&&/^-?\d+(\.\d+)?$/.test(s);
+  let attrs='';
+  if(ma>0) attrs+=' ss:MergeAcross="'+ma+'"';
+  if(md>0) attrs+=' ss:MergeDown="'+md+'"';
+  return '<Cell'+attrs+'><Data ss:Type="'+(isNum?'Number':'String')+'">'+xmlEscape(s)+'</Data></Cell>';
+}
+// 支持合并 + 指定列号（idx，1 起）的单元格；第二行表头须用 idx 定位，否则会被纵向合并列覆盖丢失
+function xmlCellMI(v,idx,ma,md){
+  const s=String(v==null?'':v);
+  const isNum=s!==''&&/^-?\d+(\.\d+)?$/.test(s);
+  let attrs='';
+  if(idx>0) attrs+=' ss:Index="'+idx+'"';
+  if(ma>0) attrs+=' ss:MergeAcross="'+ma+'"';
+  if(md>0) attrs+=' ss:MergeDown="'+md+'"';
+  return '<Cell'+attrs+'><Data ss:Type="'+(isNum?'Number':'String')+'">'+xmlEscape(s)+'</Data></Cell>';
+}
+function exportModuleExcel(mi){
+  if(!ensureLayer()) return;
+  const name=modules[mi];
+  const rows=registrations[name]||[];
+  if(!rows.length){ layer&&layer.msg('「'+name+'」暂无登记数据，无法导出',{icon:0}); return; }
+  let sheetBody;
+  if(name==='小件登记'){
+    // 两行表头：普通列纵向合并两行；"坐标(米)"横向跨三列，下含 西/南/深 三列；数据按三列分别落位
+    const sb=[];
+    sb.push('<Row>');
+    sb.push(xmlCellM('出土编号',0,1));
+    sb.push(xmlCellM('器物名称',0,1));
+    sb.push(xmlCellM('质地',0,1));
+    sb.push(xmlCellM('数量',0,1));
+    sb.push(xmlCellM('RTK',0,1));
+    sb.push(xmlCellM('坐标(米)',2,0));   // 横向跨三列（MergeAcross=2）
+    sb.push(xmlCellM('日期',0,1));
+    sb.push(xmlCellM('备注',0,1));
+    sb.push('</Row>');
+    sb.push('<Row>');
+    // 该模块无"探方编号"列，坐标(米)在列 6（MergeAcross=2 → 6/7/8），故 西/南/深 用 ss:Index 定位到 6/7/8
+    sb.push(xmlCellMI('西',6,0,0));
+    sb.push(xmlCellMI('南',7,0,0));
+    sb.push(xmlCellMI('深',8,0,0));
+    sb.push('</Row>');
+    rows.forEach(r=>{
+      const cells=r.cells||[];
+      const raw=r.raw||{};
+      sb.push('<Row>');
+      sb.push(xmlCell(fmtCell(name,'出土编号',cells[0])));
+      sb.push(xmlCell(fmtCell(name,'器物名称',cells[1])));
+      sb.push(xmlCell(fmtCell(name,'质地',cells[2])));
+      sb.push(xmlCell(fmtCell(name,'数量',cells[3])));
+      sb.push(xmlCell(fmtCell(name,'RTK',cells[4])));
+      sb.push(xmlCell(raw.coordWest==null?'':String(raw.coordWest)));
+      sb.push(xmlCell(raw.coordSouth==null?'':String(raw.coordSouth)));
+      sb.push(xmlCell(raw.coordDepth==null?'':String(raw.coordDepth)));
+      sb.push(xmlCell(fmtCell(name,'日期',cells[6])));
+      sb.push(xmlCell(fmtCell(name,'备注',cells[7])));
+      sb.push('</Row>');
+    });
+    sheetBody=sb.join('');
+  }else{
+    const cols=dataCols(name);
+    const headRow='<Row>'+cols.map(c=>xmlCell(c)).join('')+'</Row>';
+    const dataRows=rows.map(r=>'<Row>'+cols.map((c,ci)=>xmlCell(fmtCell(name,c,r.cells?r.cells[ci]:''))).join('')+'</Row>').join('');
+    sheetBody=headRow+dataRows;
+  }
+  const xml='<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n'
+    +'<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'
+    +'<Worksheet ss:Name="'+xmlEscape(name)+'"><Table>'+sheetBody+'</Table></Worksheet></Workbook>';
+  const blob=new Blob([xml],{type:'application/vnd.ms-excel;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=(trenchCode||'探方')+'_'+name+'.xls';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},2000);
+  layer&&layer.msg('已导出「'+name+'」数据',{icon:1});
+}
+// 统计表模块：四个统计/登记表以"文档上传"形式呈现，每个上传组件前一行显示对应表格名称
+function renderDocModules(){
+  const content=$('doc-module-content');
+  if(!content) return;
+  content.innerHTML='<div class="nc-doc-grid">'+docModules.map(name=>{
+    const ft=docFileTypes[name];
+    return '<div class="nc-doc-cell" data-mod="'+esc(name)+'" data-filetype="'+ft+'">'
+      +'<div class="nc-doc-label">'+esc(name)+'</div>'
+      +'<div class="nc-doc-upload-wrap"><label class="nc-upload"><span class="ic"><iconify-icon icon="lucide:file-text"></iconify-icon></span><span class="font-semibold">点击或拖拽上传表格文档</span><input accept=".doc,.docx,.xls,.xlsx,.pdf" hidden name="doc_'+ft+'" type="file"><span class="nc-upload-name"></span></label></div>'
+      +'<div class="nc-doc-file-wrap" style="display:none;"><div class="nc-file-card"><span class="ic"><iconify-icon icon="lucide:file-text"></iconify-icon></span><span class="nc-file-name"></span><span class="nc-file-ops"><button type="button" class="nc-file-dl" onclick="downloadDocAttachment('+ft+')"><iconify-icon icon="lucide:download"></iconify-icon>下载</button><button type="button" class="nc-file-del" onclick="deleteDocAttachment('+ft+')"><iconify-icon icon="lucide:trash-2"></iconify-icon>删除</button></span></div></div>'
+      +'<div class="nc-doc-empty" style="display:none;">暂无'+esc(name)+'</div>'
+      +'</div>';
+  }).join('')+'</div>';
+  bindDocUploads();
+}
+// 下载探方附件：根据附件主键调用 /trench/downloadAttachment，校验响应后触发浏览器下载
+// 采用 fetch 而非 window.location 跳转：当文件已不存在（后端返回 404/JSON）时不会跳转到错误页，
+// 而是给出友好提示，避免表现为“下载失败”
+function downloadAttachment(dbId){
+  if(!dbId){ layer&&layer.msg('附件信息缺失，无法下载',{icon:2}); return; }
+  const url='/ncyz/trench/downloadAttachment?dbId='+encodeURIComponent(dbId);
+  const loadIdx=layer&&layer.load(1,{shade:0.3});
+  fetch(url,{credentials:'include'})
+    .then(function(r){
+      if(typeof loadIdx!=='undefined'&&loadIdx!=null) layer.close(loadIdx);
+      if(!r.ok){
+        return r.text().then(function(t){
+          let msg='下载失败（HTTP '+r.status+'）';
+          try{ const j=JSON.parse(t); if(j&&j.message) msg=j.message; }catch(e){}
+          layer&&layer.msg(msg,{icon:2});
+        });
+      }
+      const ct=r.headers.get('content-type')||'';
+      if(ct.indexOf('application/json')>=0){
+        return r.json().then(function(j){ layer&&layer.msg((j&&j.message)||'附件文件不存在或已删除',{icon:0}); });
+      }
+      return r.blob().then(function(blob){
+        if(!blob||blob.size===0){ layer&&layer.msg('附件文件为空或已不存在',{icon:0}); return; }
+        const a=document.createElement('a');
+        a.href=URL.createObjectURL(blob);
+        a.download=extractFileName(r.headers.get('Content-Disposition'))||'探方附件';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(e){} },2000);
+      });
+    })
+    .catch(function(err){
+      if(typeof loadIdx!=='undefined'&&loadIdx!=null) layer.close(loadIdx);
+      console.error('[下载附件] 请求/读取失败：', err && err.name, err && err.message, err);
+      layer&&layer.msg('下载附件失败：'+ (err && err.message ? err.message : '未知错误（详见浏览器控制台）'),{icon:2});
+    });
+}
+// 从 Content-Disposition 解析文件名（兼容 filename / filename*=UTF-8'' 两种形式）
+function extractFileName(cd){
+  if(!cd) return '';
+  const m=cd.match(/filename\*=(?:UTF-8'')?([^;]+)/i)||cd.match(/filename="?([^";]+)"?/i);
+  if(!m) return '';
+  try{ return decodeURIComponent(m[1].trim()); }catch(e){ return m[1].trim(); }
+}
+// 调用后端 /trench/uploadAttachment 上传附件（fileType=1 为发掘记录，2~5 为四个统计表）
+// nameSpan 可为 null（批量上传时由调用方自行汇总状态）；onError 为可选失败回调（批量上传用于统计失败数）
+function uploadAttachment(file,fileType,nameSpan,onSuccess,subType,onError){  if(!trenchCode){
+    if(nameSpan) nameSpan.textContent='请先保存探方后再上传附件';
+    layer&&layer.msg('请先保存探方信息后再上传附件',{icon:0});
+    return;
+  }
+  if(nameSpan) nameSpan.textContent='上传中…';
+  const fd=new FormData();
+  fd.append('trenchCode',trenchCode);
+  fd.append('fileType',fileType);
+  if(subType!=null) fd.append('subType',subType);
+  fd.append('file',file);
+  fetch('/ncyz/trench/uploadAttachment',{method:'POST',credentials:'include',body:fd})
+    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+    .then(()=>{ if(onSuccess){ onSuccess(); } else { if(nameSpan) nameSpan.textContent='已上传：'+file.name; layer&&layer.msg('上传成功',{icon:1}); } })
+    .catch(e=>{ if(onError){ onError(e); } else { if(nameSpan) nameSpan.textContent='已选择：'+file.name; layer&&layer.msg('上传失败：'+e.message,{icon:2}); } });
+}
+// 判断文件是否匹配 accept 属性（".ext" 形式的白名单；无 accept 或无效则放行）
+function fileMatchesAccept(file,accept){
+  if(!accept) return true;
+  const parts=accept.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+  if(!parts.length) return true;
+  const name=(file&&file.name||'').toLowerCase();
+  const dot=name.lastIndexOf('.');
+  const ext=dot>0?name.substring(dot):'';
+  return parts.some(p=>p.charAt(0)==='.'?ext===p:name===p);
+}
+// 文档上传区拖拽支持：仅接收拖入的第一个文件（单文档模式），拖入时高亮投放区，格式不符予以拦截
+function bindDocDropZone(zone,onFile){
+  if(!zone) return;
+  const input=zone.querySelector('input[type="file"]');
+  function acceptOk(file){
+    const accept=input&&input.getAttribute('accept');
+    if(!accept) return true;
+    const exts=accept.split(',').map(s=>s.trim().toLowerCase().replace(/^\./,'')).filter(Boolean);
+    if(!exts.length) return true;
+    const name=(file.name||'').toLowerCase();
+    return exts.some(x=>name.endsWith('.'+x));
+  }
+  zone.addEventListener('dragenter',function(e){ e.preventDefault(); zone.classList.add('nc-dragover'); });
+  zone.addEventListener('dragover',function(e){ e.preventDefault(); zone.classList.add('nc-dragover'); });
+  zone.addEventListener('dragleave',function(e){ if(!zone.contains(e.relatedTarget)){ zone.classList.remove('nc-dragover'); } });
+  zone.addEventListener('drop',function(e){
+    e.preventDefault();
+    zone.classList.remove('nc-dragover');
+    const files=e.dataTransfer&&e.dataTransfer.files;
+    if(!files||!files.length) return;
+    if(files.length>1){ layer&&layer.msg('仅支持上传一个文档，已自动选取第一个文件',{icon:0}); }
+    const file=files[0];
+    if(!acceptOk(file)){ layer&&layer.msg('仅支持 '+(input&&input.getAttribute('accept')||'指定')+' 格式的文档',{icon:2}); return; }
+    onFile(file);
+  });
+}
+function bindDocUploads(){
+  document.querySelectorAll('.nc-doc-cell').forEach(cell=>{
+    const input=cell.querySelector('input[type="file"]');
+    const nameLabel=cell.querySelector('.nc-upload-name');
+    const fileType=Number(cell.dataset.filetype);
+    input.addEventListener('change',function(){
+      const file=input.files[0];
+      if(file){uploadAttachment(file,fileType,nameLabel,function(){ fetchDetail('已上传成功'); });}else{nameLabel.textContent='';}
+    });
+    // 拖拽上传：仅取拖入的第一个文件
+    bindDocDropZone(cell.querySelector('.nc-upload'),function(file){
+      uploadAttachment(file,fileType,nameLabel,function(){ fetchDetail('已上传成功'); });
+    });
+  });
+}
+// 依据是否存在附件，在"上传组件"与"文件卡片(含删除)"间切换（四个统计/登记表）
+function renderDocAttachment(name, att){
+  const cell=document.querySelector('.nc-doc-cell[data-filetype="'+docFileTypes[name]+'"]');
+  if(!cell) return;
+  cell.dataset.dbId=att?att.dbId:'';
+  const uploadWrap=cell.querySelector('.nc-doc-upload-wrap');
+  const fileWrap=cell.querySelector('.nc-doc-file-wrap');
+  const emptyEl=cell.querySelector('.nc-doc-empty');
+  const nameSpan=cell.querySelector('.nc-upload-name');
+  const readonly=document.body.classList.contains('nc-readonly');
+  if(att){
+    if(emptyEl) emptyEl.style.display='none';
+    cell.querySelector('.nc-file-name').textContent=att.fileName||'文档';
+    if(uploadWrap) uploadWrap.style.display='none';
+    if(fileWrap) fileWrap.style.display='block';
+  }else{
+    if(fileWrap) fileWrap.style.display='none';
+    if(nameSpan) nameSpan.textContent='';
+    const input=cell.querySelector('input[type="file"]');
+    if(input) input.value='';
+    if(readonly){
+      if(uploadWrap) uploadWrap.style.display='none';
+      if(emptyEl) emptyEl.style.display='block';
+    }else{
+      if(uploadWrap) uploadWrap.style.display='block';
+      if(emptyEl) emptyEl.style.display='none';
+    }
+  }
+}
+function deleteDocAttachment(fileType){
+  const cell=document.querySelector('.nc-doc-cell[data-filetype="'+fileType+'"]');
+  const dbId=cell&&cell.dataset.dbId;
+  if(!dbId) return;
+  layer&&layer.confirm('确定删除该文档吗？',{title:'删除确认',btn:['删除','取消']},function(){
+    fetch('/ncyz/trench/deleteAttachment?dbId='+encodeURIComponent(dbId),{method:'POST',credentials:'include'})
+      .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+      .then(()=>{ layer&&layer.msg('已删除',{icon:1}); fetchDetail('已删除'); })
+      .catch(e=>{ layer&&layer.msg('删除失败：'+e.message,{icon:2}); });
+  });
+}
+// 下载统计/登记表附件（单附件模式，dbId 存于 cell.dataset.dbId）
+function downloadDocAttachment(fileType){
+  const cell=document.querySelector('.nc-doc-cell[data-filetype="'+fileType+'"]');
+  downloadAttachment(cell&&cell.dataset.dbId);
+}
+// 发掘记录上传（fileType=1）
+let currentRecordAtt=null;   // 当前探方已有的发掘记录附件
+function bindRecordUpload(){
+  const input=document.querySelector('input[name="record"]');
+  const nameSpan=$('record-name');
+  if(!input) return;
+  input.addEventListener('change',function(){
+    const file=input.files[0];
+    if(file){uploadAttachment(file,1,nameSpan,function(){ fetchDetail('已上传成功'); });}else if(nameSpan){nameSpan.textContent='';}
+  });
+  // 拖拽上传：仅取拖入的第一个文件
+  bindDocDropZone(document.querySelector('#record-upload-wrap .nc-upload'),function(file){
+    uploadAttachment(file,1,nameSpan,function(){ fetchDetail('已上传成功'); });
+  });
+}
+// 依据是否存在发掘记录附件，在"上传组件"与"文件卡片(含删除)"间切换
+function renderRecordAttachment(att){
+  currentRecordAtt=att||null;
+  const uploadWrap=$('record-upload-wrap');
+  const fileWrap=$('record-file-wrap');
+  const emptyEl=$('record-empty');
+  const nameSpan=$('record-name');
+  const readonly=document.body.classList.contains('nc-readonly');
+  if(att){
+    if(emptyEl) emptyEl.style.display='none';
+    $('record-file-name').textContent=att.fileName||'发掘记录文档';
+    if(uploadWrap) uploadWrap.style.display='none';
+    if(fileWrap) fileWrap.style.display='block';
+  }else{
+    if(fileWrap) fileWrap.style.display='none';
+    if(nameSpan) nameSpan.textContent='';
+    const input=document.querySelector('input[name="record"]');
+    if(input) input.value='';
+    if(readonly){
+      if(uploadWrap) uploadWrap.style.display='none';
+      if(emptyEl) emptyEl.style.display='block';
+    }else{
+      if(uploadWrap) uploadWrap.style.display='block';
+      if(emptyEl) emptyEl.style.display='none';
+    }
+  }
+}
+function deleteRecordAttachment(){
+  if(!currentRecordAtt||!currentRecordAtt.dbId) return;
+  const dbId=currentRecordAtt.dbId;
+  layer&&layer.confirm('确定删除该发掘记录文档吗？',{title:'删除确认',btn:['删除','取消']},function(){
+    fetch('/ncyz/trench/deleteAttachment?dbId='+encodeURIComponent(dbId),{method:'POST',credentials:'include'})
+      .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+      .then(()=>{ layer&&layer.msg('已删除',{icon:1}); fetchDetail('已删除'); })
+      .catch(e=>{ layer&&layer.msg('删除失败：'+e.message,{icon:2}); });
+  });
+}
+// 下载发掘记录附件（单附件模式，dbId 存于 currentRecordAtt）
+function downloadRecordAttachment(){
+  downloadAttachment(currentRecordAtt&&currentRecordAtt.dbId);
+}
+function switchMedia(type){document.querySelectorAll('.nc-tab').forEach(t=>t.classList.toggle('active',t.dataset.media===type));document.querySelectorAll('.nc-tabpanel').forEach(p=>p.classList.toggle('active',p.dataset.panel===type));if(type==='picture')switchMediaSub('photo',1);if(type==='drawing')switchMediaSub('drawing',1);}
+// 照片/绘图竖排子分类切换：选中即上传目标子分类
+function switchMediaSub(kind,sub){
+  const isDrawing=kind==='drawing';
+  const prefix=isDrawing?'drawing':'photo';
+  const panelKind=isDrawing?'drawing':'picture';
+  document.querySelectorAll('[data-panel="'+panelKind+'"] [data-'+prefix+'-sub]').forEach(b=>b.classList.toggle('active',String(b.dataset[(isDrawing?'drawingSub':'photoSub')])===String(sub)));
+  document.querySelectorAll('[data-panel="'+panelKind+'"] [data-'+prefix+'-pane]').forEach(p=>p.classList.toggle('active',String(p.dataset[(isDrawing?'drawingPane':'photoPane')])===String(sub)));
+}
+
+// ---------- 影像资料：图片/绘图/视频/三维建模 上传与已传列表（fileType 6/7/8/9） ----------
+// 与后端 TrenchController.uploadAttachment 的 fileType 枚举对应
+const mediaFileTypes={picture:6,drawing:7,video:8,model:9};
+const mediaIcons={picture:'lucide:camera',drawing:'lucide:pen-tool',video:'lucide:video',model:'lucide:box'};
+// 各影像 tab 列表底部"添加"按钮文案（随 tab 语义变化）
+const mediaAddLabels={picture:'添加照片',drawing:'添加绘图',video:'添加视频',model:'添加模型'};
+// 各影像 tab 空状态文案（随 tab 语义变化，不再固定"暂无图片/视频"）
+const mediaEmptyLabels={picture:'暂无照片，请上传',drawing:'暂无绘图，请上传',video:'暂无视频，请上传',model:'暂无三维模型，请上传'};
+// 照片子分类（竖排选项卡）：四壁照/探方层下照/小件照
+const photoSubTypes=[{code:1,name:'四壁照'},{code:2,name:'探方层下照'},{code:3,name:'小件照'}];
+// 绘图子分类（竖排选项卡）：电子版/扫描版
+const drawingSubTypes=[{code:1,name:'电子版'},{code:2,name:'扫描版'}];
+// 为四个影像 tab 的上传 input 绑定 change 事件，选择文件即调用上传接口
+function bindMediaUploads(){
+  // 视频 / 三维建模：仍维持单 input 结构
+  ['video','model'].forEach(type=>{
+    const panel=document.querySelector('[data-panel="'+type+'"]');
+    const input=panel&&panel.querySelector('input[type="file"]');
+    const nameSpan=$('media-name-'+type);
+    if(!input) return;
+    bindOneMediaUpload(input,nameSpan,type,null);
+  });
+  // 照片：按 photoSubTypes 三个子分类分别绑定各自独立 input
+  photoSubTypes.forEach(st=>bindSubMediaUpload('picture',st.code));
+  // 绘图：按 drawingSubTypes 两个子分类分别绑定各自独立 input
+  drawingSubTypes.forEach(st=>bindSubMediaUpload('drawing',st.code));
+}
+// 绑定某个子分类（或视频/建模单列表）的上传 input 的 change 事件
+function bindSubMediaUpload(type,sub){
+  const input=$('media-input-'+type+'-'+sub);
+  const nameSpan=$('media-name-'+type+'-'+sub);
+  if(!input) return;
+  bindOneMediaUpload(input,nameSpan,type,sub);
+}
+// 单个上传 input 的 change 事件：支持一次选中多个文件依次上传；sub 非空时携带 subType 写入对应子分类
+function bindOneMediaUpload(input,nameSpan,type,sub){
+  input.addEventListener('change',function(){
+    const files=Array.from(input.files||[]);
+    input.value='';   // 立即清空，支持再次选择相同文件
+    if(!files.length){ if(nameSpan){ nameSpan.style.display='none'; nameSpan.textContent=''; } return; }
+    // 仅保留符合 accept 格式的文件，其余提示跳过
+    const accept=input.getAttribute('accept')||'';
+    const ok=files.filter(f=>fileMatchesAccept(f,accept));
+    const skip=files.length-ok.length;
+    if(skip>0){ layer&&layer.msg('已忽略 '+skip+' 个不支持格式的文件',{icon:0}); }
+    if(!ok.length){ if(nameSpan){ nameSpan.style.display='none'; nameSpan.textContent=''; } return; }
+    const total=ok.length;
+    let done=0, fail=0;
+    if(nameSpan){ nameSpan.style.display='inline'; nameSpan.textContent='上传中…（'+total+' 个）'; }
+    ok.forEach((file,idx)=>{
+      uploadAttachment(file,mediaFileTypes[type],null,function(){
+        done++;
+        if(idx===total-1) finishMediaBatch(total,done,fail,nameSpan);
+      },sub,function(){
+        fail++;
+        if(idx===total-1) finishMediaBatch(total,done,fail,nameSpan);
+      });
+    });
+  });
+}
+// 影像批量上传收尾：刷新列表并更新状态文案（仅展示，非交互按钮）
+function finishMediaBatch(total,done,fail,nameSpan){
+  if(nameSpan){ nameSpan.style.display='inline'; nameSpan.textContent='已上传 '+done+'/'+(total)+' 个文件'+(fail?('，失败 '+fail+' 个'):''); }
+  fetchDetail('已上传成功');
+}
+// 将附件时间字段转换为可比较的毫秒数（兼容 number / ISO 字符串 / LocalDateTime 数组）
+// 后端 VO 同时返回 uploadTime(LocalDateTime) 与 createTime(Date)，优先取上传时间
+function attTimeValue(a){
+  if(!a) return 0;
+  const v=(a.uploadTime!=null)?a.uploadTime:((a.createTime!=null)?a.createTime:null);
+  if(v==null) return 0;
+  if(typeof v==='number') return v;
+  if(typeof v==='string'){ const t=Date.parse(v); return isNaN(t)?0:t; }
+  if(Array.isArray(v)){ const d=new Date(v[0],(v[1]||1)-1,v[2]||1,v[3]||0,v[4]||0,v[5]||0); return isNaN(d.getTime())?0:d.getTime(); }
+  return 0;
+}
+// 依据详情附件渲染各影像 tab 的已上传文件列表（支持多个文件，可预览/下载/删除）
+// 视频/三维建模：单列表；照片/绘图：按子分类（subType）分组渲染到各自 pane
+// 默认按上传时间倒序（最新上传的排在最前）
+function renderMediaAttachments(detail){
+  const atts=((detail&&detail.attachments)||[]).slice().sort(function(a,b){ return attTimeValue(b)-attTimeValue(a); });
+  // 视频 / 三维建模：单列表（保持原有逻辑）
+  ['video','model'].forEach(type=>{
+    const list=$('media-list-'+type);
+    if(!list) return;
+    const items=atts.filter(a=>a.fileType===mediaFileTypes[type]);
+    renderMediaSingleList(list,type,items);
+  });
+  // 照片：按 photoSubTypes 三个子分类分别渲染到 media-list-picture-{sub}
+  renderMediaBySub('picture', atts, photoSubTypes, false);
+  // 绘图：按 drawingSubTypes 两个子分类分别渲染到 media-list-drawing-{sub}
+  renderMediaBySub('drawing', atts, drawingSubTypes, true);
+}
+// 渲染视频/三维建模单列表：无内容显示空状态（可点击唤起上传），有内容显示卡片网格
+function renderMediaSingleList(list,type,items){
+  const addLabel=mediaAddLabels[type]||'添加';
+  if(!items.length){
+    const readonly=document.body.classList.contains('nc-readonly');
+    const emptyText=mediaEmptyLabels[type]||'暂无，请上传';
+    if(readonly){
+      // 查看/只读态：显示“暂无XXX”，不提供上传入口
+      list.innerHTML='<div class="nc-media-empty" style="cursor:default;">'+(emptyText.replace('，请上传','').replace(/，$/,''))+'</div>';
+    }else{
+      list.innerHTML='<div class="nc-media-empty" onclick="addMediaAttachment(\''+type+'\')">'+emptyText+'</div>';
+    }
+    return;
+  }
+  const lastIdx=items.length-1;
+  list.innerHTML=items.map((a,i)=>buildMediaCard(a,i,type,null,lastIdx===i,addLabel)).join('');
+}
+// 提取文件名中「小件」后的数字（如 小件1.jpg→1、小件10.png→10、小件001.jpg→1），无则 null
+function extractSmallFindNum(name){
+  if(!name) return null;
+  const m=String(name).match(/小件\s*(\d+)/);
+  return m?parseInt(m[1],10):null;
+}
+// 小件照排序：先按「小件」后数字大小正序（1<2<10），数字相同/缺失再按文件名字典序兜底
+function sortSmallFindPhoto(a,b){
+  const na=extractSmallFindNum(a.fileName);
+  const nb=extractSmallFindNum(b.fileName);
+  if(na!==null && nb!==null && na!==nb) return na-nb;
+  if(na===null && nb!==null) return 1;   // 无数字者排末尾
+  if(na!==null && nb===null) return -1;
+  return String(a.fileName||'').localeCompare(String(b.fileName||''),'zh');
+}
+// 按子分类（subType）渲染照片/绘图：每个子分类一个列表 media-list-{type}-{sub}
+// 历史数据（subType 不在已知子分类中）默认归入第一个子分类，避免丢失可见性
+function renderMediaBySub(type, atts, subTypes, isDrawing){
+  const baseItems=atts.filter(a=>a.fileType===mediaFileTypes[type]);
+  const known=subTypes.map(s=>s.code);
+  const addLabel=mediaAddLabels[type]||'添加';
+  const readonly=document.body.classList.contains('nc-readonly');
+  subTypes.forEach(st=>{
+    const list=$('media-list-'+type+'-'+st.code);
+    if(!list) return;
+    let items=baseItems.filter(a=>(known.includes(a.subType)?a.subType:subTypes[0].code)===st.code);
+    // 小件照（subType 3）：按文件名中「小件」后的数字大小正序排列，便于逐件核对（如 小件1 < 小件2 < 小件10；其余子分类维持上传时间倒序）
+    if(st.code===3){ items=items.slice().sort(sortSmallFindPhoto); }
+    if(!items.length){
+      const emptyText=isDrawing?('暂无'+st.name+'绘图'):('暂无'+st.name);
+      if(readonly){
+        // 查看/只读态：显示“暂无XXX”，不提供上传入口
+        list.innerHTML='<div class="nc-media-empty" style="cursor:default;">'+emptyText+'</div>';
+      }else{
+        list.innerHTML='<div class="nc-media-empty" onclick="addMediaAttachment(\''+type+'\','+st.code+')">'+emptyText+'</div>';
+      }
+      return;
+    }
+    const lastIdx=items.length-1;
+    list.innerHTML=items.map((a,i)=>buildMediaCard(a,i,type,st.code,lastIdx===i,addLabel)).join('');
+  });
+}
+// 渲染单个影像附件卡片（照片/绘图/视频/建模 通用），addLabel 为该类型"添加"按钮文案
+function buildMediaCard(a,i,type,sub,last,addLabel){
+  const name=a.fileName||('附件'+(i+1));
+  const canPrev=isPreviewableExt(extractFileExt(name));
+  const prevBtn=canPrev
+    ? '<button type="button" class="nc-file-prev" data-dbid="'+esc(a.dbId)+'" data-name="'+esc(name)+'" onclick="previewMediaAttachment(this)"><iconify-icon icon="lucide:eye"></iconify-icon>预览</button>'
+    : '';
+  const addBtn=last
+    ? '<button type="button" class="nc-file-add" onclick="addMediaAttachment(\''+type+'\''+(sub!=null?(','+sub):'')+')"><iconify-icon icon="lucide:plus"></iconify-icon>'+addLabel+'</button>'
+    : '';
+  return '<div class="nc-file-card"><span class="ic"><iconify-icon icon="'+mediaIcons[type]+'"></iconify-icon></span><span class="nc-file-name" title="'+esc(name)+'">'+esc(name)+'</span><span class="nc-file-ops">'+prevBtn+'<button type="button" class="nc-file-dl" onclick="downloadAttachment(\''+esc(a.dbId)+'\')"><iconify-icon icon="lucide:download"></iconify-icon>下载</button><button type="button" class="nc-file-del" onclick="deleteMediaAttachment(\''+esc(a.dbId)+'\')"><iconify-icon icon="lucide:trash-2"></iconify-icon>删除</button>'+addBtn+'</span></div>';
+}
+// 列表底部"添加"按钮：唤起目标上传 input（照片/绘图需指定子分类 subType），选择后由已绑定的 change 事件上传
+function addMediaAttachment(type,subType){
+  let input=null;
+  if(type==='picture'||type==='drawing'){
+    input=$('media-input-'+type+'-'+(subType!=null?subType:1));
+  } else {
+    const panel=document.querySelector('[data-panel="'+type+'"]');
+    input=panel&&panel.querySelector('input[type="file"]');
+  }
+  if(!input){ layer&&layer.msg('上传组件未就绪，请刷新页面后重试',{icon:0}); return; }
+  try{ input.value=''; }catch(e){}
+  input.click();
+}
+// 提取文件扩展名（小写，不含点；无扩展名返回空串）
+function extractFileExt(name){
+  if(!name) return '';
+  const s=String(name); const i=s.lastIndexOf('.');
+  return i>0 ? s.substring(i+1).toLowerCase() : '';
+}
+function isImageExt(ext){ return ['jpg','jpeg','png','gif','webp','bmp'].includes(ext); }
+function isVideoExt(ext){ return ['mp4','mov','webm'].includes(ext); }
+function isPdfExt(ext){ return ext==='pdf'; }
+function isPreviewableExt(ext){ return isImageExt(ext)||isVideoExt(ext)||isPdfExt(ext); }
+// 在线预览影像资料：图片直接展示、视频内联播放、PDF 内嵌浏览；不可预览类型提示下载
+function previewMediaAttachment(el){
+  const dbId=el&&el.dataset?el.dataset.dbid:null;
+  const fileName=el&&el.dataset?el.dataset.name:null;
+  if(!dbId){ layer&&layer.msg('附件信息缺失，无法预览',{icon:2}); return; }
+  const ext=extractFileExt(fileName);
+  const url='/ncyz/trench/previewAttachment?dbId='+encodeURIComponent(dbId);
+  let inner;
+  if(isImageExt(ext)){
+    inner='<div class="nc-prev-box"><img class="nc-prev-media" src="'+url+'" alt="'+esc(fileName||'图片')+'"></div>';
+  } else if(isVideoExt(ext)){
+    inner='<div class="nc-prev-box"><video class="nc-prev-media" src="'+url+'" controls autoplay playsinline preload="auto"></video></div>';
+  } else if(isPdfExt(ext)){
+    inner='<div class="nc-prev-box"><iframe class="nc-prev-frame" src="'+url+'"></iframe></div>';
+  } else {
+    layer&&layer.msg('该文件类型暂不支持在线预览，请下载后查看',{icon:0}); return;
+  }
+  const w=Math.min(window.innerWidth*0.92, 960);
+  const h=Math.min(window.innerHeight*0.88, 800);
+  layer&&layer.open({
+    type:1, title:'预览 · '+(fileName||'附件'), skin:'nc-skin', shade:.6,
+    area:[w+'px', h+'px'], maxWidth:1040, maxHeight:860,
+    content: inner,
+    success:function(layero){
+      layero.find('.layui-layer-content').css({'padding':'0','overflow':'hidden','background':'#1c1208'});
+    }
+  });
+}
+// 删除影像附件：调用 /trench/deleteAttachment 后刷新详情
+function deleteMediaAttachment(dbId){
+  if(!dbId) return;
+  layer&&layer.confirm('确定删除该影像文件吗？',{title:'删除确认',btn:['删除','取消']},function(){
+    fetch('/ncyz/trench/deleteAttachment?dbId='+encodeURIComponent(dbId),{method:'POST',credentials:'include'})
+      .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+      .then(()=>{ layer&&layer.msg('已删除',{icon:1}); fetchDetail('已删除'); })
+      .catch(e=>{ layer&&layer.msg('删除失败：'+e.message,{icon:2}); });
+  });
+}
+
+// 数值型字段（提交前转 Number）与日期型字段（一律截取 yyyy-MM-dd，不保存时分秒）
+const numberFields=['quantity','texture'];
+const dateOnlyFields=['startDate','endDate','drawingTime','shootTime','recordTime']; // 一律仅日期（年-月-日），不保存时分秒
+function buildFieldValue(field,raw){
+  if(numberFields.includes(field)){ return (raw===''||raw==null)?null:Number(raw); }
+  if(dateOnlyFields.includes(field)){ return raw?String(raw).slice(0,10):null; }
+  return (raw===''||raw==null)?null:String(raw);
+}
+// 把单元格数据回填成后端登记项请求体（reg / small / drawing / photo / rtk 通用）
+function buildRegisterBody(name,cells,dbId){
+  const fmap=moduleFieldMaps[name]||{};
+  const cols=dataCols(name);
+  const src=moduleSource[name]||{};
+  const body={trenchCode:trenchCode};
+  if(src.type==='reg'){
+    if(moduleNameAsCategory[name]){
+      // 「名称」列（类别选择器）驱动 regType：名称文本 -> 对应数字（陶片=1/石块=2/土样=5/植硅石=7），回退到默认 regType
+      const nameIdx=cols.findIndex(col=>fmap.sampleName===col);
+      const nameVal=(nameIdx>-1)?(cells[nameIdx]||''):'';
+      body.regType=(nameVal && nameToRegType[nameVal]!=null)?nameToRegType[nameVal]:src.regType;
+    }else{
+      // 其他 reg 类登记（人骨/兽骨/炭样等，无名称即类别配置）：若有类别列则按其驱动 regType，否则回退到默认 regType
+      const catIdx=cols.findIndex(col=>{const f=Object.keys(fmap).find(k=>fmap[k]===col);return f==='regType';});
+      const catVal=(catIdx>-1)?cells[catIdx]:null;
+      body.regType=(catVal===''||catVal==null)?src.regType:Number(catVal);
+    }
+  }
+  if(dbId) body.dbId=dbId;
+  cols.forEach((col,ci)=>{
+    const field=Object.keys(fmap).find(k=>fmap[k]===col);
+    if(!field) return;
+    if(field==='regType') return;   // regType 已在上文统一按数值处理，避免被字符串覆盖
+    if(field==='coord' && coordThreeBoxModules[name]){            // 坐标（米）合成列：拆回西/南/深三个数值字段再提交（仅小件登记）
+      const c=parseCoord(cells[ci]);
+      body.coordWest=c.w===''?null:c.w;
+      body.coordSouth=c.s===''?null:c.s;
+      body.coordDepth=c.d===''?null:c.d;
+      return;
+    }
+    body[field]=buildFieldValue(field,cells[ci]);
+  });
+  return body;
+}
+
+// ---------- 登记项 新增 / 修改 / 删除 ----------
+// 登记项字段的输入控件类型（日期用 date，数量用 number，备注用 textarea，其余为文本）
+// 注：质地 texture 为枚举字段，不在 fieldControl 中按 number 渲染，而是在 buildEntryFields 里单独用下拉框（见 textureLabels）
+const fieldControl={startDate:'date',endDate:'date',recordDate:'date',quantity:'number',texture:'number',remark:'textarea',
+  coordWest:'text',coordSouth:'text',coordDepth:'text',
+  drawingTime:'date',shootTime:'date',recordTime:'date'};
+// 各录入字段对应的数据库列最大长度（取自 ARCH_MANAGER 表结构，utf8mb4 下汉字计 1 个字符）
+// 用于前端录入时的长度校验：超出限度时在对话框内即时告警，提交前再拦截，
+// 确保不向数据库写入超长内容（后端列长固定，超长会被拒绝）
+const fieldMaxLen={
+  findCode:20, artifactName:100, rtkCode:20,
+  regCode:20, sampleUnit:50, sampleName:20, collector:20,
+  drawingCode:20, drawingType:10, drawingName:100, scale:10, drawingMethod:10, draftsman:10,
+  photoContent:100, cameraType:10, photoCode:20, photoDir:10, weather:10, photographer:20,
+  coordWest:10, coordSouth:10, coordDepth:10,
+  relatedCode:20, openLayer:10, coord:50, pointName:20,
+  remark:30
+};
+// 登记项中的"编号"类字段（标识登记项唯一性的编码/号），前端标记为必填并在提交时强制非空校验
+// 覆盖：小件登记-出土编号、各 reg 类登记-编号、绘图登记-绘图号、摄影登记-摄影号、RTK数据-遗迹号/小件号
+// 另含绘图登记-类型（枚举字段，必须从下拉中选定具体值）；摄影登记「类型」字段已取消
+const requiredFields=new Set(['findCode','regCode','drawingCode','photoCode','relatedCode','regType','drawingType']);
+// 时间字段统一用 date 控件（仅 年-月-日）；提交时 buildFieldValue 截取前 10 位（yyyy-MM-dd），后端解析为当日 00:00:00
+// 生成对话框字段：按模块字段映射顺序（即表头列顺序，不含"序号"与"操作"）
+// 带长度上限的字段：输入超出限度即触发对话框内告警（不显示实时字数计数），
+// 不设置 maxlength（允许超出以便实时提示），最终由 submitEntry 拦截提交
+function buildEntryFields(name,row){
+  const fmap=moduleFieldMaps[name]||{};
+  const cols=dataCols(name);
+  const cells=(row&&row.cells)||[];
+  // 序号字段（可编辑）：新增时默认预览"当前该模块未删条数+1"，编辑时显示本条已有序号；
+  // 用户可手动修改，提交时随请求一并发往后端（后端优先采用前端传入值，为空则回退到 count+1）。
+  let seqNoVal='';
+  if(row && row.seqNo!=null && row.seqNo!==''){
+    seqNoVal=row.seqNo;
+  }else{
+    const cnt=(registrations[name]||[]).length;
+    seqNoVal=cnt+1;
+  }
+  const seqHtml='<div><label class="nc-label">序号</label><input class="nc-input" type="text" name="f_seqno" value="'+esc(String(seqNoVal))+'" style="width:120px;" placeholder="请输入序号"></div>';
+  return seqHtml + cols.map((col,ci)=>{
+    const field=Object.keys(fmap).find(k=>fmap[k]===col);
+    let raw=cells[ci]==null?'':String(cells[ci]);
+    // 「采集者」字段默认显示当前探方负责人：新增数据项或原记录采集者为空时，
+    // 自动带出基本信息中的负责人姓名（用户仍可自行修改后再提交）。
+    if(field==='collector' && raw===''){
+      const leaderEl=document.querySelector('[name="excavator"]');
+      const leader=leaderEl?String(leaderEl.value||'').trim():'';
+      if(leader && leader!=='—' && leader!=='-') raw=leader;
+    }
+    const control=fieldControl[field]||'text';
+    const dateVal=(control==='date')?String(raw).slice(0,10):raw;
+    const val=esc(dateVal);
+    const maxLen=fieldMaxLen[field];
+    const required=requiredFields.has(field) || (moduleNameAsCategory[name] && field==='sampleName');
+    const reqMark=required?'<span class="nc-required">*</span>':'';
+    const lbl=reqMark+esc(col);                                  // 标签：含必填星标（HTML）
+    const ph='请输入'+esc(col);                                   // 占位符：仅列名，不含星标/HTML，避免 <span class=" 等标签破坏 placeholder 属性
+    const warn=maxLen?'<span class="nc-warn" id="warn_'+name+'_'+ci+'">该字段最多输入 '+maxLen+' 个字</span>':'';
+    const oninput=maxLen?' oninput="checkEntryLen(\''+name+'\','+ci+','+maxLen+')"':'';
+    // 质地（texture）为枚举字段：用下拉框展示中文文案（value=后台 code，显示=中文），编辑时按 code 选中
+    if(field==='texture'){
+      const opts=Object.keys(textureLabels).map(k=>'<option value="'+k+'"'+(String(k)===String(raw)?' selected':'')+'>'+textureLabels[k]+'</option>').join('');
+      return '<div><label class="nc-label">'+lbl+'</label><select class="nc-input" name="f_'+ci+'"><option value="">请选择</option>'+opts+'</select>'+warn+'</div>';
+    }
+    // 类别（regType）为枚举字段（兜底分支：当前两个合并模块均已改为"名称即类别"，无模块再暴露独立类别列）：
+    // 若某模块仍保留 regType 列，则按其下拉选项展示中文文案，避免不同合并模块串台
+    if(field==='regType'){
+      const optKeys=moduleRegTypeOptions[name]||Object.keys(regTypeLabels);
+      const opts=optKeys.map(k=>'<option value="'+k+'"'+(String(k)===String(raw)?' selected':'')+'>'+regTypeLabels[k]+'</option>').join('');
+      return '<div><label class="nc-label">'+lbl+'</label><select class="nc-input" name="f_'+ci+'"><option value="">请选择</option>'+opts+'</select>'+warn+'</div>';
+    }
+    // 天气（摄影登记）为枚举字段：用下拉框展示河南常见天气，编辑时按值选中
+    if(field==='weather'){
+      const opts=weatherOptions.map(w=>'<option value="'+w+'"'+(w===raw?' selected':'')+'>'+w+'</option>').join('');
+      return '<div><label class="nc-label">'+lbl+'</label><select class="nc-input" name="f_'+ci+'"><option value="">请选择</option>'+opts+'</select>'+warn+'</div>';
+    }
+    // 类型（绘图登记）为枚举字段：下拉框展示 总平面图/四壁图/层下平面图，编辑时按值选中
+    if(field==='drawingType'){
+      const opts=drawingTypeOptions.map(w=>'<option value="'+w+'"'+(w===raw?' selected':'')+'>'+w+'</option>').join('');
+      return '<div><label class="nc-label">'+lbl+'</label><select class="nc-input" name="f_'+ci+'"><option value="">请选择</option>'+opts+'</select>'+warn+'</div>';
+    }
+    // 「名称」列作为类别选择器（两个合并模块"陶片、石块登记"/"土样、植硅石登记"）：用类别下拉框替代自由文本，选择即决定 regType 与 sampleName
+    if(field==='sampleName' && moduleNameAsCategory[name]){
+      const optKeys=moduleRegTypeOptions[name]||[];
+      const selCode=(row&&row.regType!=null)?String(row.regType):'';
+      const opts=optKeys.map(k=>{const label=regTypeLabels[k];return '<option value="'+esc(label)+'"'+(String(k)===selCode?' selected':'')+'>'+esc(label)+'</option>';}).join('');
+      return '<div><label class="nc-label">'+lbl+'</label><select class="nc-input" name="f_'+ci+'"><option value="">请选择</option>'+opts+'</select>'+warn+'</div>';
+    }
+    // 坐标（米）合成列（仅小件登记）：一个"坐标(米)"字段拆分为西/南/深三个数字文本框录入；回填时优先取原始记录的三个坐标字段
+    if(field==='coord' && coordThreeBoxModules[name]){
+      const rawItem=(row&&row.raw)||{};
+      let cv;
+      if(rawItem.coordWest!=null||rawItem.coordSouth!=null||rawItem.coordDepth!=null){
+        cv={w:rawItem.coordWest==null?'':String(rawItem.coordWest),s:rawItem.coordSouth==null?'':String(rawItem.coordSouth),d:rawItem.coordDepth==null?'':String(rawItem.coordDepth)};
+      }else{
+        cv=parseCoord((row&&row.cells&&row.cells[ci]!=null)?String(row.cells[ci]):'');
+      }
+      const phs=['西(米)','南(米)','深(米)'];
+      const keys=['w','s','d'];
+      const boxes=phs.map((ph,k)=>'<input class="nc-input" style="flex:1;min-width:0;" type="text" name="f_'+ci+'_'+keys[k]+'" value="'+esc(cv[keys[k]])+'" placeholder="'+ph+'">').join('<span style="width:6px;"></span>');
+      return '<div class="nc-span2"><label class="nc-label">'+lbl+'</label><div style="display:flex;gap:10px;">'+boxes+'</div>'+warn+'</div>';
+    }
+    if(control==='textarea'){
+      return '<div class="nc-span2"><label class="nc-label">'+lbl+'</label><textarea class="nc-textarea" style="min-height:72px;" name="f_'+ci+'"'+oninput+' placeholder="'+ph+'">'+val+'</textarea>'+warn+'</div>';
+    }
+    const extra=control==='number'?' min="0" step="1"':'';
+    return '<div><label class="nc-label">'+lbl+'</label><input class="nc-input" type="'+control+'" name="f_'+ci+'" value="'+val+'"'+extra+oninput+' placeholder="'+ph+'">'+warn+'</div>';
+  }).join('');
+}
+// 登记项对话框内：实时校验单个字段长度，超出限度时显示对话框内告警
+function checkEntryLen(name,ci,max){
+  if(!max) return;
+  const root=activeEntryModal||document;
+  const el=root.querySelector('#entry-fields [name="f_'+ci+'"]');
+  const warn=root.querySelector('[id="warn_'+name+'_'+ci+'"]');
+  if(!el) return;
+  const len=el.value.length;
+  if(warn){
+    if(len>max){ warn.style.display='block'; warn.textContent='该字段最多输入 '+max+' 个字，已超出 '+(len-max)+' 个字'; el.classList.add('over'); }
+    else { warn.style.display='none'; el.classList.remove('over'); }
+  }
+}
+let entryModule=-1;   // 当前对话框所在的登记模块下标
+let entryRowIndex=-1; // 修改模式下的行下标；-1 表示新增
+let entrySubmitting=false; // 提交进行中标记：防止新增/修改时连续点击「提交」造成重复提交
+let activeEntryModal=null; // 当前打开的对话框节点（弹层内实际渲染的 .nc-modal，读取输入值时需作用域到该节点，而非隐藏模板）
+// 打开对话框：mode='add' 新增 / 'edit' 修改
+function openEntryDialog(mi,ri,mode){
+  if(!ensureLayer()) return;
+  entrySubmitting=false;       // 重新打开时解除上一次可能的提交锁
+  activeEntryModal=null;       // 先清空，使初始化字段长度校验作用在原始模板上
+  const name=modules[mi];
+  const row=(mode==='edit')?(registrations[name]||[])[ri]:null;
+  entryModule=mi; entryRowIndex=(mode==='edit')?ri:-1;
+  const title=(mode==='edit'?'修改：':'新增数据项：')+name;
+  $('entry-fields').innerHTML=buildEntryFields(name,row);
+  const fmap=moduleFieldMaps[name]||{};
+  // 以 HTML 字符串形式传入弹层内容（而非 DOM/克隆节点）：
+  // layui 对字符串内容会直接插入弹层，渲染稳定，且可反复打开；
+  // 同时保留 .nc-modal 外层结构，并以内联 style="display:block" 覆盖模板默认的 display:none，确保对话框正常显示。
+  const tpl=document.getElementById('entry-modal');
+  let html=tpl.outerHTML;
+  html=html.replace(/\sid="entry-modal"/,'');                              // 去掉外层 id，避免与隐藏模板重复
+  html=html.replace('class="nc-modal"','class="nc-modal" style="display:block"'); // 覆盖默认 display:none
+  const layerCfg={type:1,title:title,skin:'nc-skin',area:['680px','auto'],maxHeight:560,shade:.5,content:html};
+  if(mode==='edit'&&!(row&&row.dbId)){
+    // 无主键的示例行无法调用修改接口，只做本地编辑
+    layerCfg.title=title+'（示例行，仅本地修改）';
+  }
+  const idx=layer.open(layerCfg);
+  // 记录弹层中实际渲染的对话框节点，供取值/校验作用域使用（避免读到隐藏模板副本）
+  const layero=document.getElementById('layui-layer'+idx);
+  activeEntryModal=layero?layero.querySelector('.nc-modal'):null;
+  // 以弹层内实际节点为作用域，初始化各字段长度提示（覆盖模板副本的告警）
+  if(activeEntryModal){
+    dataCols(name).forEach((col,ci)=>{
+      const field=Object.keys(fmap).find(k=>fmap[k]===col);
+      if(fieldMaxLen[field]) checkEntryLen(name,ci,fieldMaxLen[field]);
+    });
+  }
+}
+function closeEntryModal(){ activeEntryModal=null; layer&&layer.closeAll('page'); }
+// 读取对话框输入值（与表头列一一对应）
+function readEntryValues(name){
+  const root=activeEntryModal||document; // 读取实际打开的克隆对话框中的输入，而非已被移除/失焦的原始模板
+  const cols=dataCols(name);
+  const fmap=moduleFieldMaps[name]||{};
+  return cols.map((c,ci)=>{
+    const field=Object.keys(fmap).find(k=>fmap[k]===c);
+    if(field==='coord' && coordThreeBoxModules[name]){
+      // 坐标（米）合成列：读取西/南/深三个文本框并合并为"西:x 南:y 深:z"（仅小件登记）
+      const w=root.querySelector('#entry-fields [name="f_'+ci+'_w"]');
+      const s=root.querySelector('#entry-fields [name="f_'+ci+'_s"]');
+      const d=root.querySelector('#entry-fields [name="f_'+ci+'_d"]');
+      return combineCoord(w?String(w.value).trim():'', s?String(s.value).trim():'', d?String(d.value).trim():'');
+    }
+    const el=root.querySelector('#entry-fields [name="f_'+ci+'"]');
+    return el?String(el.value).trim():'';
+  });
+}
+function submitEntry(){
+  if(!ensureLayer()) return;
+  if(entrySubmitting) return;          // 已在提交中：忽略重复点击，避免重复提交造成重复数据项
+  const mi=entryModule;
+  if(mi<0){ closeEntryModal(); return; }
+  const name=modules[mi];
+  const src=moduleSource[name]||{};
+  const root=activeEntryModal||document;
+  const vals=readEntryValues(name);
+  const fmap=moduleFieldMaps[name]||{};
+  const cols=dataCols(name);
+  // 必填校验：编号类字段（标识登记项唯一性的编码/号）不能为空，为空则聚焦并提示，阻断提交
+  for(let ci=0; ci<cols.length; ci++){
+    const col=cols[ci];
+    const field=Object.keys(fmap).find(k=>fmap[k]===col);
+    if((requiredFields.has(field) || (moduleNameAsCategory[name] && field==='sampleName')) && vals[ci]===''){
+      const el=root.querySelector('#entry-fields [name="f_'+ci+'"]');
+      if(el){ el.focus(); el.classList.add('over'); }
+      layer&&layer.msg('「'+col+'」为必填项，请填写后再提交',{icon:0}); return;
+    }
+  }
+  // 字段长度校验：对照数据库列长度，超出则对话框内已实时告警，这里再次拦截提交并聚焦该字段
+  for(let ci=0; ci<cols.length; ci++){
+    const col=cols[ci];
+    const field=Object.keys(fmap).find(k=>fmap[k]===col);
+    const max=fieldMaxLen[field];
+    const v=vals[ci];
+    if(max && v && v.length>max){
+      checkEntryLen(name,ci,max);
+      const el=root.querySelector('#entry-fields [name="f_'+ci+'"]');
+      if(el) el.focus();
+      layer&&layer.msg('「'+col+'」内容过长，最多可输入 '+max+' 个字符',{icon:0}); return;
+    }
+  }
+  // 数量列做数值校验（允许留空）
+  const qIdx=cols.findIndex(col=>fmap.quantity===col);
+  if(qIdx>-1 && vals[qIdx]!=='' && !/^\d+$/.test(vals[qIdx])){
+    layer&&layer.msg('数量需填写非负整数',{icon:0}); return;
+  }
+  const isEdit=entryRowIndex>-1;
+  const row=isEdit?(registrations[name]||[])[entryRowIndex]:null;
+  const dbId=row&&row.dbId?row.dbId:null;
+
+  const done=function(msg){
+    closeEntryModal();
+    layer&&layer.msg(msg,{icon:1});
+    fetchDetail('');   // 重新拉取详情，保证列表与后端一致
+  };
+  // 新增 / 修改：有探方编号且（新增 或 修改有主键）时调用对应后端接口
+  const ep=moduleEndpoints[src.type];
+  if(ep && trenchCode && (isEdit?dbId:true)){
+    const btn=activeEntryModal?activeEntryModal.querySelector('.nc-modal-foot .nc-btn-primary'):null;
+    entrySubmitting=true;                  // 进入提交态：锁定，直到请求结束（成功/失败）才解锁
+    if(btn){ btn.disabled=true; btn.style.opacity='.6'; }
+    const body=buildRegisterBody(name,vals,isEdit?dbId:null);
+    // 读取对话框中的「序号」字段，随请求提交（后端优先采用前端值，为空则回退到 count+1）
+    const seqEl=root.querySelector('#entry-fields [name="f_seqno"]');
+    if(seqEl){
+      const sv=String(seqEl.value).trim();
+      if(sv!=='' && /^\d+$/.test(sv)){ body.seqNo=Number(sv); }
+    }
+    const url=isEdit?ep.update:ep.add;
+    fetch(url,{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+      .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+      .then(()=>{ if(!isEdit) modulePage[mi]=Number.MAX_SAFE_INTEGER; done(isEdit?'修改成功':'新增成功'); })
+      .catch(e=>layer&&layer.msg((isEdit?'修改失败：':'新增失败：')+e.message,{icon:2}))
+      .finally(function(){ entrySubmitting=false; if(btn){ btn.disabled=false; btn.style.opacity=''; } });
+    return;
+  }
+  // 兜底：无探方编号或无主键（示例行）时仅更新本地视图
+  if(isEdit){ registrations[name][entryRowIndex].cells=vals; }
+  else{ registrations[name].push({cells:vals,dbId:null,regType:src.type==='reg'?src.regType:null}); modulePage[mi]=Math.max(1,Math.ceil(registrations[name].length/MODULE_PAGE_SIZE)); }
+  renderModuleBody(mi);
+  closeEntryModal();
+  layer&&layer.msg(isEdit?'修改成功':'新增成功',{icon:1});
+}
+// 新增数据项（兼容旧调用）
+function openEntryModal(mi){ openEntryDialog(mi,-1,'add'); }
+// 修改登记项：回填该行数据后弹出对话框
+function editRow(mi,ri){ openEntryDialog(mi,ri,'edit'); }
+// 删除登记项：先确认，确定后调用 /trench/deleteRegister（逻辑删除）
+function deleteRow(mi,ri){
+  if(!ensureLayer()) return;
+  const name=modules[mi];
+  const row=(registrations[name]||[])[ri];
+  if(!row) return;
+  const src=moduleSource[name]||{};
+  const removeLocal=function(){ registrations[name].splice(ri,1); renderModuleBody(mi); };
+  // 无主键的示例行（或未传入探方编号）：本地移除即可
+  if(!row.dbId || !trenchCode || !moduleEndpoints[src.type]){
+    layer&&layer.confirm('确定删除该条登记数据吗？删除后不可恢复。',{title:'删除确认',skin:'nc-skin',btn:['确定删除','取消']},function(){
+      removeLocal(); closeEntryModal(); layer&&layer.msg('已删除',{icon:1});
+    });
+    return;
+  }
+  // 有主键：调用对应类型的删除接口（逻辑删除）
+  const url=moduleEndpoints[src.type].remove;
+  layer&&layer.confirm('确定删除该条登记数据吗？删除后不可恢复。',{title:'删除确认',skin:'nc-skin',btn:['确定删除','取消']},function(){
+    fetch(url+'?dbId='+encodeURIComponent(row.dbId),{method:'POST',credentials:'include'})
+      .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+      .then(()=>{ removeLocal(); closeEntryModal(); layer&&layer.msg('删除成功',{icon:1}); })
+      .catch(e=>layer&&layer.msg('删除失败：'+e.message,{icon:2}));
+  });
+}
+// 基本信息「发掘经过」实时长度校验（上限 1000，取自 EXCAV_PROCESS varchar(1000)）
+function checkBasicLen(){
+  const el=document.querySelector('[name="excaProcess"]');
+  const warn=document.getElementById('warn-excaProcess');
+  if(!el) return;
+  const max=1000, len=el.value.length;
+  if(warn){
+    if(len>max){ warn.style.display='block'; warn.textContent='该字段最多输入 '+max+' 个字，已超出 '+(len-max)+' 个字'; el.classList.add('over'); }
+    else { warn.style.display='none'; el.classList.remove('over'); }
+  }
+}
+// 「保存并返回列表」：仅保存探方基本信息（发掘经过）到后端，随后返回列表
+function saveSquare(e){
+  e.preventDefault();
+  const tc=trenchCode||code;
+  const procEl=document.querySelector('[name="excaProcess"]');
+  const proc=procEl.value;
+  if(!tc){ layer&&layer.msg('缺少探方编号，无法保存',{icon:0}); return; }
+  if(proc.length>1000){ checkBasicLen(); procEl.focus(); layer&&layer.msg('发掘经过内容过长，最多可输入 1000 个字符',{icon:0}); return; }
+  fetch('/ncyz/trench/updateTrenchInfo',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({trenchCode:tc,excaProcess:proc})})
+    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
+    .then(()=>{ layer&&layer.msg('已保存',{icon:1}); setTimeout(()=>{location.href='excavation-list?updated='+encodeURIComponent(tc);},400); })
+    .catch(err=>{ layer&&layer.msg('保存失败：'+err.message,{icon:2}); });
+}
+
+// 只读/查看模式（指导老师，或来自审批中心）：隐藏“保存/查看审批/发起初审/发起终审/撤销审批”；
+// 列表“查看”态保留“返回列表”；审批中心待办(fromApproval=1)进入时连“返回列表”也隐藏，顶部不显示任何按钮，
+// 与遗迹 relic-edit 一致，底部审批流板块提供通过/驳回。发掘经过置只读，其余新增/修改/删除/上传控件由 body.nc-readonly 的 CSS 隐藏
+function applyReadonlyMode(){
+  if(CAN_EDIT && !APPROVAL_FROM_APPROVAL) return;
+  document.body.classList.add('nc-readonly');
+  const sb=$('btn-save'); if(sb) sb.style.display='none';
+  ['btn-view-approval','btn-submit-initial','btn-submit-final','btn-withdraw'].forEach(function(id){ const el=$(id); if(el) el.style.display='none'; });
+  // 审批中心待办进入：不显示“返回列表”（列表“查看”态仍保留）
+  if(APPROVAL_FROM_APPROVAL){ const bb=$('btn-back-list'); if(bb) bb.style.display='none'; }
+  const proc=document.querySelector('[name="excaProcess"]'); if(proc) proc.readOnly=true;
+}
+// 解除审批锁定：撤销审批后状态由 1/3 变为「已撤销」(8)，需移除 body.nc-readonly、锁定提示条与字段只读，
+// 恢复保存/查看审批按钮，使页面重新可编辑。审批相关按钮的显隐统一由 renderApprovalBar 按最新状态决定。
+function clearApprovalLock(){
+  document.body.classList.remove('nc-readonly');
+  ['excaProcess','name','period','plan','section','openLayer','excavMethod','disturbSituation','accumFeature','relicRelation'].forEach(function(n){
+    const el=document.querySelector('[name="'+n+'"]');
+    if(el){ el.readOnly=false; if(el.tagName==='SELECT') el.disabled=false; }
+  });
+  const tip=$('approval-lock-tip'); if(tip&&tip.parentNode) tip.parentNode.removeChild(tip);
+  ['btn-save','btn-view-approval'].forEach(function(id){ const el=$(id); if(el) el.style.display=''; });
+}
+// 审批中/终审中/已通过锁定：非领队禁止修改该探方。复用 body.nc-readonly 的 CSS 隐藏新增/修改/删除/上传控件，
+// 同时隐藏保存按钮，并将可编辑字段置只读，顶部插入提示条（初审中/终审中时提示可撤销审批）。
+function applyApprovalLock(bizName,status){
+  document.body.classList.add('nc-readonly');
+  const sb=$('btn-save'); if(sb) sb.style.display='none';
+  // 发起审批/发起终审按钮的显隐与置灰交由 renderApprovalBar 统一控制（按角色与审批状态），此处不再隐藏，避免只读/锁定态下按钮“消失”
+  ['excaProcess','name','period','plan','section','openLayer','excavMethod','disturbSituation','accumFeature','relicRelation'].forEach(function(n){
+    const el=document.querySelector('[name="'+n+'"]'); if(el){ el.readOnly=true; if(el.tagName==='SELECT') el.disabled=true; }
+  });
+  let tip=document.getElementById('approval-lock-tip');
+  if(!tip){
+    tip=document.createElement('div'); tip.id='approval-lock-tip';
+    tip.style.cssText='background:#fff4e5;border:1px solid #f0c98a;color:#9a5b00;padding:8px 14px;font-size:13px;margin:10px 14px;border-radius:6px;';
+    const host=document.querySelector('.nc-content')||document.body;
+    host.insertBefore(tip, host.firstChild);
+  }
+  if(status===1||status===3){
+    tip.textContent='该'+(bizName||'数据')+'处于初审中/终审中状态，仅领队可修改；如需修改内容，可点击右上角「撤销审批」，撤销后即可编辑并重新发起初审。';
+  }else{
+    tip.textContent='该'+(bizName||'数据')+'已通过审批，仅领队可修改，您当前角色无修改权限。';
+  }
+}
+// 根据探方编号调用 selectDetailByTrenchCode 拉取详情并渲染
+function applyDetail(detail){
+  const info=detail&&detail.trenchInfo;
+  // ★ 按详情返回的「探方负责人编码」重算编辑权限：学生/组长仅本人数据可编辑、可发起审批，不含组员数据
+  DATA_OWNER_CODE=(info && info.leaderCode)||'';
+  CAN_EDIT=BASE_CAN_EDIT && isDataOwner();
+  // 每次按最新详情重算可编辑态：先解除上一次的审批锁定（撤销后 1/3 → 8 必须解除，否则学生仍被只读锁住），
+  // 再由 applyReadonlyMode 与状态锁按当前角色/状态重新应用，保证重复渲染幂等。
+  clearApprovalLock();
+  if(info){
+    $('current-square-code').textContent=info.trenchCode||'-';
+    setVal('year',info.year);setVal('area',info.areaCode);setVal('code',info.trenchCode);setVal('excavator',info.leaderName);
+    setVal('excaProcess',info.excaProcess);
+    checkBasicLen();
+  }
+  // 只读角色：隐藏一切编辑控件（保存按钮、新增/修改/删除/上传）
+  applyReadonlyMode();
+  // 初审中(1)/终审中(3)/已通过(4)：角色感知锁定（与后端 DataPermissionService.assertTrenchEditableByStatus 一致）
+  // - 领队(role=1)：所有状态（含已撤销8）均可编辑；审批按钮显隐由 renderApprovalBar 按角色(学生/组长)与状态统一控制
+  // - 其他角色（含学生/组长）：上述三态整体只读锁定；申请人(学生/组长)可在 1/3 态「撤销审批」回到已撤销(8) 后重新编辑并发起初审
+  // 必须在渲染登记模块/文档附件之前确定 body.nc-readonly：否则“新增数据项”按钮与统计表“暂无XXX”空态的 CSS 不生效
+  if(info && (info.status===1 || info.status===3 || info.status===4)){
+    if(CURRENT_ROLE!==1){
+      // 非领队（含学生）：整体只读锁定（隐藏保存/新增/上传，字段只读）
+      applyApprovalLock('探方',info.status);
+    }
+  }
+  renderRecordAttachment((detail&&detail.attachments||[]).find(a=>a.fileType===1));
+  buildRegistrations(detail);
+  renderModules();
+  // 渲染统计表模块（四个表格的上传组件，标题行显示表格名称）
+  renderDocModules();
+  // 渲染四个统计/登记表附件（已存在则显示文件卡片+删除，否则显示上传组件/暂无XXX）
+  docModules.forEach(name=>{
+    renderDocAttachment(name,(detail&&detail.attachments||[]).find(a=>a.fileType===docFileTypes[name]));
+  });
+  // 渲染影像资料四个 tab 的已上传文件列表（图片6/绘图7/视频8/三维建模9）
+  renderMediaAttachments(detail);
+  // 负责人判定完成后重渲染审批栏，确保「发起初审/终审/撤销」按钮按数据负责人显隐
+  loadApproval();
+}
+function loadDetail(){
+  // 阻止在页面空白处拖放文件时浏览器直接打开/跳转（投放仅在各上传区内生效）
+  document.addEventListener('dragover',function(e){ e.preventDefault(); });
+  document.addEventListener('drop',function(e){ e.preventDefault(); });
+  bindRecordUpload();   // 绑定发掘记录上传（fileType=1）
+  bindMediaUploads();   // 绑定影像资料上传（图片6/绘图7/视频8/三维建模9）
+  $('current-user').textContent=localStorage.getItem('nanchenCurrentUser')||'nanchen-team';
+  // 只读角色：尽早隐藏保存按钮与上传控件（详情返回后 applyDetail 会再次确认）
+  applyReadonlyMode();
+  // 先以兜底数据渲染，避免接口慢/失败白屏
+  $('current-square-code').textContent=code;
+  setVal('year',year);setVal('area',area);setVal('code',code);setVal('excavator',person);
+  // 不自动填充假数据：发掘经过初始留空，待接口返回真实数据后由 applyDetail 回填（无则返回空）
+  document.querySelector('[name="excaProcess"]').value='';
+  buildRegistrations(null);
+  renderModules();
+  renderDocModules();   // 统计表模块：四个表格的上传组件（标题行显示表格名称）
+
+  if(!trenchCode){
+    $('current-square-code').textContent='缺少探方编号';
+    layer&&layer.msg('缺少探方编号参数 trenchCode，无法加载详情',{icon:0});
+    return;   // 没有探方编号：保持空占位，不显示任何假数据
+  }
+  fetchDetail();   // 静默加载详情，不弹成功提示
+}
+// 拉取探方详情并渲染（msg 为成功提示，可空）
+function fetchDetail(msg){
+  fetch('/ncyz/trench/selectDetailByTrenchCode?trenchCode='+encodeURIComponent(trenchCode),{credentials:'include'})
+    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(res=>{
+      const detail=res&&res.data;   // GlobalResponseBodyAdvice 包裹为 {code,message,data}
+      if(detail){ applyDetail(detail); if(msg) layer&&layer.msg(msg,{icon:1}); }
+      else { layer&&layer.msg('未查询到探方 '+trenchCode+' 的详情',{icon:0}); }
+    })
+    .catch(err=>{ layer&&layer.msg('加载详情失败：'+err.message,{icon:2}); });
+}
+// ---------- 审批流集成（探方） ----------
+const APPROVAL_BIZ_TYPE='trench';
+const APPROVAL_BIZ_ID=trenchCode;          // 探方以探方编号作为审批业务标识
+const APPROVAL_TASK_ID=params.get('taskId');          // 从审批中心带入的待办节点主键
+const APPROVAL_FROM_APPROVAL=params.get('fromApproval')==='1';  // 标记：来自审批中心“查看”
+const APPROVAL_ROLE=Number(localStorage.getItem('nanchenCurrentRole')||0);
+// CURRENT_USER_CODE 已在脚本前部统一定义（读 nanchenCurrentUserCode，兼容旧键），用于判定审批单原申请人与数据负责人
+// 8=已撤销（探方申请人(学生/组长)在初审中/终审中主动撤销审批流后的状态，可编辑、可重新发起初审）
+const APPROVAL_STATUS_TEXT={0:'保存',1:'初审中',2:'初审通过待终审',3:'终审中',4:'已通过',6:'初审驳回',7:'终审驳回',8:'已撤销'};
+const APPROVAL_STATUS_CLASS={0:'c-gray',1:'c-blue',2:'c-orange',3:'c-blue',4:'c-green',6:'c-red',7:'c-red',8:'c-slate'};
+const APPROVAL_TASK_TEXT={0:'待审批',1:'已通过',2:'已驳回'};
+const APPROVAL_ACTION_TEXT={'SUBMIT_INITIAL':'发起初审','SUBMIT_FINAL':'发起终审','APPROVE':'通过','REJECT':'驳回','WITHDRAW':'撤销审批'};
+
+// 从审批中心或列表“查看”进入时，本页作为「探方详情/审核」展示：applyReadonlyMode() 隐藏保存/查看审批/发起初审/发起终审/撤销审批；
+// 列表“查看”保留“返回列表”，审批中心待办(fromApproval=1)进入时连“返回列表”也隐藏、顶部不显示任何按钮（与遗迹一致）；
+// 底部审批流板块提供通过/驳回。学生自己在初审中/终审中进入编辑页时，顶部额外显示「撤销审批」。
+
+function loadApproval(){
+  if(!APPROVAL_BIZ_ID){ return; }
+  fetch('/ncyz/approval/detail?bizType='+APPROVAL_BIZ_TYPE+'&bizId='+encodeURIComponent(APPROVAL_BIZ_ID),{credentials:'include'})
+    .then(r=>r.json()).then(res=>{ renderApprovalBar((res&&res.data)||null); })
+    .catch(()=>{});
+}
+function renderApprovalBar(detail){
+  const inst=(detail&&detail.instance)||null;
+  const status=(inst&&inst.status!=null)?inst.status:0;
+  const badge=$('approval-status');
+  if(badge){ badge.textContent='审批状态：'+(APPROVAL_STATUS_TEXT[status]||'保存'); badge.className='nc-approval-badge '+(APPROVAL_STATUS_CLASS[status]||'c-gray'); }
+  // 审批动作仅学生(role4)/组长(role3)、非审批中心查看态、且为审批单原申请人时开放；后端再做角色/申请人/状态三重校验。
+  // 状态与动作一一对应：0/6/撤销初审(8轮次1) → 发起初审；2/7/撤销终审(8轮次2) → 只可发起终审；1/3 → 可撤销审批流；
+  // 4(已通过) 与其余状态不显示任何审批动作按钮（领队在所有状态都可编辑，但审批动作仍只归学生/组长）。
+  // 「已撤销」(8) 按审批单 currentRound 区分：撤销终审时初审结果保留，不允许回到初审，只能重新发起终审。
+  const isApplicant=!inst||!inst.applicantCode||!CURRENT_USER_CODE||inst.applicantCode===CURRENT_USER_CODE;
+  // ★ 追加数据负责人判断：学生/组长仅能对「探方负责人 = 本人」的数据发起/撤销审批，不含组员数据
+  const canAct=(CURRENT_ROLE===3||CURRENT_ROLE===4)&&!APPROVAL_FROM_APPROVAL&&isApplicant&&isDataOwner();
+  const round=(inst&&inst.currentRound!=null)?inst.currentRound:1;
+  const finalWithdrawn=(status===8 && round===2);
+  const showInit=canAct&&(status===0||status===6||status===8)&&!finalWithdrawn;
+  const showFinal=canAct&&((status===2||status===7)||finalWithdrawn);
+  const showWithdraw=canAct&&(status===1||status===3);
+  const bInit=$('btn-submit-initial'), bFinal=$('btn-submit-final'), bWithdraw=$('btn-withdraw');
+  if(bInit) bInit.style.display=showInit?'inline-flex':'none';
+  if(bFinal) bFinal.style.display=showFinal?'inline-flex':'none';
+  if(bWithdraw) bWithdraw.style.display=showWithdraw?'inline-flex':'none';
+  // 双保险：即便按钮显示，也按状态禁用（与后端 submitInitial/submitFinal/withdraw 的守卫一致）
+  const allowInit=(status===0||status===6||status===8)&&!finalWithdrawn;   // 终审已撤销时禁止发起初审
+  const allowFinal=(status===2||status===7)||finalWithdrawn;                // 初审通过待终审/终审驳回/终审已撤销 只可发起终审
+  if(bInit){ bInit.disabled=!allowInit; bInit.classList.toggle('nc-btn-disabled',!allowInit); }
+  if(bFinal){ bFinal.disabled=!allowFinal; bFinal.classList.toggle('nc-btn-disabled',!allowFinal); }
+}
+function submitApproval(endpoint, confirmText, title){
+  if(!APPROVAL_BIZ_ID||!ensureLayer()) return;
+  layer.confirm(confirmText,{title:title,btn:['确认发起','取消']},function(){
+    fetch('/ncyz/approval/'+endpoint,{method:'POST',credentials:'include',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'bizType='+APPROVAL_BIZ_TYPE+'&bizId='+encodeURIComponent(APPROVAL_BIZ_ID)})
+      .then(r=>r.json()).then(res=>{ if(res&&res.code==='00000'){ layer.msg('已发起',{icon:1}); loadApproval(); } else { layer.msg((res&&res.message)||'操作失败',{icon:2}); } })
+      .catch(err=>layer.msg('操作失败：'+err.message,{icon:2}));
+  });
+}
+function doSubmitInitial(){ submitApproval('submitInitial','确认发起初审？提交后将由指导老师与领队依次审批。','发起初审'); }
+function doSubmitFinal(){ submitApproval('submitFinal','确认发起终审？提交后将由指导老师与领队依次终审。','发起终审'); }
+// 撤销审批流（申请人(学生/组长)在初审中/终审中可见）：作废待审批节点 → 状态置「已撤销」→ 刷新页面恢复可编辑
+function doWithdraw(){
+  if(!APPROVAL_BIZ_ID||!ensureLayer()) return;
+  layer.confirm('确认撤销该探方的审批流吗？撤销后当前待审批节点将作废，状态变为「已撤销」，您可继续编辑并重新发起初审。',{title:'撤销审批',btn:['确认撤销','取消']},function(){
+    fetch('/ncyz/approval/withdraw',{method:'POST',credentials:'include',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'bizType='+APPROVAL_BIZ_TYPE+'&bizId='+encodeURIComponent(APPROVAL_BIZ_ID)})
+      .then(r=>r.json()).then(function(res){
+        if(res&&res.code==='00000'){ layer.msg('已撤销审批',{icon:1}); setTimeout(function(){location.reload();},400); }
+        else { layer.msg((res&&res.message)||'撤销失败',{icon:2}); }
+      })
+      .catch(function(err){ layer.msg('撤销失败：'+err.message,{icon:2}); });
+  });
+}
+function viewApproval(){
+  if(!APPROVAL_BIZ_ID||!ensureLayer()) return;
+  fetch('/ncyz/approval/detail?bizType='+APPROVAL_BIZ_TYPE+'&bizId='+encodeURIComponent(APPROVAL_BIZ_ID),{credentials:'include'})
+    .then(r=>r.json()).then(res=>{ renderApprovalModal((res&&res.data)||null); });
+}
+// 审批详情弹窗宽度自适应屏幕：小屏时收窄以免溢出，宽屏时不超过 960px（保持可读性）
+function approvalModalArea(){
+  var vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+  var w = vw - 40;
+  if(w > 960) w = 960;
+  if(w < 320) w = 320;
+  return [w+'px','72%'];
+}
+function renderApprovalModal(detail){
+  const inst=(detail&&detail.instance)||null;
+  const tasks=(detail&&detail.tasks)||[];
+  let html='<div class="nc-apr-modal">';
+  if(!inst){
+    html+='<div class="nc-flow-empty">该探方尚未发起审批。</div>';
+  } else {
+    const status=inst.status!=null?inst.status:0;
+    const submitTime=fmtChinaTime(inst.createTime)||'-';
+    // 状态徽标 + 提交人/提交时间（与页面顶部审批条、底部审批流板块同一套令牌）
+    html+='<div class="nc-flow-submit" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">';
+    html+='<span class="nc-approval-badge '+(APPROVAL_STATUS_CLASS[status]||'c-gray')+'">审批状态：'+(APPROVAL_STATUS_TEXT[status]||'保存')+'</span>';
+    html+='<span>提交人：'+(inst.applicantName||'-')+'　提交时间：'+submitTime+'</span>';
+    html+='</div>';
+    // 审批进度：逐个节点，待审批/已通过/已驳回分别套用 current/done/rejected 样式
+    html+='<div class="nc-flow-note">审批进度</div>';
+    if(!tasks.length){
+      html+='<div class="nc-flow-empty">暂无审批节点</div>';
+    } else {
+      html+='<div class="nc-flow-list">';
+      tasks.forEach(function(t){
+        const ts=t.status!=null?t.status:0;
+        const cls='nc-flow-node '+(ts===1?'done':(ts===2?'rejected':'current'));
+        const sc='nc-flow-state '+(ts===1?'s-done':(ts===2?'s-rejected':'s-pending'));
+        const time=fmtChinaTime(t.approveTime||t.createTime)||'-';
+        html+='<div class="'+cls+'">';
+        html+='<div class="nc-flow-head"><span class="nc-flow-stage">第'+(t.round||1)+'轮 · '+(t.stageLabel||'')+'</span><span class="'+sc+'">'+(APPROVAL_TASK_TEXT[ts]||'')+'</span></div>';
+        html+='<div class="nc-flow-meta"><span>审批人：'+(t.approverName||'-')+'</span><span>时间：'+time+'</span></div>';
+        if(t.opinion) html+='<div class="nc-flow-opinion">意见：'+esc(t.opinion)+'</div>';
+        html+='</div>';
+      });
+      html+='</div>';
+    }
+  }
+  html+='</div>';
+  layer.open({type:1,title:'审批详情 · '+APPROVAL_BIZ_ID,skin:'nc-skin',shade:.4,area:approvalModalArea(),content:html});
+}
+// 页面初始化入口统一移到脚本最末尾调用（见文件尾部）：必须等所有 const / 配置对象初始化完成，
+// 否则 loadDetail() 内同步的 renderModules() 会在 IMPORT_CONFIGS 的暂时性死区内访问它，
+// 抛 ReferenceError 中断脚本，导致登记模块全部空白。
+
+// ---------- 审批流板块（从审批中心进入后，在页面底部渲染当前审批环节/时间/审批人，并提供通过/驳回） ----------
+function loadApprovalFlow(){
+  if(!APPROVAL_FROM_APPROVAL || !APPROVAL_BIZ_ID){ return; }
+  fetch('/ncyz/approval/detail?bizType='+APPROVAL_BIZ_TYPE+'&bizId='+encodeURIComponent(APPROVAL_BIZ_ID),{credentials:'include'})
+    .then(r=>r.json()).then(res=>{ renderApprovalFlow((res&&res.data)||null); })
+    .catch(()=>{});
+}
+function renderApprovalFlow(detail){
+  const section=$('approval-flow-section'), content=$('approval-flow-content'), actions=$('approval-flow-actions');
+  if(!section||!content) return;
+  if(!detail || !detail.instance){ section.style.display='none'; return; }
+  const inst=detail.instance;
+  const allTasks=(detail.tasks||[]).slice().sort(function(a,b){ return (a.round||0)-(b.round||0) || (a.nodeNo||0)-(b.nodeNo||0); });
+  // 只展示该业务数据「已经审批过」的历史记录（已通过/已驳回），不再展示将要执行的待审批节点
+  const history=allTasks.filter(function(t){ return (t.status!=null?t.status:0)!==0; });
+  const status=inst.status!=null?inst.status:0;
+  const submitTime=fmtChinaTime(inst.createTime)||'-';
+  let html='<div style="margin-bottom:14px;"><span class="nc-approval-badge '+(APPROVAL_STATUS_CLASS[status]||'c-gray')+'">审批状态：'+(APPROVAL_STATUS_TEXT[status]||'保存')+'</span></div>';
+  html+='<div class="nc-flow-submit">提交人：'+(inst.applicantName||'-')+'　提交时间：'+submitTime+'</div>';
+  html+='<div class="nc-flow-note">以下为该业务数据已完成的审批记录</div>';
+  if(history.length){
+    html+='<div class="nc-flow-list">';
+    history.forEach(function(t){
+      const tstatus=t.status!=null?t.status:0;
+      const tcls='nc-flow-node '+(tstatus===1?'done':'rejected');
+      const time=fmtChinaTime(t.approveTime||t.createTime)||'-';
+      html+='<div class="'+tcls+'">';
+      html+='<div class="nc-flow-head"><span class="nc-flow-stage">第'+(t.round||1)+'轮 · '+(t.stageLabel||'')+'</span><span class="nc-flow-state '+(tstatus===1?'s-done':'s-rejected')+'">'+(APPROVAL_TASK_TEXT[tstatus]||'')+'</span></div>';
+      html+='<div class="nc-flow-meta"><span>审批人：'+(t.approverName||'-')+'</span><span>时间：'+(time||'-')+'</span></div>';
+      if(t.opinion) html+='<div class="nc-flow-opinion">意见：'+esc(t.opinion)+'</div>';
+      html+='</div>';
+    });
+    html+='</div>';
+  } else {
+    html+='<div class="nc-flow-empty">该业务数据暂无已完成的审批记录</div>';
+  }
+  content.innerHTML=html;
+  section.style.display='';
+  // 当前用户是否为该待办节点（taskId 匹配且仍待审批）的审批人：是则显示通过/驳回
+  const pending=(allTasks.find(function(t){ return APPROVAL_TASK_ID && t.dbId===APPROVAL_TASK_ID && t.status===0; }))||null;
+  if(actions){ actions.style.display = pending ? 'flex' : 'none'; }
+}
+function flowApprove(){
+  if(!APPROVAL_TASK_ID||!ensureLayer()) return;
+  layer.confirm('确认通过该审批事项吗？',{title:'审批通过',btn:['确认通过','取消']},function(index){
+    layer.close(index);   // 点击确认后关闭对话框
+    flowDecision('approve','');
+  });
+}
+function flowReject(){
+  if(!APPROVAL_TASK_ID||!ensureLayer()) return;
+  layer.prompt({title:'请输入驳回意见（退回补充）',formType:2},function(op, index){
+    if(!op || !op.trim()){ layer.msg('请填写驳回意见后再提交',{icon:0}); return; }  // 意见为空则留在本对话框
+    layer.close(index);   // 点击确定后关闭对话框
+    flowDecision('reject', op.trim());
+  });
+}
+function flowDecision(action, opinion){
+  const url='/ncyz/approval/'+action+'?taskId='+encodeURIComponent(APPROVAL_TASK_ID)+'&opinion='+encodeURIComponent(opinion||'');
+  fetch(url,{method:'POST',credentials:'include'})
+    .then(r=>r.json()).then(function(res){
+      if(res&&res.code==='00000'){ layer.msg(action==='approve'?'已通过':'已退回',{icon:1}); loadApprovalFlow(); loadApproval(); }
+      else { layer.msg((res&&res.message)||'操作失败',{icon:2}); }
+    })
+    .catch(function(){ layer.msg('操作失败，请重试',{icon:2}); });
+}
+/* ==================== 小件登记 · 批量导入 ====================
+   方案：本地化 SheetJS(lib/xlsx.full.min.js) 在浏览器解析 .xlsx/.xls/.csv，预览确认后
+   串行调用现有 /ncyz/trench/addSmallFindRegister 逐条落库。零后端改动、无需重启；
+   序号以文件「序号」列为准（无该列时按导入行序从 1 开始），提交时随 body.seqNo 传入，后端优先采用。 */
+(function(global){
+'use strict';
+function norm(v){
+  if(v==null) return '';
+  return String(v).replace(/[\u00a0\u3000]/g,' ').replace(/\s+/g,' ').trim();
+}
+function halfWidth(s){
+  return String(s)
+    .replace(/[\uFF10-\uFF19]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);})
+    .replace(/\uFF0E/g,'.').replace(/\uFF0C/g,',').replace(/\uFF0D/g,'-');
+}
+/* 数值清洗：兼容 "0,9"（逗号小数）、"4.32（东）"（括号备注）、全角数字 */
+function toNum(v){
+  var s=halfWidth(norm(v));
+  if(!s) return null;
+  s=s.replace(/[（(][^）)]*[）)]/g,'').replace(/[,，]/g,'.');
+  var m=s.match(/-?\d+(?:\.\d+)?/);
+  return m?Number(m[0]):null;
+}
+/* 日期清洗：2026.9.12 / 2026/10/8 / 2026年9月12日 / Date 对象 -> yyyy-MM-dd */
+function toDate(v){
+  if(v==null||v==='') return null;
+  var p=function(n){return (n<10?'0':'')+n;};
+  if(v instanceof Date){
+    if(isNaN(v.getTime())) return null;
+    return v.getFullYear()+'-'+p(v.getMonth()+1)+'-'+p(v.getDate());
+  }
+  var s=halfWidth(norm(v)).replace(/[年月.\/\-]/g,'-').replace(/日/g,'').replace(/-+/g,'-').replace(/^-|-$/g,'');
+  var m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s);
+  if(!m) return null;
+  var y=Number(m[1]),mo=Number(m[2]),d=Number(m[3]);
+  if(mo<1||mo>12||d<1||d>31) return null;
+  return y+'-'+p(mo)+'-'+p(d);
+}
+/* 质地：中文/数字 -> 0石 1骨 2陶 3铜 4铁；未识别返回原文，由调用方写入备注保留信息。
+   刻意不做包含匹配，避免「绿松石」被误判成「石」。 */
+var TEXTURE={'石':0,'骨':1,'陶':2,'铜':3,'铁':4};
+function toTexture(v){
+  var s=norm(v);
+  if(!s) return {code:null,raw:''};
+  if(/^[0-4]$/.test(s)) return {code:Number(s),raw:''};
+  if(TEXTURE[s]!=null) return {code:TEXTURE[s],raw:''};
+  return {code:null,raw:s};
+}
+function toQty(v){
+  var s=norm(v);
+  if(!s) return 1;
+  if(/^\d+$/.test(s)) return Number(s);
+  var n=toNum(v);
+  return (n!=null&&n>=0)?Math.round(n):1;
+}
+/* 与 fieldMaxLen 一致：超长判为错误行，不静默截断，避免写入数据库时被拒绝 */
+var MAX={findCode:20,artifactName:100,rtkCode:20,remark:30,coordWest:10,coordSouth:10,coordDepth:10};
+/* 表头定位 + 列名构造：兼容两行表头（「坐标（米）」合并 + 西/南/深）、单表头 CSV、系统导出的 SpreadsheetML .xls */
+function resolveColumns(aoa){
+  var hIdx=-1;
+  for(var i=0;i<Math.min(aoa.length,8);i++){
+    var line=(aoa[i]||[]).map(function(x){return norm(x).replace(/\s/g,'');}).join('|');
+    if(line.indexOf('出土编号')>=0){ hIdx=i; break; }
+  }
+  if(hIdx<0) return {ok:false,message:'未在表格前 8 行找到「出土编号」表头，请使用标准模板或检查文件。'};
+  var head=(aoa[hIdx]||[]).map(function(x){return norm(x).replace(/[\s\u00a0]/g,'');});
+  var sub=(aoa[hIdx+1]||[]).map(function(x){return norm(x).replace(/[\s\u00a0]/g,'');});
+  var names=head.map(function(h,i){
+    var s=sub[i]||'';
+    if(/^(西|南|深)$/.test(s)) return '坐标'+s;
+    return h||s;
+  });
+  function idx(keys){
+    for(var k=0;k<keys.length;k++){
+      for(var j=0;j<names.length;j++){
+        if(names[j] && names[j].indexOf(keys[k])>=0) return j;
+      }
+    }
+    return -1;
+  }
+  var cols={
+    seq:idx(['序号']), findCode:idx(['出土编号','编号']), artifactName:idx(['器物名称','名称']),
+    texture:idx(['质地']), quantity:idx(['数量']), rtkCode:idx(['RTK','rtk']),
+    w:idx(['坐标西']), s:idx(['坐标南']), d:idx(['坐标深']),
+    date:idx(['日期','时间']), remark:idx(['备注'])
+  };
+  if(cols.w<0) cols.w=idx(['西']);
+  if(cols.s<0) cols.s=idx(['南']);
+  if(cols.d<0) cols.d=idx(['深']);
+  if(cols.findCode<0) return {ok:false,message:'未找到「出土编号」列，请检查表头。'};
+  return {ok:true,headerRow:hIdx,names:names,cols:cols};
+}
+function cell(aoa,r,c){ return c<0?'':(aoa[r]||[])[c]; }
+/* existingCodes：当前探方已存在的出土编号集合，用于重复提示 */
+function parse(aoa,existingCodes){
+  var rc=resolveColumns(aoa);
+  if(!rc.ok) return {ok:false,message:rc.message,rows:[]};
+  var cols=rc.cols, exist=existingCodes||{}, rows=[], skipped=0;
+  for(var r=rc.headerRow+1;r<aoa.length;r++){
+    var line=aoa[r]||[];
+    if(!line.some(function(x){return norm(x)!=='';})) continue;
+    var rawFind=norm(cell(aoa,r,cols.findCode));
+    if(!rawFind){ skipped++; continue; }
+    var warnings=[],errors=[];
+    var tex=toTexture(cell(aoa,r,cols.texture));
+    var remark=norm(cell(aoa,r,cols.remark));
+    if(tex.raw){
+      warnings.push('质地「'+tex.raw+'」不在系统枚举内，已保留到备注');
+      var keep='质地：'+tex.raw;
+      remark=remark?(remark+'；'+keep):keep;
+    }
+    if(remark.length>MAX.remark){
+      remark=remark.slice(0,MAX.remark);
+      warnings.push('备注超过 '+MAX.remark+' 字，已截断');
+    }
+    var body={
+      findCode:rawFind,
+      artifactName:norm(cell(aoa,r,cols.artifactName)),
+      texture:tex.code,
+      quantity:toQty(cell(aoa,r,cols.quantity)),
+      rtkCode:norm(cell(aoa,r,cols.rtkCode)),
+      coordWest:(norm(cell(aoa,r,cols.w))===''?null:String(cell(aoa,r,cols.w))),
+      coordSouth:(norm(cell(aoa,r,cols.s))===''?null:String(cell(aoa,r,cols.s))),
+      coordDepth:(norm(cell(aoa,r,cols.d))===''?null:String(cell(aoa,r,cols.d))),
+      recordDate:toDate(cell(aoa,r,cols.date)),
+      remark:remark||null
+    };
+    if(body.findCode.length>MAX.findCode) errors.push('出土编号超过 '+MAX.findCode+' 字');
+    if(body.artifactName.length>MAX.artifactName) errors.push('器物名称超过 '+MAX.artifactName+' 字');
+    if(body.rtkCode.length>MAX.rtkCode) errors.push('RTK 超过 '+MAX.rtkCode+' 字');
+    var dRaw=norm(cell(aoa,r,cols.date));
+    if(dRaw && !body.recordDate) errors.push('日期「'+dRaw+'」无法识别');
+    rows.push({
+      excelRow:r+1, body:body, warnings:warnings, errors:errors,
+      duplicate:!!(exist && exist[body.findCode]),
+      seq:cols.seq>=0?norm(cell(aoa,r,cols.seq)):''
+    });
+  }
+  return {ok:true,columns:rc.names,cols:cols,headerRow:rc.headerRow,rows:rows,skipped:skipped};
+}
+global.SmallFindImport={norm:norm,toNum:toNum,toDate:toDate,toTexture:toTexture,toQty:toQty,parse:parse,TEXTURE:TEXTURE,MAX:MAX};
+})(typeof window!=='undefined'?window:globalThis);
+
+/* ==================== 陶片、石块登记 · 批量导入解析核心 ====================
+   与小件登记共用同一套弹窗 / 提交流程，但字段与端点不同：
+   - 走 reg 类端点 /ncyz/trench/addRegister，必带 regType（陶片=1 / 石块=2）
+   - 「名称」列是类别选择器，驱动 regType 并写入 sampleName
+   - 「日期」列可能是区间（2026.9.8-9.9），拆成 startDate / endDate
+   - 编号为空的行单独标记，由弹窗「允许导入编号为空的行」决定是否导入 */
+(function(global){
+'use strict';
+function norm(v){
+  if(v==null) return '';
+  return String(v).replace(/[\u00a0\u3000]/g,' ').replace(/\s+/g,' ').trim();
+}
+function halfWidth(s){
+  return String(s)
+    .replace(/[\uFF10-\uFF19]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);})
+    .replace(/\uFF0E/g,'.').replace(/\uFF0C/g,',').replace(/\uFF0D/g,'-');
+}
+function toNum(v){
+  var s=halfWidth(norm(v));
+  if(!s) return null;
+  s=s.replace(/[（(][^）)]*[）)]/g,'').replace(/[,，]/g,'.');
+  var m=s.match(/-?\d+(?:\.\d+)?/);
+  return m?Number(m[0]):null;
+}
+function toQty(v){
+  var s=norm(v);
+  if(!s) return 1;
+  if(/^\d+$/.test(s)) return Number(s);
+  var n=toNum(v);
+  return (n!=null&&n>=0)?Math.round(n):1;
+}
+function ymd(y,m,d){
+  y=Number(y); m=Number(m); d=Number(d);
+  if(!(y>=1900&&y<=2200&&m>=1&&m<=12&&d>=1&&d<=31)) return null;
+  var p=function(n){return (n<10?'0':'')+n;};
+  return y+'-'+p(m)+'-'+p(d);
+}
+/* 日期片段：'2026.9.8' / '9.8'（省略年，用起始年补全） / Date 对象 */
+function datePart(p,defaultYear){
+  if(p==null||p==='') return null;
+  var pp=function(n){return (n<10?'0':'')+n;};
+  if(p instanceof Date){
+    if(isNaN(p.getTime())) return null;
+    return p.getFullYear()+'-'+pp(p.getMonth()+1)+'-'+pp(p.getDate());
+  }
+  var s=halfWidth(norm(p)).replace(/[年月]/g,'.').replace(/日/g,'').replace(/\//g,'.').replace(/\s+/g,'');
+  var m=/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/.exec(s);
+  if(m) return ymd(m[1],m[2],m[3]);
+  var m2=/^(\d{1,2})\.(\d{1,2})$/.exec(s);
+  if(m2&&defaultYear) return ymd(defaultYear,m2[1],m2[2]);
+  return null;
+}
+/* 日期 / 日期区间：单日期 -> start、end=null；区间 2026.9.8-9.9 -> 2026-09-08 ~ 2026-09-09，可跨月 */
+function toDateRange(v){
+  if(v==null||v==='') return {start:null,end:null,raw:''};
+  var raw=norm(String(v));
+  var s=halfWidth(raw).replace(/[年月]/g,'.').replace(/日/g,'').replace(/\//g,'.').replace(/\s+/g,'');
+  var parts=s.split(/[~～—至,，;；]/);
+  if(parts.length===1){
+    var m=/^(\d{4}\.\d{1,2}\.\d{1,2})\s*-\s*(\d{1,2}\.\d{1,2})$/.exec(s);
+    if(m) parts=[m[1],m[2]];
+    else{
+      var m2=/^(\d{4}\.\d{1,2}\.\d{1,2})\s*-\s*(\d{4}\.\d{1,2}\.\d{1,2})$/.exec(s);
+      if(m2) parts=[m2[1],m2[2]];
+    }
+  }
+  var start=datePart(parts[0],null);
+  var end=null;
+  if(parts.length>1){ end=datePart(parts[1],start?start.slice(0,4):null); }
+  return {start:start,end:end,raw:raw};
+}
+/* 「名称」是类别选择器：陶片=1 / 石块=2；未知类别判错误，避免落到其它 regType 后在本模块不显示 */
+var CATEGORY={'陶片':1,'石块':2};
+function toCategory(v){
+  var s=norm(v);
+  if(!s) return {regType:1,sampleName:'',warn:'名称为空，按「陶片」处理',err:''};
+  if(CATEGORY[s]!=null) return {regType:CATEGORY[s],sampleName:s,warn:'',err:''};
+  return {regType:null,sampleName:s,warn:'',err:'名称「'+s+'」不是本模块类别（仅陶片 / 石块）'};
+}
+var MAX={regCode:20,sampleUnit:50,sampleName:20,collector:20,remark:30};
+function resolveColumns(aoa){
+  var hIdx=-1;
+  for(var i=0;i<Math.min(aoa.length,8);i++){
+    var line=(aoa[i]||[]).map(function(x){return norm(x).replace(/[\s\u00a0]/g,'');});
+    if(line.some(function(c){return c==='编号'||c.indexOf('登记编号')>=0;})){ hIdx=i; break; }
+    if(line.indexOf('名称')>=0&&line.indexOf('采集者')>=0){ hIdx=i; break; }
+  }
+  if(hIdx<0) return {ok:false,message:'未在表格前 8 行找到表头（需含「编号」或「名称 + 采集者」列），请使用标准模板。'};
+  var names=(aoa[hIdx]||[]).map(function(x){return norm(x).replace(/[\s\u00a0]/g,'');});
+  function idx(keys){
+    for(var k=0;k<keys.length;k++){
+      for(var j=0;j<names.length;j++){
+        if(names[j]&&names[j].indexOf(keys[k])>=0) return j;
+      }
+    }
+    return -1;
+  }
+  var cols={
+    seq:idx(['序号']), regCode:idx(['登记编号','编号']),
+    sampleUnit:idx(['出土单位','取样单位','位置']), sampleName:idx(['名称','类别']),
+    quantity:idx(['数量']), collector:idx(['采集者','采集人']),
+    date:idx(['日期','起始时间','时间']), remark:idx(['备注'])
+  };
+  if(cols.regCode<0) return {ok:false,message:'未找到「编号」列，请检查表头。'};
+  return {ok:true,headerRow:hIdx,names:names,cols:cols};
+}
+function cell(aoa,r,c){ return c<0?'':(aoa[r]||[])[c]; }
+function parse(aoa,existingCodes){
+  var rc=resolveColumns(aoa);
+  if(!rc.ok) return {ok:false,message:rc.message,rows:[]};
+  var cols=rc.cols, exist=existingCodes||{}, rows=[], skipped=0;
+  for(var r=rc.headerRow+1;r<aoa.length;r++){
+    var line=aoa[r]||[];
+    if(!line.some(function(x){return norm(x)!=='';})){ skipped++; continue; }
+    var regCode=norm(cell(aoa,r,cols.regCode));
+    var cat=toCategory(cell(aoa,r,cols.sampleName));
+    var dr=toDateRange(cell(aoa,r,cols.date));
+    var body={
+      regType:cat.regType, regCode:regCode||null,
+      sampleUnit:norm(cell(aoa,r,cols.sampleUnit))||null, sampleName:cat.sampleName||null,
+      quantity:toQty(cell(aoa,r,cols.quantity)), collector:norm(cell(aoa,r,cols.collector))||null,
+      startDate:dr.start, endDate:dr.end, remark:norm(cell(aoa,r,cols.remark))||null
+    };
+    var warnings=[],errors=[];
+    if(cat.warn) warnings.push(cat.warn);
+    if(cat.err) errors.push(cat.err);
+    if(dr.raw&&!dr.start) errors.push('日期「'+dr.raw+'」无法识别');
+    if(dr.start&&dr.end&&dr.end<dr.start) warnings.push('结束时间早于起始时间，请核对');
+    if(regCode.length>MAX.regCode) errors.push('编号超过 '+MAX.regCode+' 字');
+    if(body.sampleUnit&&body.sampleUnit.length>MAX.sampleUnit) errors.push('出土单位超过 '+MAX.sampleUnit+' 字');
+    if(body.sampleName&&body.sampleName.length>MAX.sampleName) errors.push('名称超过 '+MAX.sampleName+' 字');
+    if(body.collector&&body.collector.length>MAX.collector) errors.push('采集者超过 '+MAX.collector+' 字');
+    if(body.remark&&body.remark.length>MAX.remark) errors.push('备注超过 '+MAX.remark+' 字');
+    rows.push({
+      excelRow:r+1, body:body, warnings:warnings, errors:errors,
+      emptyKey:!regCode, duplicate:regCode?!!exist[regCode]:false,
+      seq:cols.seq>=0?norm(cell(aoa,r,cols.seq)):'', dateRaw:dr.raw
+    });
+  }
+  return {ok:true,columns:rc.names,cols:cols,headerRow:rc.headerRow,rows:rows,skipped:skipped};
+}
+global.PotteryImport={
+  norm:norm,toNum:toNum,toQty:toQty,toDateRange:toDateRange,toCategory:toCategory,
+  parse:parse,CATEGORY:CATEGORY,MAX:MAX
+};
+})(typeof window!=='undefined'?window:globalThis);
+
+/* ---------- 登记项批量导入：配置驱动（小件登记 / 陶片、石块登记 共用一套弹窗） ----------
+   每个模块声明：端点、模块下标、说明文案、预览表头、解析器、去重集合、预览取值、模板。
+   新增登记项只需在 IMPORT_CONFIGS 增加一项，并在 renderModules 的按钮条件里放行。 */
+/* 登记项批量导入 · 通用解析核心（浏览器 / Node 通用）
+   由 SEVEN_IMPORT_CONFIGS 的每模块配置驱动：列定位 → 逐行取值 → transform → 统一校验/去重。 */
+(function(global){
+'use strict';
+/* 鸭子类型判断 Date：避免跨 realm（如 jsdom / iframe）时 instanceof 失效 */
+function isDateVal(v){
+  return !!(v && typeof v==='object' && typeof v.getTime==='function' && !isNaN(v.getTime()));
+}
+function norm(v){
+  if(v==null) return '';
+  if(isDateVal(v)){
+    if(isNaN(v.getTime())) return '';
+    var p=function(n){return (n<10?'0':'')+n;};
+    // Excel「时间」型单元格没有日期部分（基准 1899-12-30），如比例 01:20:00 -> "1:20"
+    if(v.getFullYear()<1900) return v.getHours()+':'+p(v.getMinutes());
+    return v.getFullYear()+'-'+p(v.getMonth()+1)+'-'+p(v.getDate());
+  }
+  return String(v).replace(/[\u00a0\u3000]/g,' ').replace(/\s+/g,' ').trim();
+}
+function halfWidth(s){
+  return String(s)
+    .replace(/[\uFF10-\uFF19]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);})
+    .replace(/\uFF0E/g,'.').replace(/\uFF0C/g,',').replace(/\uFF0D/g,'-');
+}
+function toNum(v){
+  var s=halfWidth(norm(v));
+  if(!s) return null;
+  s=s.replace(/[（(][^）)]*[）)]/g,'').replace(/[,，]/g,'.');
+  var m=s.match(/-?\d+(?:\.\d+)?/);
+  return m?Number(m[0]):null;
+}
+function toQty(v){
+  var s=norm(v);
+  if(!s) return 1;
+  if(/^\d+$/.test(s)) return Number(s);
+  var n=toNum(v);
+  return (n!=null&&n>=0)?Math.round(n):1;
+}
+function ymd(y,m,d){
+  y=Number(y); m=Number(m); d=Number(d);
+  if(!(y>=1900&&y<=2200&&m>=1&&m<=12&&d>=1&&d<=31)) return null;
+  var p=function(n){return (n<10?'0':'')+n;};
+  return y+'-'+p(m)+'-'+p(d);
+}
+function datePart(p,defaultYear){
+  if(p==null||p==='') return null;
+  var pp=function(n){return (n<10?'0':'')+n;};
+  if(isDateVal(p)){
+    return p.getFullYear()+'-'+pp(p.getMonth()+1)+'-'+pp(p.getDate());
+  }
+  var s=halfWidth(norm(p)).replace(/[年月]/g,'.').replace(/日/g,'').replace(/\//g,'.').replace(/-/g,'.').replace(/\s+/g,'');
+  var m=/^(\d{4})\.(\d{1,2})\.(\d{1,2})$/.exec(s);
+  if(m) return ymd(m[1],m[2],m[3]);
+  var m2=/^(\d{1,2})\.(\d{1,2})$/.exec(s);
+  if(m2&&defaultYear) return ymd(defaultYear,m2[1],m2[2]);
+  return null;
+}
+/* 日期 / 日期区间；兼容逗号小数误写（2026.9.8-9,9 -> 2026.9.8-9.9）、全角、年月日、区间分隔符。
+   无法识别（如 2026.9.）返回 start=null，由调用方标「留意」并留空，不阻断导入。 */
+function toDateRange(v){
+  if(v==null||v==='') return {start:null,end:null,raw:''};
+  var raw=norm(v);
+  var s=halfWidth(raw).replace(/[年月]/g,'.').replace(/日/g,'').replace(/\//g,'.').replace(/\s+/g,'');
+  s=s.replace(/(\d),(\d)/g,'$1.$2');            // 数字间逗号当小数点（兽骨附件 9,9）
+  var parts=s.split(/[~～—至,，;；]/);
+  if(parts.length===1){
+    var m=/^(\d{4}\.\d{1,2}\.\d{1,2})\s*-\s*(\d{1,2}\.\d{1,2})$/.exec(s);
+    if(m) parts=[m[1],m[2]];
+    else{
+      var m2=/^(\d{4}\.\d{1,2}\.\d{1,2})\s*-\s*(\d{4}\.\d{1,2}\.\d{1,2})$/.exec(s);
+      if(m2) parts=[m2[1],m2[2]];
+    }
+  }
+  var start=datePart(parts[0],null), end=null;
+  if(parts.length>1) end=datePart(parts[1],start?start.slice(0,4):null);
+  return {start:start,end:end,raw:raw};
+}
+/* 与 square-edit.html fieldMaxLen 一致：[最大长度, 中文名] */
+var LENS={
+  regCode:[20,'编号'],sampleUnit:[50,'取样/出土单位'],sampleName:[20,'名称'],collector:[20,'采集者'],
+  drawingCode:[20,'绘图号'],drawingType:[10,'类型'],drawingName:[100,'图名'],scale:[10,'比例'],
+  drawingMethod:[10,'绘图方式'],draftsman:[10,'绘图人'],
+  photoContent:[100,'拍摄内容'],cameraType:[10,'相机类型'],photoCode:[20,'摄影号'],
+  photoDir:[10,'拍摄方向'],weather:[10,'天气'],photographer:[20,'拍摄者'],
+  relatedCode:[20,'遗迹号/小件号'],openLayer:[10,'开口层位'],coord:[50,'坐标'],pointName:[20,'点位名称'],
+  remark:[30,'备注']
+};
+function findHeader(aoa,columns,keyLabel){
+  var flat=[];
+  columns.forEach(function(keys){ keys.forEach(function(k){ if(k) flat.push(k); }); });
+  for(var i=0;i<Math.min(aoa.length,8);i++){
+    var line=(aoa[i]||[]).map(function(x){return norm(x).replace(/[\s\u00a0]/g,'');});
+    var joined=line.join('|'), hits=0;
+    for(var k=0;k<flat.length;k++){ if(joined.indexOf(flat[k])>=0) hits++; }
+    if(hits>=2) return i;
+    if(keyLabel&&joined.indexOf(keyLabel)>=0) return i;
+  }
+  return -1;                       // -1 = 无表头，按 fields 顺序固定列
+}
+function idxOf(names,keys){
+  for(var k=0;k<keys.length;k++){
+    for(var j=0;j<names.length;j++){
+      if(names[j]&&names[j].indexOf(keys[k])>=0) return j;
+    }
+  }
+  return -1;
+}
+function cell(aoa,r,c){ return c<0?'':(aoa[r]||[])[c]; }
+
+/* cfg：{keyName, keyLabel, columns:[[关键词...]], fields:[...], transform(v,opts)} */
+function parse(aoa,cfg,exist,opts){
+  opts=opts||{}; exist=exist||{};
+  var hr=findHeader(aoa,cfg.columns,cfg.keyLabel), cols;
+  if(hr>=0){
+    var names=(aoa[hr]||[]).map(function(x){return norm(x).replace(/[\s\u00a0]/g,'');});
+    cols=cfg.columns.map(function(keys){ return idxOf(names,keys); });
+  }else{
+    cols=cfg.fields.map(function(f,i){ return i; });   // 无表头：第 i 列 -> fields[i]
+  }
+  var start=hr>=0?hr+1:0, rows=[], skipped=0;
+  for(var r=start;r<aoa.length;r++){
+    var line=aoa[r]||[];
+    if(!line.some(function(x){return norm(x)!=='';})){ skipped++; continue; }
+    var v={};
+    cfg.fields.forEach(function(f,i){ v[f]=norm(cell(aoa,r,cols[i])); });
+    var t=cfg.transform(v,opts)||{};
+    var body=t.body||{}, warnings=t.warnings||[], errors=t.errors||[];
+    Object.keys(body).forEach(function(k){
+      var lim=LENS[k];
+      if(lim && body[k]!=null && String(body[k]).length>lim[0]) errors.push(lim[1]+' 超过 '+lim[0]+' 字');
+    });
+    var key=body[cfg.keyName];
+    var emptyKey=(key==null||String(key).trim()==='');
+    rows.push({
+      excelRow:r+1, body:body, warnings:warnings, errors:errors,
+      emptyKey:emptyKey, duplicate:(!emptyKey&&!!exist[String(key)]),
+      seq:v._seq||'', display:t.display||[], guessType:t.guessType||null,
+      typeFromAttachment:!!t.typeFromAttachment   // 类型取自附件列（供预览统计与提交时避免被下拉覆盖）
+    });
+  }
+  return {ok:true,rows:rows,skipped:skipped,headerRow:hr};
+}
+global.GenericImport={
+  norm:norm,halfWidth:halfWidth,toNum:toNum,toQty:toQty,ymd:ymd,toDateRange:toDateRange,
+  findHeader:findHeader,idxOf:idxOf,parse:parse,LENS:LENS
+};
+})(typeof window!=='undefined'?window:globalThis);
+
+/* 7 个登记项的批量导入配置（自包含，浏览器 / Node 两用）
+   每项：端点、模块下标、列关键词、字段名、预览表头、模板、transform。
+   transform(v,opts) -> {body, warnings, errors, display, guessType} */
+(function(global){
+'use strict';
+var G=global.GenericImport;
+var DRAWING_TYPES=['总平面图','四壁图','层下平面图','遗迹平剖面图'];
+function typeVal(opts,guess,options){
+  var mode=(opts&&opts.typeMode)||'__auto__';
+  return mode==='__auto__'?(guess||options[0]):mode;
+}
+function guessDrawingType(name){
+  var n=String(name||'');
+  if(n.indexOf('层下平面图')>=0) return '层下平面图';
+  if(n.indexOf('总平面图')>=0) return '总平面图';
+  if(n.indexOf('四壁图')>=0) return '四壁图';
+  if(n.indexOf('平剖面图')>=0) return '遗迹平剖面图';
+  return null;
+}
+function dateWarning(raw,dr,w){
+  if(raw&&!dr.start) w.push('日期「'+raw+'」无法识别，已留空');
+}
+function tpl(head,row){ return [head,row]; }
+
+var CONFIGS={
+  /* ---------------- reg 类：人骨 / 兽骨 / 土样植硅石 / 炭样 ---------------- */
+  '人骨登记':{
+    mi:2, endpoint:'/ncyz/trench/addRegister', keyName:'regCode', keyLabel:'编号',
+    columns:[['序号'],['登记编号','编号'],['取样单位','出土单位','位置'],['数量'],['采集者','采集人'],['日期','时间'],['备注']],
+    fields:['_seq','regCode','sampleUnit','quantity','collector','_date','remark'],
+    heads:['序号','编号','取样单位','数量','采集者','日期','备注','状态'],
+    allowEmptyOption:true,
+    transform:function(v){
+      var dr=G.toDateRange(v._date), w=[]; dateWarning(v._date,dr,w);
+      var body={regType:3,regCode:v.regCode||null,sampleUnit:v.sampleUnit||null,
+        quantity:G.toQty(v.quantity),collector:v.collector||null,
+        startDate:dr.start,endDate:null,remark:v.remark||null};
+      return {body:body,warnings:w,errors:[],
+        display:[v.regCode,v.sampleUnit,body.quantity,v.collector,dr.start||'',v.remark]};
+    },
+    template:function(){return tpl(
+      ['序号','编号','取样单位（位置）','数量','采集者','日期','备注'],
+      ['1','T0102-1①：1','2026XGNT0102-1①','1','李四','2026.9.10','示例行，导入前请删除']);},
+    templateFile:'人骨登记导入模板.xlsx'
+  },
+  '兽骨登记':{
+    mi:3, endpoint:'/ncyz/trench/addRegister', keyName:'regCode', keyLabel:'编号',
+    columns:[['序号'],['登记编号','编号'],['取样单位','出土单位','位置'],['数量'],['采集者','采集人'],['日期','起始时间','时间'],['备注']],
+    fields:['_seq','regCode','sampleUnit','quantity','collector','_date','remark'],
+    heads:['序号','编号','取样单位','数量','采集者','起始时间','结束时间','备注','状态'],
+    allowEmptyOption:true,
+    transform:function(v){
+      var dr=G.toDateRange(v._date), w=[]; dateWarning(v._date,dr,w);
+      var body={regType:4,regCode:v.regCode||null,sampleUnit:v.sampleUnit||null,
+        quantity:G.toQty(v.quantity),collector:v.collector||null,
+        startDate:dr.start,endDate:dr.end,remark:v.remark||null};
+      return {body:body,warnings:w,errors:[],
+        display:[v.regCode,v.sampleUnit,body.quantity,v.collector,dr.start||'',dr.end||'',v.remark]};
+    },
+    template:function(){return tpl(
+      ['序号','编号','取样单位（位置）','数量','采集者','日期','备注'],
+      ['1','T6653-3①：1','2026XGNT6653-3①','1','张三','2026.9.8-9.9','示例行，导入前请删除']);},
+    templateFile:'兽骨登记导入模板.xlsx'
+  },
+  '土样、植硅石登记':{
+    mi:4, endpoint:'/ncyz/trench/addRegister', keyName:'regCode', keyLabel:'编号',
+    columns:[['序号'],['登记编号','编号'],['取样单位','出土单位','位置'],['名称','样本名称'],['数量'],['采集者','采集人'],['日期','时间'],['备注']],
+    fields:['_seq','regCode','sampleUnit','sampleName','quantity','collector','_date','remark'],
+    heads:['序号','编号','取样单位','名称','类别','数量','采集者','日期','备注','状态'],
+    allowEmptyOption:true,
+    transform:function(v){
+      var dr=G.toDateRange(v._date), w=[], cat=v.sampleName||'';
+      dateWarning(v._date,dr,w);
+      var regType=(cat==='植硅石')?7:5;
+      var body={regType:regType,regCode:v.regCode||null,sampleUnit:v.sampleUnit||null,
+        sampleName:cat||null,quantity:G.toQty(v.quantity),collector:v.collector||null,
+        startDate:dr.start,endDate:null,remark:v.remark||null};
+      return {body:body,warnings:w,errors:[],
+        display:[v.regCode,v.sampleUnit,cat,regType===7?'植硅石':'土样',body.quantity,v.collector,dr.start||'',v.remark]};
+    },
+    template:function(){return tpl(
+      ['序号','编号','取样单位（位置）','样本名称','数量','采集者','日期','备注'],
+      ['1','H2：1','2026XGNT6653-3H2①','植硅石','1','张三','2026.9.22','示例行，导入前请删除']);},
+    templateFile:'土样、植硅石登记导入模板.xlsx'
+  },
+  '炭样登记':{
+    mi:5, endpoint:'/ncyz/trench/addRegister', keyName:'regCode', keyLabel:'编号',
+    columns:[['序号'],['登记编号','编号'],['取样单位','出土单位','位置'],['名称','样本名称'],['数量'],['采集者','采集人'],['日期','时间'],['备注']],
+    fields:['_seq','regCode','sampleUnit','sampleName','quantity','collector','_date','remark'],
+    heads:['序号','编号','取样单位','样本名称','数量','采集者','日期','备注','状态'],
+    allowEmptyOption:true,
+    transform:function(v){
+      var dr=G.toDateRange(v._date), w=[]; dateWarning(v._date,dr,w);
+      var body={regType:6,regCode:v.regCode||null,sampleUnit:v.sampleUnit||null,
+        sampleName:v.sampleName||null,quantity:G.toQty(v.quantity),collector:v.collector||null,
+        startDate:dr.start,endDate:null,remark:v.remark||null};
+      return {body:body,warnings:w,errors:[],
+        display:[v.regCode,v.sampleUnit,v.sampleName,body.quantity,v.collector,dr.start||'',v.remark]};
+    },
+    template:function(){return tpl(
+      ['序号','编号','取样单位（位置）','样本名称','数量','采集者','日期','备注'],
+      ['1','H189②：1','2026XGNT6653-3H189','炭样','1','张三','2026.10.22','示例行，导入前请删除']);},
+    templateFile:'炭样登记导入模板.xlsx'
+  },
+  /* ---------------- drawing / photo / rtk ---------------- */
+  '绘图登记':{
+    mi:6, endpoint:'/ncyz/trench/addDrawingRegister', keyName:'drawingCode', keyLabel:'绘图号',
+    /* 以真实附件《绘图.xlsx》为准：表头 序号/类型/绘图号/图 名/比例/绘图时间/绘图方式/绘图人/备注，
+       其中「类型」列每行都有明确值，导入时优先级最高，不再按图名猜测。 */
+    columns:[['序号'],['类型'],['绘图号'],['图名','图'],['比例'],['绘图时间','时间'],['绘图方式','方式'],['绘图人','绘图者'],['备注']],
+    fields:['_seq','drawingTypeRaw','drawingCode','drawingName','scale','_time','drawingMethod','draftsman','remark'],
+    heads:['序号','类型','绘图号','图名','比例','绘图时间','绘图方式','绘图人','备注','状态'],
+    allowEmptyOption:true, typeOptions:DRAWING_TYPES, typeField:'drawingType',
+    typeAutoLabel:'按图名自动识别（仅附件无「类型」列时生效）',
+    transform:function(v,opts){
+      var dr=G.toDateRange(v._time), w=[], guess=guessDrawingType(v.drawingName);
+      dateWarning(v._time,dr,w);
+      var raw=(v.drawingTypeRaw==null?'':String(v.drawingTypeRaw).trim());
+      var fromAtt=!!raw;                 // 附件「类型」列优先
+      var tv=fromAtt?raw:typeVal(opts,guess,DRAWING_TYPES);
+      if(fromAtt && DRAWING_TYPES.indexOf(raw)<0) w.push('类型「'+raw+'」不在下拉选项内，将按附件原值提交');
+      var body={drawingCode:v.drawingCode||null,drawingType:tv,drawingName:v.drawingName||null,
+        scale:v.scale||null,drawingTime:dr.start,drawingMethod:v.drawingMethod||null,
+        draftsman:v.draftsman||null,remark:v.remark||null};
+      return {body:body,warnings:w,errors:[],guessType:guess,typeFromAttachment:fromAtt,
+        display:[tv,v.drawingCode,v.drawingName,v.scale,dr.start||'',v.drawingMethod,v.draftsman,v.remark]};
+    },
+    template:function(){return tpl(
+      ['序号','类型','绘图号','图名','比例','绘图时间','绘图方式','绘图人','备注'],
+      ['1','总平面图','2026XGNT6653-3H4-1','2026XGNT6653-3H4平剖面图','1:20','2026.9.19','手绘','张三','示例行，导入前请删除']);},
+    templateFile:'绘图登记导入模板.xlsx'
+  },
+  '摄影登记':{
+    mi:7, endpoint:'/ncyz/trench/addPhotographRegister', keyName:'photoCode', keyLabel:'摄影号',
+    /* 以真实附件《摄影.xlsx》为准：表头 序号/拍摄内容/相机类型/摄影号/拍摄方向/天气/时间/拍摄者/备注，
+       「类型」字段已取消，不再采集。 */
+    columns:[['序号'],['拍摄内容','内容'],['相机类型','相机'],['摄影号','照片号'],['拍摄方向','方向'],['天气'],['时间','拍摄时间'],['拍摄者','摄影者'],['备注']],
+    fields:['_seq','photoContent','cameraType','photoCode','photoDir','weather','_time','photographer','remark'],
+    heads:['序号','拍摄内容','相机类型','摄影号','拍摄方向','天气','时间','摄影者','备注','状态'],
+    allowEmptyOption:true,
+    transform:function(v,opts){
+      var dr=G.toDateRange(v._time), w=[]; dateWarning(v._time,dr,w);
+      var body={photoContent:v.photoContent||null,cameraType:v.cameraType||null,
+        photoCode:v.photoCode||null,photoDir:v.photoDir||null,weather:v.weather||null,
+        shootTime:dr.start,photographer:v.photographer||null,remark:v.remark||null};
+      return {body:body,warnings:w,errors:[],
+        display:[v.photoContent,v.cameraType,v.photoCode,v.photoDir,v.weather,dr.start||'',v.photographer,v.remark]};
+    },
+    template:function(){return tpl(
+      ['序号','拍摄内容','相机类型','摄影号','拍摄方向','天气','时间','拍摄者','备注'],
+      ['1','2026XGNT6653-3②层下平面照','DJIAIR2S','DJI_0829','自上而下','晴','2026.9.12','张三','示例行，导入前请删除']);},
+    templateFile:'摄影登记导入模板.xlsx'
+  },
+  'RTK数据':{
+    mi:8, endpoint:'/ncyz/trench/addRtkRegister', keyName:'relatedCode', keyLabel:'遗迹号',
+    columns:[['遗迹号','小件号'],['开口层位','层位'],['坐标'],['名称','点位','修改点位'],['时间','记录时间']],
+    fields:['relatedCode','openLayer','coord','pointName','_time'],
+    heads:['序号','遗迹号/小件号','开口层位','坐标','点位名称','时间','备注','状态'],
+    allowEmptyOption:true,
+    transform:function(v){
+      var dr=G.toDateRange(v._time), w=[]; dateWarning(v._time,dr,w);
+      var body={relatedCode:v.relatedCode||null,openLayer:v.openLayer||null,
+        coord:v.coord||null,pointName:v.pointName||null,recordTime:dr.start,remark:null};
+      return {body:body,warnings:w,errors:[],
+        display:[v.relatedCode,v.openLayer,v.coord,v.pointName,dr.start||'','']};
+    },
+    template:function(){return tpl(
+      ['遗迹号/小件号','开口层位','坐标','名称/修改点位信息','时间'],
+      ['T6653-3②:1','②','3860880.034,449743.371,91.947','RTK2-0026','2026.9.12']);},
+    templateFile:'RTK数据导入模板.xlsx'
+  }
+};
+global.SEVEN_IMPORT_CONFIGS=CONFIGS;
+})(typeof window!=='undefined'?window:globalThis);
+
+const IMPORT_CONFIGS={
+  '小件登记':{
+    endpoint:moduleEndpoints.small.add, mi:0,
+    heads:['序号','出土编号','器物名称','质地','数量','RTK','西','南','深','日期','备注','状态'],
+    keyName:'findCode', allowEmptyOption:false,
+    parse:function(aoa,exist){ return SmallFindImport.parse(aoa,exist); },
+    existing:function(){
+      const exist={};
+      (registrations['小件登记']||[]).forEach(function(r){
+        const fc=(r.raw&&r.raw.findCode!=null)?String(r.raw.findCode):String((r.cells||[])[0]||'');
+        if(fc) exist[fc]=true;
+      });
+      return exist;
+    },
+    display:function(r){
+      const b=r.body;
+      const tex=(b.texture==null)?(b.remark||''):(textureLabels[b.texture]||'');
+      return [b.findCode,b.artifactName||'',tex,b.quantity==null?'':b.quantity,b.rtkCode||'',
+        b.coordWest==null?'':b.coordWest,b.coordSouth==null?'':b.coordSouth,b.coordDepth==null?'':b.coordDepth,
+        b.recordDate||'',b.remark||''];
+    },
+    template:function(){
+      return [
+        ['序号','出土编号','器物名称','质地','数量','RTK','坐标（米）','','','日期','备注'],
+        ['','','','','','','西','南','深','',''],
+        ['1','H1:1','石斧','石','1','2-0026','0.48','3.58','0.38','2026-09-12','示例行，导入前请删除']
+      ];
+    },
+    merges:[{s:{r:0,c:6},e:{r:0,c:8}}], templateFile:'小件登记导入模板.xlsx'
+  },
+  '陶片、石块登记':{
+    endpoint:moduleEndpoints.reg.add, mi:1,
+    heads:['序号','编号','出土单位','名称(类别)','数量','采集者','起始时间','结束时间','备注','状态'],
+    keyName:'regCode', allowEmptyOption:true,
+    parse:function(aoa,exist){ return PotteryImport.parse(aoa,exist); },
+    existing:function(){
+      const exist={};
+      (registrations['陶片、石块登记']||[]).forEach(function(r){
+        const fc=(r.raw&&r.raw.regCode!=null)?String(r.raw.regCode):String((r.cells||[])[0]||'');
+        if(fc) exist[fc]=true;
+      });
+      return exist;
+    },
+    display:function(r){
+      const b=r.body;
+      return [b.regCode||'',b.sampleUnit||'',b.sampleName||'',b.quantity==null?'':b.quantity,
+        b.collector||'',b.startDate||'',b.endDate||'',b.remark||''];
+    },
+    template:function(){
+      return [
+        ['序号','编号','出土单位','名称','数量','采集者','日期','备注'],
+        ['1','T6653-3①：1','2026XGNT6653-3①','陶片','1','张三','2026.9.8-9.9','示例行，导入前请删除']
+      ];
+    },
+    merges:null, templateFile:'陶片、石块登记导入模板.xlsx'
+  }
+};
+
+/* 把 7 个新登记项配置合并进 IMPORT_CONFIGS，并补齐通用 parse / existing / display 适配。
+   GenericImport.parse 已把 transform 的结果存进 r.display，故 display 直接取 r.display。 */
+Object.keys(window.SEVEN_IMPORT_CONFIGS).forEach(function(name){
+  const c=window.SEVEN_IMPORT_CONFIGS[name];
+  c.parse=function(aoa,exist,opts){ return GenericImport.parse(aoa,c,exist,opts); };
+  c.existing=function(){
+    const exist={};
+    (registrations[name]||[]).forEach(function(r){
+      const fc=(r.raw&&r.raw[c.keyName]!=null)?String(r.raw[c.keyName]):String((r.cells||[])[0]||'');
+      if(fc) exist[fc]=true;
+    });
+    return exist;
+  };
+  c.display=function(r){ return r.display||[]; };
+  IMPORT_CONFIGS[name]=c;
+});
+
+let siParsed=null, siSubmitting=false, siLayerIdx=null, siModule='小件登记';
+function siRoot(){ return (siLayerIdx!=null && document.getElementById('layui-layer'+siLayerIdx)) || document; }
+function siEl(id){ return siRoot().querySelector('#'+id); }
+function importOpts(root){
+  const d=root.querySelector('#si-skip-dup'), e=root.querySelector('#si-allow-empty'), t=root.querySelector('#si-default-type');
+  return {skipDup:d?d.checked:true, allowEmpty:e?e.checked:false, typeMode:(t&&t.value)?t.value:'__auto__'};
+}
+/* 行状态：错误 > 编号为空(未放行) > 重复(跳过) > 留意 > 可导入；importable 决定能否提交 */
+function importRowStatus(r,o){
+  if(r.errors.length) return {cls:'si-bad',tag:'<span class="si-tag err">错误</span>',importable:false};
+  if(r.emptyKey && !o.allowEmpty) return {cls:'si-warn',tag:'<span class="si-tag skip">缺编号</span>',importable:false};
+  if(r.duplicate && o.skipDup) return {cls:'si-dup',tag:'<span class="si-tag dup">重复</span>',importable:false};
+  if(r.warnings.length) return {cls:'si-warn',tag:'<span class="si-tag warn">留意</span>',importable:true};
+  return {cls:'',tag:'<span class="si-tag ok">可导入</span>',importable:true};
+}
+/* 导入序号以附件「序号」列为准：三个解析器（SmallFind / Pottery / Generic）都把文件序号放进 r.seq，
+   此处统一规整为 r.seqNo，供预览展示与提交落库共用，保证「所见即所存」。
+   文件无「序号」列、或该值为空/非数字时，按识别到的数据行从 1 开始连续生成；
+   不再使用 Excel 物理行号（表头占第 1 行，会让首条数据错显成 2）。 */
+function importSeqFromRow(r){
+  let s=String(r&&r.seq!=null?r.seq:'');
+  s=s.replace(/[\uFF10-\uFF19]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);})
+     .replace(/[\u00a0\u3000\s]/g,'').trim();
+  const m=/^(\d+)(?:\.0+)?$/.exec(s);
+  if(!m) return null;
+  const n=Number(m[1]);
+  return n>0?n:null;
+}
+function assignImportSeqNos(rows){
+  let fallback=0;
+  rows.forEach(function(r){
+    fallback++;
+    const n=importSeqFromRow(r);
+    r.seqNo=(n!=null)?n:fallback;
+  });
+  return rows;
+}
+function openModuleImport(moduleName){
+  const cfg=IMPORT_CONFIGS[moduleName];
+  if(!cfg || !CAN_EDIT || !ensureLayer()) return;
+  if(!trenchCode){ layer.msg('缺少探方编号，无法导入',{icon:0}); return; }
+  if(typeof XLSX==='undefined'){ layer.msg('Excel 解析组件未加载，请刷新页面后重试',{icon:0}); return; }
+  siParsed=null; siSubmitting=false; siModule=moduleName;
+  const tpl=$('small-import-modal');
+  $('si-file-input').value='';
+  $('si-file-name').textContent='';
+  $('si-summary').innerHTML='';
+  $('si-preview-wrap').style.display='none';
+  $('si-progress').textContent='';
+  $('si-tip').textContent='　序号以文件「序号」列为准；文件无该列或序号为空时，按导入行序从 1 开始生成。';
+  $('si-preview-head').innerHTML=cfg.heads.map(h=>'<th>'+esc(h)+'</th>').join('');
+  const emptyOpt=$('si-opt-empty'); if(emptyOpt) emptyOpt.style.display=cfg.allowEmptyOption?'':'none';
+  const typeOpt=$('si-opt-type'), typeSel=$('si-default-type');
+  if(cfg.typeOptions){
+    typeOpt.style.display='';
+    typeSel.innerHTML='<option value="__auto__">'+esc(cfg.typeAutoLabel||'按内容自动识别')+'</option>'
+      +cfg.typeOptions.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
+    typeSel.value='__auto__';
+  }else{ typeOpt.style.display='none'; typeSel.innerHTML=''; }
+  $('si-allow-empty').checked=false;
+  $('si-skip-dup').checked=true;
+  const tbtn=$('si-submit-btn'); tbtn.disabled=true; tbtn.style.opacity='.6';
+  $('si-trench-code').textContent=trenchCode;
+  let html=tpl.outerHTML;
+  html=html.replace(/\sid="small-import-modal"/,'');
+  html=html.replace('class="nc-modal"','class="nc-modal" style="display:block"');
+  siLayerIdx=layer.open({type:1,title:'批量导入：'+moduleName,skin:'nc-skin',area:['880px','auto'],maxHeight:720,shade:.5,content:html,
+    end:function(){ siParsed=null; siSubmitting=false; siLayerIdx=null; }});
+  const root=siRoot();
+  const input=siEl('si-file-input'), drop=siEl('si-drop'), nameEl=siEl('si-file-name');
+  if(input) input.addEventListener('change',function(e){
+    const f=e.target.files&&e.target.files[0];
+    if(f){ if(nameEl) nameEl.textContent=f.name; readImportFile(f,root); }
+  });
+  if(drop){
+    drop.addEventListener('click',function(){ if(input) input.click(); });
+    ['dragenter','dragover'].forEach(function(ev){ drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.add('nc-dragover'); }); });
+    ['dragleave','drop'].forEach(function(ev){ drop.addEventListener(ev,function(e){ e.preventDefault(); drop.classList.remove('nc-dragover'); }); });
+    drop.addEventListener('drop',function(e){
+      const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+      if(f){ if(nameEl) nameEl.textContent=f.name; readImportFile(f,root); }
+    });
+  }
+  // 选项变化重新解析（typeMode 会影响 transform 的类型填充结果），再刷新预览
+  ['si-skip-dup','si-allow-empty','si-default-type'].forEach(function(id){
+    const el=siEl(id);
+    if(el) el.addEventListener('change',reparseImportPreview);
+  });
+}
+function reparseImportPreview(){
+  if(!siParsed || !siParsed.ok || !siParsed._aoa) return;
+  const cfg=IMPORT_CONFIGS[siModule], root=siRoot();
+  try{
+    const res=cfg.parse(siParsed._aoa,siParsed._exist||{},importOpts(root));
+    if(!res.ok){ renderImportError(res.message,root); return; }
+    res._aoa=siParsed._aoa; res._exist=siParsed._exist;
+    siParsed=res; renderImportPreview(res,root);
+  }catch(e){ renderImportError('重新解析失败：'+e.message,root); }
+}
+/* 兼容旧调用名（页面缓存 / 外部引用） */
+function openSmallFindImport(){ openModuleImport('小件登记'); }
+function closeModuleImport(){ if(siLayerIdx!=null && layer) layer.close(siLayerIdx); }
+function closeSmallImport(){ closeModuleImport(); }
+function downloadImportTemplate(){
+  const cfg=IMPORT_CONFIGS[siModule];
+  if(!cfg || typeof XLSX==='undefined'){ layer&&layer.msg('Excel 组件未加载',{icon:0}); return; }
+  const ws=XLSX.utils.aoa_to_sheet(cfg.template());
+  if(cfg.merges) ws['!merges']=cfg.merges;
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,siModule);
+  XLSX.writeFile(wb,cfg.templateFile);
+}
+function readImportFile(file,root){
+  if(!/\.(xlsx|xls|csv)$/i.test(file.name||'')){ layer&&layer.msg('仅支持 .xlsx / .xls / .csv 文件',{icon:0}); return; }
+  const cfg=IMPORT_CONFIGS[siModule];
+  const fr=new FileReader();
+  fr.onload=function(e){
+    try{
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      if(!ws) throw new Error('文件中没有工作表');
+      const aoa=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true,blankrows:false});
+      const exist=cfg.existing();
+      const res=cfg.parse(aoa,exist,importOpts(root));
+      if(!res.ok){ renderImportError(res.message,root); return; }
+      res._aoa=aoa; res._exist=exist;      // 供选项变化时重新解析
+      siParsed=res;
+      renderImportPreview(res,root);
+    }catch(err){ renderImportError('文件解析失败：'+err.message,root); }
+  };
+  fr.onerror=function(){ renderImportError('文件读取失败',root); };
+  fr.readAsArrayBuffer(file);
+}
+function renderImportError(msg,root){
+  siParsed=null;
+  const s=root.querySelector('#si-summary'), p=root.querySelector('#si-preview-wrap'), b=root.querySelector('#si-submit-btn');
+  if(s) s.innerHTML='<span class="err">'+esc(msg)+'</span>';
+  if(p) p.style.display='none';
+  if(b){ b.disabled=true; b.style.opacity='.6'; }
+}
+function renderImportPreview(res,root){
+  const cfg=IMPORT_CONFIGS[siModule], o=importOpts(root), rows=res.rows;
+  assignImportSeqNos(rows);   // 预览与提交共用同一套文件序号
+  const importable=rows.filter(r=>importRowStatus(r,o).importable).length;
+  const bad=rows.filter(r=>r.errors.length).length;
+  const dup=rows.filter(r=>r.duplicate&&o.skipDup&&!r.errors.length).length;
+  const warn=rows.filter(r=>r.warnings.length).length;
+  const blockedEmpty=rows.filter(r=>r.emptyKey&&!o.allowEmpty&&!r.errors.length&&!importRowStatus(r,o).importable).length;
+  // 附件已给类型的行不算「自动填充」；只统计既无附件类型、内容也识别不出、将被兜底填充的行
+  const autoType=(cfg.typeField&&o.typeMode==='__auto__')?rows.filter(r=>!r.typeFromAttachment&&!r.guessType).length:0;
+  const s=root.querySelector('#si-summary');
+  if(s) s.innerHTML='共识别 <b>'+rows.length+'</b> 条数据，可导入 <span class="ok">'+importable+'</span> 条'
+    +(bad?'，<span class="err">错误 '+bad+'</span> 条':'')
+    +(blockedEmpty?'，<span class="warn">编号为空未导入 '+blockedEmpty+'</span> 条':'')
+    +(dup?'，<span class="warn">与现有重复 '+dup+'</span> 条':'')
+    +(warn?'，<span class="warn">需留意 '+warn+'</span> 条':'')
+    +(autoType?'，<span class="warn">类型自动填充 '+autoType+'</span> 条':'')
+    +(res.skipped?'，已跳过 '+res.skipped+' 空行':'');
+  const head=root.querySelector('#si-preview-head');
+  if(head) head.innerHTML=cfg.heads.map(h=>'<th>'+esc(h)+'</th>').join('');
+  const body=root.querySelector('#si-preview-body');
+  if(body) body.innerHTML=rows.map(function(r){
+    const st=importRowStatus(r,o);
+    const tips=[].concat(r.errors,r.warnings,
+      (r.emptyKey&&!o.allowEmpty)?['编号为空：可在 Excel 补齐编号，或勾选「允许导入编号为空的行」']:[],
+      (r.duplicate&&o.skipDup)?['已存在同编号数据']:[]).join('；');
+    return '<tr class="'+st.cls+'"><td title="Excel 第 '+r.excelRow+' 行">'+r.seqNo+'</td>'
+      +cfg.display(r).map(v=>'<td>'+esc(v==null?'':v)+'</td>').join('')
+      +'<td>'+st.tag+(tips?'<div style="font-size:11px;color:var(--c-muted);margin-top:2px;">'+esc(tips)+'</div>':'')+'</td></tr>';
+  }).join('');
+  const p=root.querySelector('#si-preview-wrap'); if(p) p.style.display='';
+  const btn=root.querySelector('#si-submit-btn');
+  if(btn){ btn.disabled=(importable===0); btn.style.opacity=(importable===0?'.6':''); }
+}
+/* 串行提交：逐条调用当前模块的新增端点，收集成功/失败后统一刷新列表并给出结果报告。
+   seqNo 取 assignImportSeqNos 规整后的文件序号（与预览同源，所见即所存），后端优先采用前端值；
+   文件无「序号」列时按导入行序从 1 开始生成，不再交由后端 count+1 兜底。 */
+async function submitModuleImport(){
+  if(siSubmitting) return;
+  if(!siParsed || !siParsed.ok) return;
+  const cfg=IMPORT_CONFIGS[siModule], root=siRoot(), o=importOpts(root);
+  assignImportSeqNos(siParsed.rows);   // 与预览共用同一套序号（含被跳过的行，编号连续可对照）
+  const rows=siParsed.rows.filter(r=>importRowStatus(r,o).importable);
+  if(!rows.length){ layer&&layer.msg('没有可导入的数据',{icon:0}); return; }
+  if(!trenchCode){ layer&&layer.msg('缺少探方编号，无法导入',{icon:0}); return; }
+  siSubmitting=true;
+  const btn=root.querySelector('#si-submit-btn'), progress=root.querySelector('#si-progress');
+  if(btn){ btn.disabled=true; btn.style.opacity='.6'; }
+  let ok=0; const fail=[];
+  for(let i=0;i<rows.length;i++){
+    const r=rows[i];
+    if(progress) progress.textContent='正在导入 '+(i+1)+' / '+rows.length+' …';
+    const body=Object.assign({trenchCode:trenchCode},r.body,{seqNo:r.seqNo});
+    // 类型已在 transform 内定稿（摄影：以附件「类型」列为准）；仅当字段为空时才用下拉/内容识别补齐，
+    // 切勿无条件覆盖，否则会抹掉附件里填写的真实类型。
+    if(cfg.typeField && (body[cfg.typeField]==null||String(body[cfg.typeField]).trim()==='')){
+      body[cfg.typeField]=(o.typeMode==='__auto__')?(r.guessType||cfg.typeOptions[0]):o.typeMode;
+    }
+    try{
+      const resp=await fetch(cfg.endpoint,{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      if(!resp.ok) throw new Error('HTTP '+resp.status);
+      const txt=await resp.text();
+      let code=null,msg=null;
+      if(txt && txt.trim().charAt(0)==='{'){
+        try{ const j=JSON.parse(txt); code=j.code; msg=j.message; }catch(e){}
+      }
+      if(code && code!=='00000' && code!=='OK') throw new Error(msg||('业务返回 '+code));
+      ok++;
+    }catch(e){ fail.push('第 '+r.excelRow+' 行「'+(r.body[cfg.keyName]||'无编号')+'」：'+e.message); }
+  }
+  siSubmitting=false;
+  if(btn){ btn.disabled=false; btn.style.opacity=''; }
+  if(progress) progress.textContent='导入完成：成功 '+ok+' 条'+(fail.length?'，失败 '+fail.length+' 条':'');
+  modulePage[cfg.mi]=Number.MAX_SAFE_INTEGER;   // 跳到最后一页，便于看到新导入的数据
+  fetchDetail('');
+  if(siLayerIdx!=null && layer) layer.close(siLayerIdx);
+  const detailHtml=fail.length?('<br>'+fail.slice(0,8).map(esc).join('<br>')+(fail.length>8?'<br>…其余 '+(fail.length-8)+' 条略':'')):'';
+  layer&&layer.alert('成功导入 '+ok+' 条'+(fail.length?'，失败 '+fail.length+' 条'+detailHtml:''),
+    {title:'导入结果',skin:'nc-skin',icon:fail.length?0:1});
+}
+/* ---------- 页面初始化入口：必须放在所有 const / 配置对象（IMPORT_CONFIGS 等）定义之后，
+   否则 loadDetail() 内同步调用的 renderModules() 会踩 IMPORT_CONFIGS 的暂时性死区。 ---------- */
+loadDetail();
+loadApproval();
+loadApprovalFlow();
+</script>
+</body>
+</html>

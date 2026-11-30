@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arch.nancheng.dao.user.UserInfoMapper">
+
+    <resultMap id="BaseResultMap" type="com.arch.nancheng.domain.user.UserInfoDO">
+        <id column="DB_ID" property="dbId"/>
+        <result column="USER_CODE" property="userCode"/>
+        <result column="USER_NAME" property="userName"/>
+        <result column="USER_PASSWORD" property="userPassword"/>
+        <result column="ROLE" property="role"/>
+        <result column="MANAGER_CODE" property="managerCode"/>
+        <result column="STATUS" property="status"/>
+        <result column="FIRST_LOGIN" property="firstLogin"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        DB_ID, USER_CODE, USER_NAME, USER_PASSWORD, ROLE, MANAGER_CODE, STATUS, FIRST_LOGIN
+    </sql>
+
+    <!-- 分页查询用户数据（排除已删除，按用户编号升序）；status 非空时仅返回该状态下的用户 -->
+    <select id="selectAllPaged" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM user_info
+        WHERE DELETE_FLAG = 0
+        <if test="status != null">
+            AND STATUS = #{status}
+        </if>
+        ORDER BY USER_CODE
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 统计未删除用户总条数；status 非空时仅统计该状态下的用户 -->
+    <select id="countAll" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM user_info
+        WHERE DELETE_FLAG = 0
+        <if test="status != null">
+            AND STATUS = #{status}
+        </if>
+    </select>
+
+</mapper>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arch.nancheng.dao.report.ReportMapper">
+
+    <select id="selectAllTrenches" resultType="java.util.HashMap">
+        SELECT TRENCH_CODE AS trenchCode,
+               AREA_CODE  AS areaCode,
+               LEADER_NAME AS leaderName
+        FROM trench_info
+        WHERE DELETE_FLAG = 0
+    </select>
+
+    <select id="selectAllRelics" resultType="java.util.HashMap">
+        SELECT TRENCH_CODE AS trenchCode,
+               RELIC_NAME  AS relicName,
+               ERA         AS era
+        FROM relic_info
+        WHERE DELETE_FLAG = 0
+    </select>
+
+    <select id="selectAllSmallFinds" resultType="java.util.HashMap">
+        SELECT TRENCH_CODE AS trenchCode,
+               TEXTURE      AS texture
+        FROM trench_small_find_register
+        WHERE DELETE_FLAG = 0
+    </select>
+
+    <select id="selectAllRegisters" resultType="java.util.HashMap">
+        SELECT TRENCH_CODE AS trenchCode,
+               REG_TYPE    AS regType,
+               QUANTITY    AS quantity
+        FROM trench_register
+        WHERE DELETE_FLAG = 0
+    </select>
+
+    <select id="selectAllDrawings" resultType="java.util.HashMap">
+        SELECT TRENCH_CODE  AS trenchCode,
+               DRAWING_TYPE AS drawingType
+        FROM trench_drawing_register
+        WHERE DELETE_FLAG = 0
+    </select>
+
+    <select id="selectAllPhotos" resultType="java.util.HashMap">
+        SELECT TRENCH_CODE AS trenchCode,
+               PHOTO_TYPE  AS photoType
+        FROM trench_photograph_register
+        WHERE DELETE_FLAG = 0
+    </select>
+
+</mapper>

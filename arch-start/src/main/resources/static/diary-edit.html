@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>南城遗址数据汇总系统｜日记审核</title>
+<link rel="stylesheet" href="lib/layui.css">
+<script src="lib/iconify-icons.js"></script>
+<script src="lib/iconify-icon.min.js"></script>
+<style>
+:root{
+  --c-bg:#eee4d0; --c-bg2:#fbf6e9; --c-card:#fff9e9; --c-card-dark:#f3ead8;
+  --c-side:#3c2417; --c-side-text:#ead9b7; --c-side-muted:#bd9a67; --c-side-hover:#593a24; --c-side-border:rgba(141,100,53,.5);
+  --c-text:#392419; --c-text2:#76583d; --c-muted:#9a7955; --c-accent:#95622d; --c-accent2:#b78336;
+  --c-border:#d8c4a2; --c-danger:#a85b35;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--c-bg);color:var(--c-text);font-size:14px;}
+a{text-decoration:none;color:inherit;}
+.nc-layout{display:flex;min-height:100vh;}
+.nc-side{width:256px;flex-shrink:0;background:var(--c-side);color:var(--c-side-text);display:flex;flex-direction:column;}
+.nc-brand{display:flex;align-items:center;gap:12px;padding:24px;border-bottom:1px solid var(--c-side-border);}
+.nc-brand:hover{background:var(--c-side-hover);}
+.nc-brand-icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--c-accent2);display:flex;align-items:center;justify-content:center;color:var(--c-accent2);font-size:20px;}
+.nc-brand-name{display:block;font-weight:700;letter-spacing:.05em;}
+.nc-brand-sub{display:block;font-size:10px;color:var(--c-side-muted);margin-top:2px;}
+.nc-nav{padding:16px;display:flex;flex-direction:column;gap:8px;}
+.nc-nav a{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;font-size:14px;color:var(--c-side-text);}
+.nc-nav a:hover{background:var(--c-side-hover);}
+.nc-nav a.active{background:var(--c-side-hover);color:#f4d58e;}
+.nc-side-foot{padding:20px;border-top:1px solid var(--c-side-border);font-size:12px;color:var(--c-side-muted);text-align:center;margin-top:auto;}
+.nc-main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.nc-header{height:80px;background:var(--c-bg2);border-bottom:1px solid var(--c-border);padding:0 36px;display:flex;align-items:center;justify-content:space-between;}
+.nc-header-sub{font-size:12px;color:var(--c-muted);margin-bottom:2px;}
+.nc-header-title{font-size:22px;font-weight:700;}
+.nc-header-right{display:flex;align-items:center;gap:20px;}
+.nc-user{font-size:14px;font-weight:600;color:var(--c-text2);}
+.nc-link{font-size:14px;color:var(--c-text2);}
+.nc-link:hover{color:var(--c-accent);}
+.nc-body{padding:36px;width:100%;max-width:1100px;}
+.nc-page-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px;gap:16px;flex-wrap:wrap;}
+.nc-title{font-size:22px;font-weight:700;}
+.nc-desc{font-size:13px;color:var(--c-muted);margin-top:4px;}
+.nc-btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:.15s;background:none;}
+.nc-btn-primary{background:var(--c-side);color:#fff3d2;}
+.nc-btn-primary:hover{background:#4f2b13;}
+.nc-btn-default{background:#fff;border:1px solid #c7ae86;color:var(--c-text2);}
+.nc-btn-default:hover{background:var(--c-card-dark);}
+.nc-card{background:var(--c-card);border:1px solid var(--c-border);border-radius:12px;padding:28px;box-shadow:0 1px 3px rgba(76,40,14,.08);}
+/* 日记只读内容 */
+.nc-diary-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px;}
+.nc-diary-author{font-weight:700;font-size:16px;color:var(--c-side);}
+.nc-diary-date{font-size:13px;color:var(--c-muted);}
+.nc-diary-weather{font-size:13px;color:var(--c-accent);background:#f3ead8;border-radius:8px;padding:2px 10px;}
+.nc-diary-status{margin-bottom:16px;}
+.nc-diary-body{background:#f1e7d3;border-radius:10px;padding:20px;font-size:14px;color:#5c4028;line-height:1.8;white-space:pre-wrap;}
+/* 审批流（与探方审核页 diary 版保持一致） */
+.nc-section{margin-top:24px;}
+.nc-sec-title{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:var(--c-side);margin-bottom:14px;}
+.nc-approval-badge{display:inline-flex;align-items:center;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;align-self:center;white-space:nowrap;}
+.nc-approval-badge.c-gray{background:#eee2cc;color:#76583d;}
+.nc-approval-badge.c-blue{background:#e3edf7;color:#2f6fb3;}
+.nc-approval-badge.c-green{background:#e6f4ea;color:#2e7d4f;}
+.nc-approval-badge.c-red{background:#fbe2da;color:#a85b35;}
+.nc-flow-list{display:flex;flex-direction:column;gap:10px;}
+.nc-flow-node{border:1px solid #eee2cc;border-radius:10px;padding:12px 14px;background:#fffdf8;}
+.nc-flow-node.current{border-color:#b78336;background:#fdf6e7;box-shadow:0 0 0 2px rgba(183,131,54,.12);}
+.nc-flow-node.done{border-color:#cfe6d6;background:#f4faf6;}
+.nc-flow-node.rejected{border-color:#f1cfc4;background:#fdf3ef;}
+.nc-flow-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.nc-flow-stage{font-weight:600;color:#5c4327;}
+.nc-flow-state{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;}
+.nc-flow-state.s-pending{background:#e3edf7;color:#2f6fb3;}
+.nc-flow-state.s-done{background:#e6f4ea;color:#2e7d4f;}
+.nc-flow-state.s-rejected{background:#fbe2da;color:#a85b35;}
+.nc-flow-meta{display:flex;gap:18px;font-size:13px;color:#76583d;flex-wrap:wrap;}
+.nc-flow-opinion{margin-top:6px;font-size:12px;color:#76583d;background:#f3ead8;border-radius:6px;padding:6px 8px;}
+.nc-flow-note{font-size:12px;color:#9a7955;margin-bottom:10px;}
+.nc-flow-submit{font-size:13px;color:#633718;background:#f7f0e2;border:1px solid #e0d0b2;border-radius:10px;padding:10px 14px;margin-bottom:10px;}
+.nc-flow-empty{font-size:13px;color:#9a7955;background:#f7f0e2;border:1px dashed #e0d0b2;border-radius:10px;padding:14px 16px;}
+.nc-approval-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:18px;}
+.nc-btn-disabled{opacity:.5;cursor:not-allowed;pointer-events:none;}
+.nc-back{margin-top:24px;}
+</style>
+</head>
+<body>
+<div class="nc-layout">
+  <aside class="nc-side">
+    <a class="nc-brand" href="index"><span class="nc-brand-icon"><iconify-icon icon="lucide:landmark"></iconify-icon></span><span><span class="nc-brand-name">南城遗址</span><span class="nc-brand-sub">数据管理平台</span></span></a>
+    <nav class="nc-nav">
+      <a href="index"><iconify-icon icon="lucide:house"></iconify-icon>数据总览</a>
+      <a href="excavation-list"><iconify-icon icon="lucide:layers-3"></iconify-icon>探方数据管理</a>
+      <a href="relic-list"><iconify-icon icon="lucide:archive"></iconify-icon>遗迹数据管理</a>
+      <a href="diary-management"><iconify-icon icon="lucide:notebook-pen"></iconify-icon>发掘日记管理</a>
+      <a href="ai-workbench"><iconify-icon icon="lucide:bot"></iconify-icon>AI工作台</a>
+      <a id="nav-approval" href="message-center"><iconify-icon icon="lucide:clipboard-check"></iconify-icon>审批中心<span class="nc-nav-badge" id="nav-pending-count" style="display:none"></span></a>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='4'){document.getElementById('nav-approval').style.display='none';}}catch(e){}</script>
+      <details class="nc-nav-group" id="nav-report" style="border-radius:8px;display:none;">
+        <summary style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;color:var(--c-side-text);cursor:pointer;list-style:none;"><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</summary>
+        <a href="trench-report" style="display:block;padding:9px 16px 9px 46px;border-radius:8px;color:var(--c-side-muted);font-size:13px;">探方基本数据</a>
+      </details>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-report').style.display='';}}catch(e){}</script>
+      <a id="nav-student" href="student-management" style="display:none;"><iconify-icon icon="lucide:users"></iconify-icon>人员管理</a>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-student').style.display='';}}catch(e){}</script>
+    </nav>
+    <div class="nc-side-foot">南城遗址 · 发掘项目</div>
+  </aside>
+  <div class="nc-main">
+    <header class="nc-header">
+      <div><div class="nc-header-sub">南城遗址 · 发掘项目</div><div class="nc-header-title">郑州大学考古文化遗产学院</div></div>
+      <div class="nc-header-right"><span class="nc-user" id="current-user">nanchen-team</span><a class="nc-link" href="/ncyz/user/logout" onclick="localStorage.removeItem('nanchenCurrentUser')">退出</a></div>
+    </header>
+    <div class="nc-body">
+      <div class="nc-page-head"><div><div class="nc-title">日记审核</div><div class="nc-desc">查看日记内容并完成审批流转（组长 → 指导老师 → 领队）</div></div></div>
+      <!-- 日记只读内容 -->
+      <div class="nc-card" id="diary-content"><div class="nc-empty" style="color:var(--c-muted);padding:20px;">正在加载日记内容…</div></div>
+      <!-- 审批流板块：展示已完成审批记录，并提供通过/驳回 -->
+      <section class="nc-section" id="approval-flow-section" style="display:none;">
+        <div class="nc-sec-title"><span class="ic"><iconify-icon icon="lucide:git-branch"></iconify-icon></span>审批流</div>
+        <div id="approval-flow-content"></div>
+        <div class="nc-approval-actions" id="approval-flow-actions" style="display:none;">
+          <button type="button" class="nc-btn nc-btn-default" id="btn-flow-reject" style="border-color:#a85b35;color:#a85b35;" onclick="flowReject()"><iconify-icon icon="lucide:undo-2"></iconify-icon>驳回</button>
+          <button type="button" class="nc-btn nc-btn-primary" id="btn-flow-approve" onclick="flowApprove()"><iconify-icon icon="lucide:check"></iconify-icon>通过</button>
+        </div>
+        <div class="nc-back"><a class="nc-link" href="javascript:history.back()"><iconify-icon icon="lucide:arrow-left"></iconify-icon> 返回</a></div>
+      </section>
+    </div>
+  </div>
+</div>
+<script src="lib/layui.js"></script>
+<script>
+const BASE='/ncyz';
+const params=new URLSearchParams(location.search);
+const DIARY_DB_ID=params.get('dbId');
+const APPROVAL_TASK_ID=params.get('taskId');
+const APPROVAL_FROM_APPROVAL=params.get('fromApproval')==='1';
+const APPROVAL_BIZ_TYPE='diary';
+const APPROVAL_BIZ_ID=DIARY_DB_ID;
+const CURRENT_ROLE=Number(localStorage.getItem('nanchenCurrentRole')||0);
+// 日记仅有 保存/审核中/已通过/已驳回 四态
+const APPROVAL_STATUS_TEXT={0:'保存',1:'审核中',4:'已通过',5:'已驳回'};
+const APPROVAL_STATUS_CLASS={0:'c-gray',1:'c-blue',4:'c-green',5:'c-red'};
+const APPROVAL_TASK_TEXT={0:'待审批',1:'已通过',2:'已驳回'};
+let layer=null;
+layui.use('layer',function(){layer=layui.layer;});
+function ensureLayer(){ if(layer)return true; if(window.layui&&layui.layer){layer=layui.layer;return true;} alert('页面弹层组件未加载完成，请刷新页面后重试。'); return false; }
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmtChinaTime(v){
+  if(v==null||v==='')return null;
+  var p=function(n){return (n<10?'0':'')+n;};
+  if(typeof v==='number'){var cn=new Date(v+480*60000);return cn.getUTCFullYear()+'-'+p(cn.getUTCMonth()+1)+'-'+p(cn.getUTCDate())+' '+p(cn.getUTCHours())+':'+p(cn.getUTCMinutes())+':'+p(cn.getUTCSeconds());}
+  if(Array.isArray(v)){return v[0]+'-'+p(v[1]||1)+'-'+p(v[2]||1)+' '+p(v[3]||0)+':'+p(v[4]||0)+':'+p(v[5]||0);}
+  var d=new Date(v);if(isNaN(d.getTime()))return null;var c=new Date(d.getTime()+480*60000);
+  return c.getUTCFullYear()+'-'+p(c.getUTCMonth()+1)+'-'+p(c.getUTCDate())+' '+p(c.getUTCHours())+':'+p(c.getUTCMinutes())+':'+p(c.getUTCSeconds());
+}
+function statusBadge(st){
+  const map={0:['保存','#eee2cc','#76583d'],1:['审核中','#e3edf7','#2f6fb3'],4:['已通过','#e6f4ea','#2e7d4f'],5:['已驳回','#fbe2da','#a85b35']};
+  const c=map[st]||['保存','#eee2cc','#76583d'];
+  return '<span style="display:inline-block;padding:2px 10px;border-radius:10px;font-size:12px;font-weight:600;background:'+c[1]+';color:'+c[2]+';">'+c[0]+'</span>';
+}
+// ---------- 日记只读内容 ----------
+function loadDiaryDetail(){
+  if(!DIARY_DB_ID){ document.getElementById('diary-content').innerHTML='<div class="nc-empty" style="color:var(--c-muted);padding:20px;">缺少日记主键，无法加载</div>'; return; }
+  fetch(BASE+'/diary/detail?dbId='+encodeURIComponent(DIARY_DB_ID),{credentials:'include'})
+    .then(r=>r.json()).then(function(res){
+      const d=res&&res.data;
+      if(d){ renderDiary(d); } else { document.getElementById('diary-content').innerHTML='<div class="nc-empty" style="color:var(--c-muted);padding:20px;">未查询到日记详情</div>'; }
+    })
+    .catch(function(err){ document.getElementById('diary-content').innerHTML='<div class="nc-empty" style="color:var(--c-muted);padding:20px;">加载日记详情失败：'+esc(err.message)+'</div>'; });
+}
+function renderDiary(d){
+  const author=d.userName||d.userCode||'未署名';
+  const date=d.diaryDate||'未填写日期';
+  const weather=d.weather||'';
+  const content=d.content||'暂无内容';
+  const st=(d.status!=null)?d.status:0;
+  let html='<div class="nc-diary-head"><span class="nc-diary-author">'+esc(author)+'</span>';
+  html+='<span class="nc-diary-date">'+esc(date)+'</span>';
+  if(weather) html+='<span class="nc-diary-weather">'+esc(weather)+'</span>';
+  html+='</div>';
+  html+='<div class="nc-diary-status">'+statusBadge(st)+'</div>';
+  html+='<div class="nc-diary-body">'+esc(content)+'</div>';
+  document.getElementById('diary-content').innerHTML=html;
+}
+// ---------- 审批流（与探方审核页保持一致） ----------
+function loadApprovalFlow(){
+  if(!APPROVAL_BIZ_ID){ return; }
+  fetch(BASE+'/approval/detail?bizType='+APPROVAL_BIZ_TYPE+'&bizId='+encodeURIComponent(APPROVAL_BIZ_ID),{credentials:'include'})
+    .then(r=>r.json()).then(function(res){ renderApprovalFlow((res&&res.data)||null); })
+    .catch(function(){});
+}
+function renderApprovalFlow(detail){
+  const section=document.getElementById('approval-flow-section'), content=document.getElementById('approval-flow-content'), actions=document.getElementById('approval-flow-actions');
+  if(!section||!content) return;
+  if(!detail || !detail.instance){ section.style.display='none'; return; }
+  const inst=detail.instance;
+  const allTasks=(detail.tasks||[]).slice().sort(function(a,b){ return (a.round||0)-(b.round||0) || (a.nodeNo||0)-(b.nodeNo||0); });
+  // 仅展示已审批过的记录（已通过/已驳回），不展示尚未执行的待审批节点
+  const history=allTasks.filter(function(t){ return (t.status!=null?t.status:0)!==0; });
+  const status=inst.status!=null?inst.status:0;
+  const submitTime=fmtChinaTime(inst.createTime)||'-';
+  let html='<div style="margin-bottom:14px;"><span class="nc-approval-badge '+(APPROVAL_STATUS_CLASS[status]||'c-gray')+'">审批状态：'+(APPROVAL_STATUS_TEXT[status]||'保存')+'</span></div>';
+  html+='<div class="nc-flow-submit">提交人：'+(inst.applicantName||'-')+'　提交时间：'+submitTime+'</div>';
+  html+='<div class="nc-flow-note">以下为该日记已完成的审批记录</div>';
+  if(history.length){
+    html+='<div class="nc-flow-list">';
+    history.forEach(function(t){
+      const tstatus=t.status!=null?t.status:0;
+      const tcls='nc-flow-node '+(tstatus===1?'done':'rejected');
+      const time=fmtChinaTime(t.approveTime||t.createTime)||'-';
+      html+='<div class="'+tcls+'">';
+      html+='<div class="nc-flow-head"><span class="nc-flow-stage">第'+(t.round||1)+'轮 · '+(t.stageLabel||'')+'</span><span class="nc-flow-state '+(tstatus===1?'s-done':'s-rejected')+'">'+(APPROVAL_TASK_TEXT[tstatus]||'')+'</span></div>';
+      html+='<div class="nc-flow-meta"><span>审批人：'+(t.approverName||'-')+'</span><span>时间：'+(time||'-')+'</span></div>';
+      if(t.opinion) html+='<div class="nc-flow-opinion">意见：'+esc(t.opinion)+'</div>';
+      html+='</div>';
+    });
+    html+='</div>';
+  } else {
+    html+='<div class="nc-flow-empty">该日记暂无已完成的审批记录</div>';
+  }
+  content.innerHTML=html;
+  section.style.display='';
+  // 当前用户是否为该待办节点（taskId 匹配且仍待审批）的审批人：是则显示通过/驳回
+  const pending=(allTasks.find(function(t){ return APPROVAL_TASK_ID && t.dbId===APPROVAL_TASK_ID && t.status===0; }))||null;
+  if(actions){ actions.style.display = pending ? 'flex' : 'none'; }
+}
+function flowApprove(){
+  if(!APPROVAL_TASK_ID||!ensureLayer()) return;
+  layer.confirm('确认通过该审批事项吗？',{title:'审批通过',btn:['确认通过','取消']},function(index){
+    layer.close(index);
+    flowDecision('approve','');
+  });
+}
+function flowReject(){
+  if(!APPROVAL_TASK_ID||!ensureLayer()) return;
+  layer.prompt({title:'请输入驳回意见（退回补充）',formType:2},function(op, index){
+    if(!op || !op.trim()){ layer.msg('请填写驳回意见后再提交',{icon:0}); return; }
+    layer.close(index);
+    flowDecision('reject', op.trim());
+  });
+}
+function flowDecision(action, opinion){
+  const url=BASE+'/approval/'+action+'?taskId='+encodeURIComponent(APPROVAL_TASK_ID)+'&opinion='+encodeURIComponent(opinion||'');
+  fetch(url,{method:'POST',credentials:'include'})
+    .then(r=>r.json()).then(function(res){
+      if(res&&res.code==='00000'){ layer.msg(action==='approve'?'已通过':'已退回',{icon:1}); loadApprovalFlow(); }
+      else { layer.msg((res&&res.message)||'操作失败',{icon:2}); }
+    })
+    .catch(function(){ layer.msg('操作失败，请重试',{icon:2}); });
+}
+document.getElementById('current-user').textContent=localStorage.getItem('nanchenCurrentUser')||'nanchen-team';
+loadDiaryDetail();
+loadApprovalFlow();
+</script>
+<script src="lib/nav-badge.js"></script>
+</body>
+</html>

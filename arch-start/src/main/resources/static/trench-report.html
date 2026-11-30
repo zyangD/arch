@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>南城遗址数据汇总系统｜探方基本数据</title>
+<link rel="stylesheet" href="lib/layui.css">
+<script src="lib/iconify-icons.js"></script>
+<script src="lib/iconify-icon.min.js"></script>
+<style>
+:root{
+  --c-bg:#eee4d0; --c-bg2:#fbf6e9; --c-card:#fff9e9; --c-card-dark:#f3ead8;
+  --c-side:#3c2417; --c-side-text:#ead9b7; --c-side-muted:#bd9a67; --c-side-hover:#593a24; --c-side-border:rgba(141,100,53,.5);
+  --c-text:#392419; --c-text2:#76583d; --c-muted:#9a7955; --c-accent:#95622d; --c-accent2:#b78336;
+  --c-border:#d8c4a2; --c-danger:#a85b35;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--c-bg);color:var(--c-text);font-size:14px;}
+a{text-decoration:none;color:inherit;}
+.nc-layout{display:flex;min-height:100vh;}
+.nc-side{width:256px;flex-shrink:0;background:var(--c-side);color:var(--c-side-text);display:flex;flex-direction:column;}
+.nc-brand{display:flex;align-items:center;gap:12px;padding:24px;border-bottom:1px solid var(--c-side-border);}
+.nc-brand:hover{background:var(--c-side-hover);}
+.nc-brand-icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--c-accent2);display:flex;align-items:center;justify-content:center;color:var(--c-accent2);font-size:20px;}
+.nc-brand-name{display:block;font-weight:700;letter-spacing:.05em;}
+.nc-brand-sub{display:block;font-size:10px;color:var(--c-side-muted);margin-top:0.25rem;}
+.nc-nav{padding:16px;display:flex;flex-direction:column;gap:8px;}
+.nc-nav a{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;font-size:14px;color:var(--c-side-text);}
+.nc-nav a:hover{background:var(--c-side-hover);}
+.nc-nav a.active{background:var(--c-side-hover);color:#f4d58e;}
+.nc-side-foot{padding:20px;border-top:1px solid var(--c-side-border);font-size:12px;color:var(--c-side-muted);text-align:center;margin-top:auto;}
+.nc-main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.nc-header{height:80px;background:var(--c-bg2);border-bottom:1px solid var(--c-border);padding:0 36px;display:flex;align-items:center;justify-content:space-between;}
+.nc-header-sub{font-size:12px;color:var(--c-muted);margin-bottom:2px;}
+.nc-header-title{font-size:22px;font-weight:700;}
+.nc-header-right{display:flex;align-items:center;gap:20px;}
+.nc-user{font-size:14px;font-weight:600;color:var(--c-text2);}
+.nc-link{font-size:14px;color:var(--c-text2);}
+.nc-link:hover{color:var(--c-accent);}
+.nc-body{padding:36px;width:100%;}
+.nc-page-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:20px;flex-wrap:wrap;gap:12px;}
+.nc-title{font-size:22px;font-weight:700;}
+.nc-desc{font-size:13px;color:var(--c-muted);margin-top:4px;}
+.nc-card{background:var(--c-card);border:1px solid var(--c-border);border-radius:12px;box-shadow:0 1px 3px rgba(76,40,14,.08);}
+.nc-card-pad{padding:24px;}
+/* 检索栏：与探方列表页（excavation-list.html）保持一致的颜色搭配与字体 */
+.nc-filter{padding:18px 22px;margin-bottom:22px;}
+.nc-filter-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.nc-filter-label{font-size:13px;color:var(--c-text2);font-weight:600;white-space:nowrap;}
+.nc-input{height:38px;min-width:160px;padding:0 12px;border:1px solid var(--c-border);border-radius:8px;background:#fffdf7;font-size:14px;color:var(--c-text);outline:none;transition:.15s;}
+.nc-input:focus{border-color:var(--c-accent2);box-shadow:0 0 0 3px rgba(183,131,54,.15);}
+.nc-filter-select{appearance:none;-webkit-appearance:none;-moz-appearance:none;padding-right:28px;background-color:#fffdf7;background-image:linear-gradient(45deg,transparent 50%,var(--c-text2) 50%),linear-gradient(135deg,var(--c-text2) 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;cursor:pointer;}
+.nc-filter-actions{display:flex;align-items:center;gap:10px;margin-left:auto;}
+.nc-btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:.15s;background:none;}
+.nc-btn-primary{background:var(--c-side);color:#fff3d2;}
+.nc-btn-primary:hover{background:#4f2b13;}
+.nc-btn-link{color:var(--c-accent);}
+.nc-btn-link:hover{color:#4f2b13;}
+.nc-btn-default{border:1px solid var(--c-border);background:var(--c-card);color:var(--c-text2);}
+.nc-btn-default:hover{background:var(--c-card-dark);border-color:var(--c-accent2);}
+.nc-summary{font-size:13px;color:var(--c-muted);margin-bottom:10px;}
+.report-scroll{overflow-x:auto;border:1px solid var(--c-border);border-radius:10px;}
+/* 列表 UI 效果与探方列表页保持一致（字体大小保持 13px 不变） */
+.report-table{border-collapse:collapse;font-size:13px;background:#fff;width:100%;min-width:1480px;}
+.report-table th,.report-table td{border:1px solid var(--c-border);padding:12px 14px;text-align:center;white-space:nowrap;}
+/* 列头竖线加粗到 2px，颜色与单元格线条（--c-border）保持一致，仅以粗细区分层级 */
+.report-table thead th{border-right:2px solid var(--c-border);background:var(--c-card-dark);color:var(--c-text2);font-weight:600;}
+.report-table thead tr:first-child th{background:#e7d6b6;color:var(--c-side);}
+/* 分组边界叠加 3px 竖线（如「遗迹类型 | 遗迹年代」之间），贯穿表头与数据行；
+   颜色与单元格线条（--c-border）一致，仅以粗细区分，避免深色竖线破坏界面协调；
+   tbody 列号：4=遗迹类型起始 13=遗迹年代起始 18=小件起始 24=单项列起始 29=绘图起始 34=摄影（总数） */
+.report-table .grp-sep,
+.report-table tbody td:nth-child(4),
+.report-table tbody td:nth-child(13),
+.report-table tbody td:nth-child(18),
+.report-table tbody td:nth-child(24),
+.report-table tbody td:nth-child(29),
+.report-table tbody td:nth-child(34){border-left:3px solid var(--c-border);}
+.report-table tbody td{color:var(--c-text2);}
+.report-table tbody tr:hover{background:#f7f0e2;}
+.report-table .first-col{text-align:left;font-weight:600;color:var(--c-text);}
+.report-table td b{color:var(--c-accent);}
+.nc-pager{margin-top:16px;display:flex;justify-content:flex-end;}
+.nc-empty{text-align:center;color:var(--c-muted);padding:40px 0;}
+.section-title{font-size:15px;font-weight:600;color:var(--c-side);margin:0 0 4px;}
+</style>
+</head>
+<body>
+<div class="nc-layout">
+  <aside class="nc-side">
+    <a class="nc-brand" href="index"><span class="nc-brand-icon"><iconify-icon icon="lucide:landmark"></iconify-icon></span><span><span class="nc-brand-name">南城遗址</span><span class="nc-brand-sub">数据管理平台</span></span></a>
+    <nav class="nc-nav">
+      <a href="index"><iconify-icon icon="lucide:house"></iconify-icon>数据总览</a>
+      <a href="excavation-list"><iconify-icon icon="lucide:layers-3"></iconify-icon>探方数据管理</a>
+      <a href="relic-list"><iconify-icon icon="lucide:archive"></iconify-icon>遗迹数据管理</a>
+      <a href="diary-management"><iconify-icon icon="lucide:notebook-pen"></iconify-icon>发掘日记管理</a>
+      <a href="ai-workbench"><iconify-icon icon="lucide:bot"></iconify-icon>AI工作台</a>
+      <a id="nav-approval" href="message-center"><iconify-icon icon="lucide:clipboard-check"></iconify-icon>审批中心<span class="nc-nav-badge" id="nav-pending-count" style="display:none"></span></a>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='4'){document.getElementById('nav-approval').style.display='none';}}catch(e){}</script>
+      <details class="nc-nav-group" id="nav-report" open style="border-radius:8px;display:none;">
+        <summary style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;color:var(--c-side-text);cursor:pointer;list-style:none;"><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</summary>
+        <a href="trench-report" class="active" style="display:block;padding:9px 16px 9px 46px;border-radius:8px;color:#f4d58e;font-size:13px;background:var(--c-side-hover);">探方基本数据</a>
+      </details>
+      <a id="nav-student" href="student-management" style="display:none;"><iconify-icon icon="lucide:users"></iconify-icon>人员管理</a>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-student').style.display='';document.getElementById('nav-report').style.display='';}}catch(e){}</script>
+    </nav>
+    <div class="nc-side-foot">南城遗址 · 发掘项目</div>
+  </aside>
+  <div class="nc-main">
+    <header class="nc-header">
+      <div><div class="nc-header-sub">南城遗址 · 发掘项目</div><div class="nc-header-title">郑州大学考古文化遗产学院</div></div>
+      <div class="nc-header-right"><span class="nc-user" id="current-user">nanchen-team</span><a class="nc-link" href="/ncyz/user/logout" onclick="localStorage.removeItem('nanchenCurrentUser')">退出</a></div>
+    </header>
+    <div class="nc-body">
+      <div class="nc-page-head">
+        <div><div class="nc-title">探方基本数据</div><div class="nc-desc">按探方汇总遗迹、小件、记录资料、绘图与摄影等基础数据</div></div>
+      </div>
+      <!-- 检索栏：与探方列表页（excavation-list.html）保持一致的颜色搭配与字体 -->
+      <div class="nc-card nc-filter" id="report-filter-bar">
+        <div class="nc-filter-row">
+          <label class="nc-filter-label" for="f-trench">探方编号</label>
+          <input class="nc-input" id="f-trench" placeholder="按探方编号筛选" oninput="applyFilter()">
+          <label class="nc-filter-label" for="f-leader">负责人</label>
+          <input class="nc-input" id="f-leader" placeholder="按负责人筛选" oninput="applyFilter()">
+          <label class="nc-filter-label" for="f-area">发掘区间</label>
+          <select class="nc-input nc-filter-select" id="f-area" onchange="applyFilter()">
+            <option value="">全部</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+          </select>
+          <div class="nc-filter-actions">
+            <button class="nc-btn nc-btn-primary" onclick="load()"><iconify-icon icon="lucide:search"></iconify-icon>查询</button>
+            <button class="nc-btn nc-btn-default" type="button" id="btn-export" onclick="exportReport()"><iconify-icon icon="lucide:download"></iconify-icon>导出</button>
+          </div>
+        </div>
+      </div>
+      <div class="nc-card">
+        <div class="nc-summary" id="report-summary" style="padding:14px 22px 0;">加载中…</div>
+        <div class="report-scroll" style="margin:12px 22px 0;">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th rowspan="2">探方编号</th>
+                <th rowspan="2">发掘区间</th>
+                <th rowspan="2">负责人</th>
+                <th colspan="9" class="grp-sep">遗迹类型</th>
+                <th colspan="5" class="grp-sep">遗迹年代</th>
+                <th colspan="6" class="grp-sep">小件（件）</th>
+                <th rowspan="2" class="grp-sep">陶片、石块(袋)</th>
+                <th rowspan="2">人骨</th>
+                <th rowspan="2">兽骨（袋）</th>
+                <th rowspan="2">土样、植硅石(袋)</th>
+                <th rowspan="2">碳粒(袋)</th>
+                <th colspan="5" class="grp-sep">绘图</th>
+                <th rowspan="2" class="grp-sep">摄影</th>
+              </tr>
+              <tr>
+                <th class="grp-sep">灰坑</th><th>墓葬</th><th>房址</th><th>窑址</th><th>井</th><th>路面</th><th>灶</th><th>柱洞</th><th>灰沟</th>
+                <th class="grp-sep">秦汉</th><th>东周</th><th>商</th><th>二里头</th><th>龙山</th>
+                <th class="grp-sep">石质</th><th>陶质</th><th>骨质</th><th>铜质</th><th>铁质</th><th>汇总</th>
+                <th class="grp-sep">总平面图</th><th>四壁图</th><th>层下平面图</th><th>遗迹平剖面图</th><th>汇总</th>
+              </tr>
+            </thead>
+            <tbody id="report-body">
+              <tr><td colspan="34" class="nc-empty">加载中…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="report-page" class="nc-pager" style="padding:14px 22px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="lib/layui.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let layer, laypage;
+try{ layui.use(['layer','laypage'], ()=>{ layer=layui.layer; laypage=layui.laypage; }); }catch(e){}
+$('current-user').textContent=localStorage.getItem('nanchenCurrentUser')||'nanchen-team';
+
+let allRows=[];
+let filteredRows=[];
+let page=1, size=10;
+
+function num(v){ return (v==null||v==='')?0:v; }
+
+function load(){
+  $('report-summary').textContent='加载中…';
+  fetch('/ncyz/report/trenchBasic',{credentials:'include'})
+    .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(j=>{
+      if(j && j.code && j.code!=='00000'){
+        layer && layer.msg(j.message||'加载失败',{icon:2});
+        allRows=[]; filteredRows=[]; page=1; renderPage();
+        return;
+      }
+      const data=(j && j.data)?j.data:(Array.isArray(j)?j:[]);
+      allRows=Array.isArray(data)?data:[];
+      page=1;
+      applyFilter();
+    })
+    .catch(err=>{ layer && layer.msg('加载探方基本数据失败：'+err.message,{icon:2}); allRows=[]; filteredRows=[]; page=1; renderPage(); });
+}
+
+function applyFilter(){
+  const tc=$('f-trench').value.trim();
+  const ld=$('f-leader').value.trim();
+  const area=$('f-area').value; // '' 表示全部发掘区间
+  filteredRows=(allRows||[]).filter(r=>{
+    const a=(r.trenchCode||'').includes(tc);
+    const b=(r.leaderName||'').includes(ld);
+    const c=!area || (r.areaName||'').trim()===area;
+    return a&&b&&c;
+  });
+  page=1;
+  renderPage();
+}
+
+function renderPage(){
+  const total=(filteredRows||[]).length;
+  const start=(page-1)*size;
+  const slice=(filteredRows||[]).slice(start, start+size);
+  render(slice);
+  if(total===0){
+    $('report-summary').textContent='共 0 条记录';
+  }else{
+    const pages=Math.ceil(total/size);
+    $('report-summary').textContent='共 '+total+' 条记录（第 '+page+'/'+pages+' 页）';
+  }
+  if(laypage){
+    laypage.render({
+      elem:'report-page',
+      count:total,
+      limit:size,
+      curr:page,
+      theme:'#95622d',
+      layout:['prev','page','next','limit','count'],
+      limits:[5,10,20,50],
+      jump:function(obj, first){
+        if(!first){ page=obj.curr; size=obj.limit; renderPage(); }
+      }
+    });
+  }
+}
+
+function render(rows){
+  if(!rows || !rows.length){
+    $('report-body').innerHTML='<tr><td colspan="34" class="nc-empty">暂无探方基本数据</td></tr>';
+    return;
+  }
+  $('report-body').innerHTML=rows.map(r=>{
+    return '<tr>'
+      +'<td class="first-col">'+esc(r.trenchCode)+'</td>'
+      +'<td>'+esc(r.areaName)+'</td>'
+      +'<td>'+esc(r.leaderName)+'</td>'
+      +'<td>'+num(r.huiKeng)+'</td>'
+      +'<td>'+num(r.muZang)+'</td>'
+      +'<td>'+num(r.fangZhi)+'</td>'
+      +'<td>'+num(r.yaoZhi)+'</td>'
+      +'<td>'+num(r.jing)+'</td>'
+      +'<td>'+num(r.luMian)+'</td>'
+      +'<td>'+num(r.zao)+'</td>'
+      +'<td>'+num(r.zhuDong)+'</td>'
+      +'<td>'+num(r.huiGou)+'</td>'
+      +'<td>'+num(r.qinHan)+'</td>'
+      +'<td>'+num(r.dongZhou)+'</td>'
+      +'<td>'+num(r.shang)+'</td>'
+      +'<td>'+num(r.erLitou)+'</td>'
+      +'<td>'+num(r.longShan)+'</td>'
+      +'<td>'+num(r.stone)+'</td>'
+      +'<td>'+num(r.pottery)+'</td>'
+      +'<td>'+num(r.bone)+'</td>'
+      +'<td>'+num(r.bronze)+'</td>'
+      +'<td>'+num(r.iron)+'</td>'
+      +'<td><b>'+num(r.smallTotal)+'</b></td>'
+      +'<td>'+num(r.potteryStone)+'</td>'
+      +'<td>'+num(r.humanBone)+'</td>'
+      +'<td>'+num(r.animalBone)+'</td>'
+      +'<td>'+num(r.soilPhytolith)+'</td>'
+      +'<td>'+num(r.charcoal)+'</td>'
+      +'<td>'+num(r.planTotal)+'</td>'
+      +'<td>'+num(r.wall)+'</td>'
+      +'<td>'+num(r.underLayer)+'</td>'
+      +'<td>'+num(r.sectionPlan)+'</td>'
+      +'<td><b>'+num(r.drawingTotal)+'</b></td>'
+      +'<td><b>'+num(r.photoTotal)+'</b></td>'
+      +'</tr>';
+  }).join('');
+}
+
+function todayStr(){
+  const d=new Date();
+  const p=n=>(''+(n)).padStart(2,'0');
+  return ''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
+}
+
+/* 导出探方基本数据报表为 Excel（SpreadsheetML），按「当前筛选条件」导出（探方编号/负责人/发掘区间）。
+   数据已在客户端 allRows 全量加载、filteredRows 为当前筛选结果，故直接在前端根据 filteredRows 生成 36 列
+   SpreadsheetML，与后端 ReportManagerImpl.buildReportExcelXml 的分组表头完全一致；未设置筛选时 filteredRows
+   即全量，等价于原「导出全部」。无需后端改动、无需重新编译，且天然支持大文件（Blob 下载）。 */
+function xmlEscape(s){
+  return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function xmlCell(v, index, mergeAcross, mergeDown){
+  const s=(v==null)?'':String(v);
+  let attrs='';
+  if(index>0){ attrs+=' ss:Index="'+index+'"'; }
+  if(mergeAcross>0){ attrs+=' ss:MergeAcross="'+mergeAcross+'"'; }
+  if(mergeDown>0){ attrs+=' ss:MergeDown="'+mergeDown+'"'; }
+  const isNum = s!=='' && /^-?\d+(\.\d+)?$/.test(s);
+  return '<Cell'+attrs+'><Data ss:Type="'+(isNum?'Number':'String')+'">'+xmlEscape(s)+'</Data></Cell>';
+}
+function xmlCell1(v){ return xmlCell(v,0,0,0); }
+
+function buildReportExcelXml(rows){
+  let sb='';
+  // 第一行：分组表头（跨行/跨列合并），列按 1..36 连续排布
+  sb+='<Row>';
+  sb+=xmlCell('探方编号',1,0,1);
+  sb+=xmlCell('发掘区间',2,0,1);
+  sb+=xmlCell('负责人',3,0,1);
+  sb+=xmlCell('遗迹类型',4,8,0);
+  sb+=xmlCell('遗迹年代',13,4,0);
+  sb+=xmlCell('小件（件）',18,5,0);
+  sb+=xmlCell('陶片、石块(袋)',24,0,1);
+  sb+=xmlCell('人骨',25,0,1);
+  sb+=xmlCell('兽骨（袋）',26,0,1);
+  sb+=xmlCell('土样、植硅石(袋)',27,0,1);
+  sb+=xmlCell('碳粒(袋)',28,0,1);
+  sb+=xmlCell('绘图',29,4,0);
+  sb+=xmlCell('摄影',34,0,1);
+  sb+='</Row>';
+  // 第二行：分组子表头（显式 ss:Index 定位列号，避开第一行跨行合并的 1/2/3 与 24/25/26/27/28）
+  sb+='<Row>';
+  const subIdx=[4,5,6,7,8,9,10,11,12, 13,14,15,16,17, 18,19,20,21,22,23, 29,30,31,32,33];
+  const subVals=['灰坑','墓葬','房址','窑址','井','路面','灶','柱洞','灰沟','秦汉','东周','商','二里头','龙山','石质','陶质','骨质','铜质','铁质','汇总','总平面图','四壁图','层下平面图','遗迹平剖面图','汇总'];
+  for(let i=0;i<subIdx.length;i++){ sb+=xmlCell(subVals[i],subIdx[i],0,0); }
+  sb+='</Row>';
+  // 数据行（36 列，顺序与前端 render 一致）
+  if(rows){
+    for(let k=0;k<rows.length;k++){
+      const r=rows[k];
+      sb+='<Row>';
+      sb+=xmlCell1(r.trenchCode);
+      sb+=xmlCell1(r.areaName);
+      sb+=xmlCell1(r.leaderName);
+      sb+=xmlCell1(r.huiKeng);
+      sb+=xmlCell1(r.muZang);
+      sb+=xmlCell1(r.fangZhi);
+      sb+=xmlCell1(r.yaoZhi);
+      sb+=xmlCell1(r.jing);
+      sb+=xmlCell1(r.luMian);
+      sb+=xmlCell1(r.zao);
+      sb+=xmlCell1(r.zhuDong);
+      sb+=xmlCell1(r.huiGou);
+      sb+=xmlCell1(r.qinHan);
+      sb+=xmlCell1(r.dongZhou);
+      sb+=xmlCell1(r.shang);
+      sb+=xmlCell1(r.erLitou);
+      sb+=xmlCell1(r.longShan);
+      sb+=xmlCell1(r.stone);
+      sb+=xmlCell1(r.pottery);
+      sb+=xmlCell1(r.bone);
+      sb+=xmlCell1(r.bronze);
+      sb+=xmlCell1(r.iron);
+      sb+=xmlCell1(r.smallTotal);
+      sb+=xmlCell1(r.potteryStone);
+      sb+=xmlCell1(r.humanBone);
+      sb+=xmlCell1(r.animalBone);
+      sb+=xmlCell1(r.soilPhytolith);
+      sb+=xmlCell1(r.charcoal);
+      sb+=xmlCell1(r.planTotal);
+      sb+=xmlCell1(r.wall);
+      sb+=xmlCell1(r.underLayer);
+      sb+=xmlCell1(r.sectionPlan);
+      sb+=xmlCell1(r.drawingTotal);
+      sb+=xmlCell1(r.photoTotal);
+      sb+='</Row>';
+    }
+  }
+  const sheet='<Worksheet ss:Name="探方基本数据"><Table>'+sb+'</Table></Worksheet>';
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n'
+    +'<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'
+    +sheet+'</Workbook>';
+}
+
+function exportReport(){
+  if(!layer){ return; }
+  const rows=(filteredRows && filteredRows.length) ? filteredRows : [];
+  if(rows.length===0){
+    layer.msg('暂无可导出的探方基本数据（请检查筛选条件或先加载数据）', {icon:0});
+    return;
+  }
+  const xml=buildReportExcelXml(rows);
+  const blob=new Blob(['\ufeff'+xml], {type:'application/vnd.ms-excel;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='探方基本数据_'+todayStr()+'.xls';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 1000);
+  layer.msg('正在导出「探方基本数据_'+todayStr()+'.xls」（按当前筛选条件，共 '+rows.length+' 条）…', {icon:1, time:4000});
+}
+
+load();
+</script>
+<script src="lib/nav-badge.js"></script>
+</body>
+</html>

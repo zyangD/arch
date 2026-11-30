@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>南城遗址数据汇总系统｜人员管理</title>
+<link rel="stylesheet" href="lib/layui.css">
+<script src="lib/iconify-icons.js"></script>
+<script src="lib/iconify-icon.min.js"></script>
+<style>
+:root{
+  --c-bg:#eee4d0; --c-bg2:#fbf6e9; --c-card:#fff9e9; --c-card-dark:#f3ead8;
+  --c-side:#3c2417; --c-side-text:#ead9b7; --c-side-muted:#bd9a67; --c-side-hover:#593a24; --c-side-border:rgba(141,100,53,.5);
+  --c-text:#392419; --c-text2:#76583d; --c-muted:#9a7955; --c-accent:#95622d; --c-accent2:#b78336;
+  --c-border:#d8c4a2; --c-danger:#a85b35;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--c-bg);color:var(--c-text);font-size:14px;}
+a{text-decoration:none;color:inherit;}
+.nc-layout{display:flex;min-height:100vh;}
+.nc-side{width:256px;flex-shrink:0;background:var(--c-side);color:var(--c-side-text);display:flex;flex-direction:column;}
+.nc-brand{display:flex;align-items:center;gap:12px;padding:24px;border-bottom:1px solid var(--c-side-border);}
+.nc-brand:hover{background:var(--c-side-hover);}
+.nc-brand-icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--c-accent2);display:flex;align-items:center;justify-content:center;color:var(--c-accent2);font-size:20px;}
+.nc-brand-name{display:block;font-weight:700;letter-spacing:.05em;}
+.nc-brand-sub{display:block;font-size:10px;color:var(--c-side-muted);margin-top:2px;}
+.nc-nav{padding:16px;display:flex;flex-direction:column;gap:8px;}
+.nc-nav a{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;font-size:14px;color:var(--c-side-text);}
+.nc-nav a:hover{background:var(--c-side-hover);}
+.nc-nav a.active{background:var(--c-side-hover);color:#f4d58e;}
+.nc-side-foot{padding:20px;border-top:1px solid var(--c-side-border);font-size:12px;color:var(--c-side-muted);text-align:center;margin-top:auto;}
+.nc-main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.nc-header{height:80px;background:var(--c-bg2);border-bottom:1px solid var(--c-border);padding:0 36px;display:flex;align-items:center;justify-content:space-between;}
+.nc-header-sub{font-size:12px;color:var(--c-muted);margin-bottom:2px;}
+.nc-header-title{font-size:22px;font-weight:700;}
+.nc-header-right{display:flex;align-items:center;gap:20px;}
+.nc-user{font-size:14px;font-weight:600;color:var(--c-text2);}
+.nc-link{font-size:14px;color:var(--c-text2);}
+.nc-link:hover{color:var(--c-accent);}
+.nc-body{padding:36px;width:100%;}
+.nc-page-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px;gap:16px;flex-wrap:wrap;}
+.nc-title{font-size:22px;font-weight:700;}
+.nc-desc{font-size:13px;color:var(--c-muted);margin-top:4px;}
+.nc-card{background:var(--c-card);border:1px solid var(--c-border);border-radius:12px;box-shadow:0 1px 3px rgba(76,40,14,.08);}
+.nc-table{width:100%;border-collapse:collapse;}
+.nc-table thead{background:var(--c-card-dark);color:var(--c-text2);}
+.nc-table th{text-align:left;padding:14px 18px;font-weight:600;font-size:13px;white-space:nowrap;}
+.nc-table td{padding:14px 18px;border-bottom:1px solid #eee2cc;font-size:14px;}
+.nc-table tbody tr:hover{background:#f7f0e2;}
+.nc-idx{color:var(--c-accent);font-weight:600;}
+.nc-pagebar{display:flex;justify-content:space-between;align-items:center;margin-top:20px;flex-wrap:wrap;gap:12px;padding:0 18px 18px;}
+.nc-pagebar .summary{font-size:13px;color:var(--c-muted);}
+.nc-btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:.15s;background:none;}
+.nc-btn-primary{background:var(--c-side);color:#fff3d2;}
+.nc-btn-primary:hover{background:#4f2b13;}
+.nc-btn-link{color:var(--c-accent);}
+.nc-btn-link:hover{color:#4f2b13;}
+/* 检索栏 */
+.nc-filter{padding:18px 22px;margin-bottom:22px;}
+.nc-filter-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.nc-filter-label{font-size:13px;color:var(--c-text2);font-weight:600;white-space:nowrap;}
+.nc-input{height:38px;min-width:160px;padding:0 12px;border:1px solid var(--c-border);border-radius:8px;background:#fffdf7;font-size:14px;color:var(--c-text);outline:none;transition:.15s;}
+.nc-input:focus{border-color:var(--c-accent2);box-shadow:0 0 0 3px rgba(183,131,54,.15);}
+.nc-filter-actions{display:flex;align-items:center;gap:10px;margin-left:auto;}
+.nc-btn-default{border:1px solid var(--c-border);background:var(--c-card);color:var(--c-text2);}
+.nc-btn-default:hover{background:var(--c-card-dark);border-color:var(--c-accent2);}
+/* 状态滑动开关 */
+.nc-switch{position:relative;display:inline-block;width:46px;height:24px;vertical-align:middle;}
+.nc-switch input{opacity:0;width:0;height:0;}
+.nc-switch .slider{position:absolute;cursor:pointer;inset:0;background:#c7ae86;border-radius:24px;transition:.2s;}
+.nc-switch .slider:before{content:"";position:absolute;height:18px;width:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;}
+.nc-switch input:checked + .slider{background:var(--c-accent);}
+.nc-switch input:checked + .slider:before{transform:translateX(22px);}
+.nc-status-text{margin-left:8px;font-size:13px;color:var(--c-text2);vertical-align:middle;}
+.nc-status-disabled{color:var(--c-danger);}
+.nc-status-normal{color:#3f7d3a;}
+/* 弹窗表单 */
+.nc-modal-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 16px;padding:6px 2px 2px;}
+.nc-modal-grid .full{grid-column:1 / -1;}
+.nc-modal-label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--c-text);}
+.nc-modal-label .req{color:var(--c-danger);margin-left:2px;}
+.nc-modal-input{width:100%;padding:9px 11px;border:1px solid var(--c-border);border-radius:8px;background:#f1e7d3;font-size:14px;outline:none;color:var(--c-text);}
+.nc-modal-input:focus{border-color:var(--c-accent);background:#fff;}
+.nc-modal-input:disabled{color:var(--c-muted);cursor:not-allowed;background:#ece2cd;}
+.nc-modal-select{appearance:none;-webkit-appearance:none;-moz-appearance:none;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,var(--c-text2) 50%),linear-gradient(135deg,var(--c-text2) 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;cursor:pointer;}
+body .layui-layer{border-radius:12px;overflow:hidden;}
+body .layui-layer-title{background:var(--c-card-dark);color:var(--c-text);font-weight:700;border-bottom:1px solid var(--c-border);}
+body .layui-layer-btn{background:var(--c-card);border-top:1px solid var(--c-border);padding:10px 16px;}
+body .layui-layer-btn a{border-radius:8px;font-weight:600;}
+body .layui-layer-btn .layui-layer-btn0{background:var(--c-side);border-color:var(--c-side);color:#fff3d2;}
+body .layui-layer-btn .layui-layer-btn1{background:#fff;border-color:#c7ae86;color:var(--c-text2);}
+/* 无权限提示 */
+.nc-forbidden{display:none;margin-top:40px;text-align:center;color:var(--c-muted);}
+</style>
+</head>
+<body>
+<div class="nc-layout">
+  <aside class="nc-side">
+    <a class="nc-brand" href="index"><span class="nc-brand-icon"><iconify-icon icon="lucide:landmark"></iconify-icon></span><span><span class="nc-brand-name">南城遗址</span><span class="nc-brand-sub">数据管理平台</span></span></a>
+    <nav class="nc-nav">
+      <a href="index"><iconify-icon icon="lucide:house"></iconify-icon>数据总览</a>
+      <a href="excavation-list"><iconify-icon icon="lucide:layers-3"></iconify-icon>探方数据管理</a>
+      <a href="relic-list"><iconify-icon icon="lucide:archive"></iconify-icon>遗迹数据管理</a>
+      <a href="diary-management"><iconify-icon icon="lucide:notebook-pen"></iconify-icon>发掘日记管理</a>
+      <a href="ai-workbench"><iconify-icon icon="lucide:bot"></iconify-icon>AI工作台</a>
+      <a id="nav-approval" href="message-center"><iconify-icon icon="lucide:clipboard-check"></iconify-icon>审批中心<span class="nc-nav-badge" id="nav-pending-count" style="display:none"></span></a>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='4'){document.getElementById('nav-approval').style.display='none';}}catch(e){}</script>
+
+      <details class="nc-nav-group" id="nav-report" style="border-radius:8px;display:none;">
+        <summary style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;color:var(--c-side-text);cursor:pointer;list-style:none;"><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</summary>
+        <a href="trench-report" style="display:block;padding:9px 16px 9px 46px;border-radius:8px;color:var(--c-side-muted);font-size:13px;">探方基本数据</a>
+      </details>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-report').style.display='';}}catch(e){}</script>
+      <a class="active" href="student-management" id="nav-student"><iconify-icon icon="lucide:users"></iconify-icon>人员管理</a>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')!=='1'){document.getElementById('nav-student').style.display='none';}}catch(e){}</script>
+    </nav>
+    <div class="nc-side-foot">南城遗址 · 发掘项目</div>
+  </aside>
+  <div class="nc-main">
+    <header class="nc-header">
+      <div><div class="nc-header-sub">南城遗址 · 发掘项目</div><div class="nc-header-title">郑州大学考古文化遗产学院</div></div>
+      <div class="nc-header-right"><span class="nc-user" id="current-user"></span><a class="nc-link" href="/ncyz/user/logout" onclick="localStorage.removeItem('nanchenCurrentUser')">退出</a></div>
+    </header>
+    <div class="nc-body" id="main-body">
+      <div class="nc-page-head"><div><div class="nc-title">人员管理</div><div class="nc-desc">管理人员账号、角色与启用状态（仅领队可访问）</div></div>
+        <div style="display:flex;gap:10px;"><button class="nc-btn nc-btn-primary" onclick="openNewUserModal()"><iconify-icon icon="lucide:user-plus"></iconify-icon>新增人员</button></div>
+      </div>
+      <!-- 检索栏：按用户状态筛选 + 导出（人员管理，仅领队可见） -->
+      <div class="nc-card nc-filter" id="student-filter-bar">
+        <div class="nc-filter-row">
+          <label class="nc-filter-label" for="search-status">用户状态</label>
+          <select class="nc-input nc-modal-select" id="search-status">
+            <option value="">全部</option>
+            <option value="0">正常</option>
+            <option value="1">禁用</option>
+          </select>
+          <div class="nc-filter-actions">
+            <button class="nc-btn nc-btn-primary" type="button" id="btn-search"><iconify-icon icon="lucide:search"></iconify-icon>查询</button>
+            <button class="nc-btn nc-btn-default" type="button" id="btn-reset"><iconify-icon icon="lucide:rotate-ccw"></iconify-icon>重置</button>
+            <button class="nc-btn nc-btn-default" type="button" id="btn-export"><iconify-icon icon="lucide:download"></iconify-icon>导出</button>
+          </div>
+        </div>
+      </div>
+      <div class="nc-card">
+        <div style="overflow-x:auto;"><table class="nc-table"><thead><tr><th>序号</th><th>用户编号</th><th>用户姓名</th><th>角色</th><th>用户状态</th><th>操作</th></tr></thead><tbody id="record-body"></tbody></table></div>
+        <div class="nc-pagebar"><div class="summary" id="summary"></div><div id="page"></div></div>
+      </div>
+      <div class="nc-forbidden" id="forbidden-tip">
+        <iconify-icon icon="lucide:lock" style="font-size:48px;color:var(--c-muted);"></iconify-icon>
+        <p style="font-size:16px;margin-top:12px;">无访问权限</p>
+        <p>「人员管理」仅对领队角色开放，请使用领队账号登录。</p>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- 新增/编辑用户弹窗表单（隐藏，由 layer.open 以 type:1 弹出） -->
+<div id="user-modal" style="display:none;">
+  <form id="user-form" style="padding:18px 22px 8px;">
+    <div class="nc-modal-grid">
+      <div><label class="nc-modal-label">用户编号<span class="req">*</span></label><input class="nc-modal-input" name="userCode" maxlength="20" placeholder="自动生成" required></div>
+      <div><label class="nc-modal-label">用户姓名<span class="req">*</span></label><input class="nc-modal-input" name="userName" maxlength="20" required></div>
+      <div><label class="nc-modal-label">用户密码<span class="req" id="pwd-req">*</span></label><input class="nc-modal-input" name="userPassword" id="pwd-input" maxlength="50" placeholder="请输入登录密码" required></div>
+      <div><label class="nc-modal-label">角色<span class="req">*</span></label>
+        <!-- 新增时可选角色：指导老师 / 组长 / 学生（脚本会按模式重建选项；领队账号不在此处新建） -->
+        <select class="nc-modal-input nc-modal-select" name="role" required>
+          <option value="2">指导老师</option>
+          <option value="3">组长</option>
+          <option value="4">学生</option>
+        </select>
+      </div>
+      <div class="full"><label class="nc-modal-label">用户状态<span class="req">*</span></label>
+        <select class="nc-modal-input nc-modal-select" name="status" required>
+          <option value="0">正常</option>
+          <option value="1">禁用</option>
+        </select>
+      </div>
+    </div>
+  </form>
+</div>
+<script src="lib/layui.js"></script>
+<script>
+/* 人员管理列表 —— 对接 UserController
+   分页列表：GET /user/listPage?pageNum=1&pageSize=5&status= 返回 PageResult{ pageNum, pageSize, total, totalPage, list:[ UserInfoVO{ dbId, userCode, userName, role, status } ] }（VO 不含密码字段）
+   下一编号：GET /user/nextCode -> { data:"NC_001" }
+   保存：POST /user/save  body: UserInfoDO（密码非空时加密存储，编辑留空则不修改）
+   导出：GET /user/exportData?status= -> data:[ UserInfoVO{ dbId, userCode, userName, role, status } ]（不含密码字段） */
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let layer, laypage, currentRole='';
+let page=1, size=5;   // 当前页码与每页数量（与探方列表一致，默认每页 5 条）
+
+/* 角色中文映射 —— 与数据库 user_info.ROLE 列注释保持一致：
+   1=领队；2=指导老师；3=组长；4=学生。未知取值显示“-”，不再一律兜底为“学生” */
+const ROLE_TEXT={1:'领队',2:'指导老师',3:'组长',4:'学生'};
+/* 新增用户时可选的角色（不含领队，领队账号不通过本页新增） */
+const NEW_USER_ROLES=[2,3,4];
+function roleText(r){ return ROLE_TEXT[Number(r)] || '-'; }
+function statusText(s){ return (s===0||s==='0')?'正常':'禁用'; }
+
+/* 渲染角色下拉：opts 为可选角色值；selectedRole 不在 opts 内时（如编辑领队账号）
+   自动补一个只读语义的选项置顶选中，避免编辑保存时被静默改写角色 */
+function fillRoleSelect(sel, opts, selectedRole){
+  if(!sel){ return; }
+  const cur=(selectedRole===null||selectedRole===undefined||selectedRole==='')?null:Number(selectedRole);
+  const values=(cur!==null && opts.indexOf(cur)<0)?[cur].concat(opts):opts.slice();
+  sel.innerHTML=values.map(function(v){
+    return '<option value="'+v+'">'+esc(ROLE_TEXT[v] || v)+'</option>';
+  }).join('');
+  sel.value=String(cur!==null?cur:values[0]);
+}
+
+/* 仅领队可访问：非领队显示无权限提示并隐藏功能区 */
+function checkRole(){
+  currentRole = localStorage.getItem('nanchenCurrentRole') || '';
+  if(currentRole !== '1'){
+    $('main-body').querySelectorAll('.nc-page-head, .nc-filter, .nc-card').forEach(function(el){ el.style.display='none'; });
+    $('forbidden-tip').style.display='block';
+    return false;
+  }
+  return true;
+}
+
+function apiStatus(){
+  const v=($('search-status')?$('search-status').value:'').trim();
+  return v;
+}
+
+/* 分页加载用户列表（对齐探方列表交互）：查询/重置/保存/状态切换后统一走此入口 */
+function loadPage(p, s){
+  page=p; size=s;
+  const st=apiStatus();
+  let url='/ncyz/user/listPage?pageNum='+p+'&pageSize='+s;
+  if(st) url+='&status='+encodeURIComponent(st);
+  fetch(url, {credentials:'include'})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(res){
+      // PageResult 未被 GlobalResponseBodyAdvice 二次包裹：{ pageNum, pageSize, total, totalPage, list }
+      const list=res.list||[];
+      const total=res.total||0;
+      renderRows(list);
+      $('summary').textContent='共 '+total+' 条记录';
+      laypage.render({
+        elem:'page',
+        count:total,
+        limit:s,
+        curr:p,
+        theme:'#95622d',
+        layout:['prev','page','next','limit'],
+        limits:[5,10,20],
+        jump:function(obj, first){
+          if(!first){ loadPage(obj.curr, obj.limit); }
+        }
+      });
+    })
+    .catch(function(err){
+      layer.msg('加载用户列表失败：'+err.message, {icon:2});
+      renderRows([]);
+      $('summary').textContent='';
+    });
+}
+
+function renderRows(list){
+  if(!list || !list.length){
+    $('record-body').innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--c-muted);padding:28px;">暂无用户数据</td></tr>';
+    return;
+  }
+  $('record-body').innerHTML=list.map(function(row,o){
+    const i=(page-1)*size+o+1;
+    const isNormal=(row.status===0||row.status==='0');
+    const checked=isNormal?'checked':'';
+    const statusCls=isNormal?'nc-status-normal':'nc-status-disabled';
+    const code=encodeURIComponent(row.userCode ?? '');
+    const data=encodeURIComponent(JSON.stringify({
+      userCode:row.userCode, userName:row.userName,
+      role:row.role, status:row.status
+    }));
+    return '<tr>'
+      + '<td class="nc-idx">'+i+'</td>'
+      + '<td style="font-weight:700;">'+esc(row.userCode ?? '')+'</td>'
+      + '<td>'+esc(row.userName ?? '')+'</td>'
+      + '<td>'+roleText(row.role)+'</td>'
+      + '<td>'
+        + '<label class="nc-switch"><input type="checkbox" '+(checked)+' onchange="toggleStatus(\''+code+'\',\''+data+'\',this.checked)"><span class="slider"></span></label>'
+        + '<span class="'+statusCls+'">'+statusText(row.status)+'</span>'
+      + '</td>'
+      + '<td><a class="nc-btn-link" href="javascript:;" onclick="openEditUser(\''+data+'\')">编辑</a></td>'
+      + '</tr>';
+  }).join('');
+}
+
+/* 状态滑块切换：立即保存（以列表行数据为基准，仅变更状态） */
+function toggleStatus(codeEnc, dataEnc, checked){
+  if(!layer){ return; }
+  let row;
+  try{ row=JSON.parse(decodeURIComponent(dataEnc)); }catch(e){ row=null; }
+  if(!row){ layer.msg('数据解析失败',{icon:2}); return; }
+  row.status = checked ? 0 : 1;   // 开关ON=正常(0)，OFF=禁用(1)
+  const loadIdx=layer.load(1,{shade:0.2});
+  fetch('/ncyz/user/save',{
+    method:'POST', credentials:'include',
+    headers:{'Content-Type':'application/json;charset=UTF-8'},
+    body:JSON.stringify(row)
+  })
+  .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+  .then(function(res){
+    layer.close(loadIdx);
+    if(res.code==='00000' || res.success){
+      layer.msg(checked?'已启用':'已禁用',{icon:1});
+      loadPage(page, size);
+    }else{
+      layer.msg('操作失败：'+(res.message||res.code),{icon:2});
+      loadPage(page, size);
+    }
+  })
+  .catch(function(err){ layer.close(loadIdx); layer.msg('操作失败：'+err.message,{icon:2}); });
+}
+
+/* 新增人员：拉取下一编号填入只读框 */
+let userModalIndex=null;
+function openNewUserModal(){
+  if(!layer){ return; }
+  layui.$('#user-form')[0].reset();
+  const codeInput=layui.$('#user-form [name="userCode"]')[0];
+  codeInput.disabled=true; codeInput.value='生成中…';
+  const roleSel=layui.$('#user-form [name="role"]')[0];
+  const statusSel=layui.$('#user-form [name="status"]')[0];
+  // 新增：可选 指导老师 / 组长 / 学生，默认落在“学生”
+  fillRoleSelect(roleSel, NEW_USER_ROLES, 4);
+  if(statusSel) statusSel.value='0';
+  // 新增模式：密码必填
+  const pwdInput=layui.$('#user-form [name="userPassword"]')[0];
+  if(pwdInput){ pwdInput.value=''; pwdInput.required=true; pwdInput.placeholder='请输入登录密码'; }
+  const pwdReq=document.getElementById('pwd-req'); if(pwdReq) pwdReq.style.display='inline';
+  const loadIdx=layer.load(1,{shade:0.2});
+  fetch('/ncyz/user/nextCode',{credentials:'include'})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(res){
+      layer.close(loadIdx);
+      codeInput.value=(res && res.data) ? res.data : '';
+      openUserModal('新增人员');
+    })
+    .catch(function(err){ layer.close(loadIdx); codeInput.value=''; layer.msg('获取编号失败：'+err.message,{icon:2}); openUserModal('新增人员'); });
+}
+
+/* 编辑人员：回填数据，用户编号不可编辑 */
+function openEditUser(dataEnc){
+  if(!layer){ return; }
+  let row;
+  try{ row=JSON.parse(decodeURIComponent(dataEnc)); }catch(e){ layer.msg('数据解析失败',{icon:2}); return; }
+  layui.$('#user-form')[0].reset();
+  const f=layui.$('#user-form')[0];
+  f.userCode.value=row.userCode ?? '';
+  f.userName.value=row.userName ?? '';
+  // 编辑模式不回填密码；留空表示不修改密码（后端仅当密码非空时才覆盖）
+  f.userPassword.value='';
+  f.userPassword.required=false;
+  f.userPassword.placeholder='留空则不修改密码';
+  const pwdReq=document.getElementById('pwd-req'); if(pwdReq) pwdReq.style.display='none';
+  // 编辑：沿用库中角色；领队（1）不在新增候选中时自动补选项并选中，保存时保持原角色不变
+  fillRoleSelect(f.role, NEW_USER_ROLES, row.role);
+  f.status.value=(row.status===1||row.status==='1')?'1':'0';
+  f.userCode.disabled=true;   // 用户编号不可编辑
+  openUserModal('编辑人员');
+}
+
+function openUserModal(title){
+  userModalIndex=layer.open({
+    type:1,
+    title:title,
+    content:layui.$('#user-modal'),
+    area:['560px','auto'],
+    maxmin:false,
+    btn:['保 存','取 消'],
+    yes:function(index){ submitUserForm(index); }
+  });
+}
+
+function submitUserForm(layerIndex){
+  var f=layui.$('#user-form')[0];
+  if(!f.reportValidity()){ return; }
+  var pwd=f.userPassword.value;
+  var body={
+    userCode:f.userCode.value.trim(),
+    userName:f.userName.value.trim(),
+    role:Number(f.role.value),
+    status:Number(f.status.value)
+  };
+  // 仅当密码非空时才提交（新增必填已由 required 保证；编辑留空则不修改密码）
+  if(pwd !== null && pwd !== undefined && pwd.trim() !== ''){
+    body.userPassword=pwd;
+  }
+  fetch('/ncyz/user/save',{
+    method:'POST', credentials:'include',
+    headers:{'Content-Type':'application/json;charset=UTF-8'},
+    body:JSON.stringify(body)
+  })
+  .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+  .then(function(res){
+    if(res.code==='00000' || res.success){
+      layer.close(layerIndex);
+      layer.msg('保存成功',{icon:1});
+      loadPage(page, size);
+    }else{
+      layer.msg('保存失败：'+(res.message||res.code),{icon:2});
+    }
+  })
+  .catch(function(err){ layer.msg('保存失败：'+err.message,{icon:2}); });
+}
+
+/* 检索 / 重置：均以当前条件回到第 1 页 */
+function doSearch(){ loadPage(1, size); }
+function doReset(){
+  if($('search-status')) $('search-status').value='';
+  loadPage(1, size);
+}
+
+/* ============ 导出 Excel（人员信息表） ============ */
+function xmlEscape(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, function(c){
+    return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]);
+  });
+}
+function xmlCell(v){
+  const s=String(v==null?'':v);
+  const isNum=s!==''&&/^-?\d+(\.\d+)?$/.test(s);
+  return '<Cell><Data ss:Type="'+(isNum?'Number':'String')+'">'+xmlEscape(s)+'</Data></Cell>';
+}
+function exportUsers(){
+  if(!layer){ return; }
+  const st=apiStatus();
+  const url='/ncyz/user/exportData'+(st?('?status='+encodeURIComponent(st)):'');
+  const loadIdx=layer.load(1,{shade:0.3});
+  fetch(url,{credentials:'include'})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(res){
+      layer.close(loadIdx);
+      const list=(res && res.data) ? res.data : (Array.isArray(res)?res:[]);
+      if(!list.length){ layer.msg('当前筛选条件下没有可导出的人员信息',{icon:0}); return; }
+      const headers=['用户编号','用户姓名','角色','用户状态'];
+      const rows=list.map(function(row){
+        return [row.userCode, row.userName, roleText(row.role), statusText(row.status)];
+      });
+      const headRow='<Row>'+headers.map(function(h){return xmlCell(h);}).join('')+'</Row>';
+      const dataRows=rows.map(function(r){return '<Row>'+r.map(function(c){return xmlCell(c);}).join('')+'</Row>';}).join('');
+      const xml='<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n'
+        + '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'
+        + '<Worksheet ss:Name="人员信息表"><Table>'+headRow+dataRows+'</Table></Worksheet>'
+        + '</Workbook>';
+      const blob=new Blob([xml],{type:'application/vnd.ms-excel;charset=utf-8'});
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download='人员信息表.xls';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(e){} },2000);
+      layer.msg('已导出「人员信息表.xls」（共 '+list.length+' 条人员）',{icon:1});
+    })
+    .catch(function(err){ layer.close(loadIdx); layer.msg('导出失败：'+err.message,{icon:2}); });
+}
+
+layui.use(['laypage','layer'], function(){
+  laypage=layui.laypage;
+  layer=layui.layer;
+  $('current-user').textContent=localStorage.getItem('nanchenCurrentUser');
+  // 角色校验：非领队直接拦截
+  if(!checkRole()){ return; }
+  // 事件绑定
+  if($('btn-search')) $('btn-search').addEventListener('click', doSearch);
+  if($('btn-reset')) $('btn-reset').addEventListener('click', doReset);
+  if($('btn-export')) $('btn-export').addEventListener('click', exportUsers);
+  loadPage(1, size);
+});
+</script>
+<script src="lib/nav-badge.js"></script>
+</body>
+</html>

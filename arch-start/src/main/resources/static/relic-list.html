@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>南城遗址数据汇总系统｜遗迹数据管理</title>
+<link rel="stylesheet" href="lib/layui.css">
+<script src="lib/iconify-icons.js"></script>
+<script src="lib/iconify-icon.min.js"></script>
+<style>
+:root{
+  --c-bg:#eee4d0; --c-bg2:#fbf6e9; --c-card:#fff9e9; --c-card-dark:#f3ead8;
+  --c-side:#3c2417; --c-side-text:#ead9b7; --c-side-muted:#bd9a67; --c-side-hover:#593a24; --c-side-border:rgba(141,100,53,.5);
+  --c-text:#392419; --c-text2:#76583d; --c-muted:#9a7955; --c-accent:#95622d; --c-accent2:#b78336;
+  --c-border:#d8c4a2; --c-danger:#a85b35;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--c-bg);color:var(--c-text);font-size:14px;}
+a{text-decoration:none;color:inherit;}
+.nc-layout{display:flex;min-height:100vh;}
+.nc-side{width:256px;flex-shrink:0;background:var(--c-side);color:var(--c-side-text);display:flex;flex-direction:column;}
+.nc-brand{display:flex;align-items:center;gap:12px;padding:24px;border-bottom:1px solid var(--c-side-border);}
+.nc-brand:hover{background:var(--c-side-hover);}
+.nc-brand-icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--c-accent2);display:flex;align-items:center;justify-content:center;color:var(--c-accent2);font-size:20px;}
+.nc-brand-name{display:block;font-weight:700;letter-spacing:.05em;}
+.nc-brand-sub{display:block;font-size:10px;color:var(--c-side-muted);margin-top:2px;}
+.nc-nav{padding:16px;display:flex;flex-direction:column;gap:8px;}
+.nc-nav a{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;font-size:14px;color:var(--c-side-text);}
+.nc-nav a:hover{background:var(--c-side-hover);}
+.nc-nav a.active{background:var(--c-side-hover);color:#f4d58e;}
+.nc-side-foot{padding:20px;border-top:1px solid var(--c-side-border);font-size:12px;color:var(--c-side-muted);text-align:center;margin-top:auto;}
+.nc-main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.nc-header{height:80px;background:var(--c-bg2);border-bottom:1px solid var(--c-border);padding:0 36px;display:flex;align-items:center;justify-content:space-between;}
+.nc-header-sub{font-size:12px;color:var(--c-muted);margin-bottom:2px;}
+.nc-header-title{font-size:22px;font-weight:700;}
+.nc-header-right{display:flex;align-items:center;gap:20px;}
+.nc-user{font-size:14px;font-weight:600;color:var(--c-text2);}
+.nc-link{font-size:14px;color:var(--c-text2);}
+.nc-link:hover{color:var(--c-accent);}
+.nc-body{padding:36px;width:100%;}
+.nc-page-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:28px;gap:16px;flex-wrap:wrap;}
+.nc-title{font-size:22px;font-weight:700;}
+.nc-desc{font-size:13px;color:var(--c-muted);margin-top:4px;}
+.nc-card{background:var(--c-card);border:1px solid var(--c-border);border-radius:12px;box-shadow:0 1px 3px rgba(76,40,14,.08);}
+.nc-table{width:100%;border-collapse:collapse;}
+.nc-table thead{background:var(--c-card-dark);color:var(--c-text2);}
+.nc-table th{text-align:left;padding:14px 18px;font-weight:600;font-size:13px;white-space:nowrap;}
+.nc-table td{padding:14px 18px;border-bottom:1px solid #eee2cc;font-size:14px;}
+.nc-table tbody tr:hover{background:#f7f0e2;}
+.nc-idx{color:var(--c-accent);font-weight:600;}
+.nc-pagebar{display:flex;justify-content:space-between;align-items:center;margin-top:20px;flex-wrap:wrap;gap:12px;padding:0 18px 18px;}
+.nc-pagebar .summary{font-size:13px;color:var(--c-muted);}
+.nc-btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:.15s;background:none;}
+.nc-btn-primary{background:var(--c-side);color:#fff3d2;}
+.nc-btn-primary:hover{background:#4f2b13;}
+.nc-btn-link{color:var(--c-accent);}
+.nc-btn-link:hover{color:#4f2b13;}
+/* 检索栏 */
+.nc-filter{padding:18px 22px;margin-bottom:22px;}
+.nc-filter-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.nc-filter-item{display:inline-flex;align-items:center;gap:14px;}
+.nc-filter-label{font-size:13px;color:var(--c-text2);font-weight:600;white-space:nowrap;}
+.nc-input{height:38px;min-width:160px;padding:0 12px;border:1px solid var(--c-border);border-radius:8px;background:#fffdf7;font-size:14px;color:var(--c-text);outline:none;transition:.15s;}
+.nc-input:focus{border-color:var(--c-accent2);box-shadow:0 0 0 3px rgba(183,131,54,.15);}
+.nc-filter-actions{display:flex;align-items:center;gap:10px;margin-left:auto;}
+.nc-btn-default{border:1px solid var(--c-border);background:var(--c-card);color:var(--c-text2);}
+.nc-btn-default:hover{background:var(--c-card-dark);border-color:var(--c-accent2);}
+/* 新增遗迹弹窗 */
+.nc-modal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 16px;padding:6px 2px 2px;}
+.nc-modal-grid .full{grid-column:1 / -1;}
+.nc-modal-label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--c-text);}
+.nc-modal-label .req{color:var(--c-danger);margin-left:2px;}
+.nc-modal-input{width:100%;padding:9px 11px;border:1px solid var(--c-border);border-radius:8px;background:#f1e7d3;font-size:14px;outline:none;color:var(--c-text);}
+.nc-modal-input:focus{border-color:var(--c-accent);background:#fff;}
+.nc-modal-select{appearance:none;-webkit-appearance:none;-moz-appearance:none;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,var(--c-text2) 50%),linear-gradient(135deg,var(--c-text2) 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;cursor:pointer;}
+.nc-modal-select:disabled{color:var(--c-muted);cursor:wait;}
+.nc-modal-textarea{width:100%;padding:9px 11px;border:1px solid var(--c-border);border-radius:8px;background:#f1e7d3;font-size:14px;outline:none;resize:vertical;min-height:64px;color:var(--c-text);font-family:inherit;}
+.nc-modal-textarea:focus{border-color:var(--c-accent);background:#fff;}
+body .layui-layer{border-radius:12px;overflow:hidden;}
+body .layui-layer-title{background:var(--c-card-dark);color:var(--c-text);font-weight:700;border-bottom:1px solid var(--c-border);}
+body .layui-layer-btn{background:var(--c-card);border-top:1px solid var(--c-border);padding:10px 16px;}
+body .layui-layer-btn a{border-radius:8px;font-weight:600;}
+body .layui-layer-btn .layui-layer-btn0{background:var(--c-side);border-color:var(--c-side);color:#fff3d2;}
+body .layui-layer-btn .layui-layer-btn1{background:#fff;border-color:#c7ae86;color:var(--c-text2);}
+/* 字段长度提示：超出数据库列长限度时对话框内告警（与探方编辑一致，不显示实时字数计数） */
+.nc-warn{display:none;font-size:12px;color:var(--c-danger);margin-top:5px;font-weight:600;}
+.nc-modal-input.over,.nc-modal-textarea.over{border-color:var(--c-danger);background:#fff4ee;}
+</style>
+</head>
+<body>
+<div class="nc-layout">
+  <aside class="nc-side">
+    <a class="nc-brand" href="index"><span class="nc-brand-icon"><iconify-icon icon="lucide:landmark"></iconify-icon></span><span><span class="nc-brand-name">南城遗址</span><span class="nc-brand-sub">数据管理平台</span></span></a>
+    <nav class="nc-nav">
+      <a href="index"><iconify-icon icon="lucide:house"></iconify-icon>数据总览</a>
+      <a href="excavation-list"><iconify-icon icon="lucide:layers-3"></iconify-icon>探方数据管理</a>
+      <a class="active" href="relic-list"><iconify-icon icon="lucide:archive"></iconify-icon>遗迹数据管理</a>
+      <a href="diary-management"><iconify-icon icon="lucide:notebook-pen"></iconify-icon>发掘日记管理</a>
+      <a href="ai-workbench"><iconify-icon icon="lucide:bot"></iconify-icon>AI工作台</a>
+      <a id="nav-approval" href="message-center"><iconify-icon icon="lucide:clipboard-check"></iconify-icon>审批中心<span class="nc-nav-badge" id="nav-pending-count" style="display:none"></span></a>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='4'){document.getElementById('nav-approval').style.display='none';}}catch(e){}</script>
+
+      <details class="nc-nav-group" id="nav-report" style="border-radius:8px;display:none;">
+        <summary style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;color:var(--c-side-text);cursor:pointer;list-style:none;"><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</summary>
+        <a href="trench-report" style="display:block;padding:9px 16px 9px 46px;border-radius:8px;color:var(--c-side-muted);font-size:13px;">探方基本数据</a>
+      </details>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-report').style.display='';}}catch(e){}</script>
+      <a id="nav-student" href="student-management" style="display:none;"><iconify-icon icon="lucide:users"></iconify-icon>人员管理</a>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-student').style.display='';}}catch(e){}</script>
+    </nav>
+    <div class="nc-side-foot">南城遗址 · 发掘项目</div>
+  </aside>
+  <div class="nc-main">
+    <header class="nc-header">
+      <div><div class="nc-header-sub">南城遗址 · 发掘项目</div><div class="nc-header-title">郑州大学考古文化遗产学院</div></div>
+      <div class="nc-header-right"><span class="nc-user" id="current-user">nanchen-team</span><a class="nc-link" href="/ncyz/user/logout" onclick="localStorage.removeItem('nanchenCurrentUser')">退出</a></div>
+    </header>
+    <div class="nc-body">
+      <div class="nc-page-head"><div><div class="nc-title">遗迹数据管理</div><div class="nc-desc">管理遗迹基础信息与形态记录</div></div>
+        <div style="display:flex;gap:10px;"><button id="btn-new-relic" class="nc-btn nc-btn-primary" onclick="openRelicModal()"><iconify-icon icon="lucide:plus"></iconify-icon>新增遗迹</button></div>
+      </div>
+      <!-- 检索栏：按遗迹编号 / 遗迹名称 / 探方编号 / 负责人 / 年代 / 审批状态筛选，并支持导出（合并"遗迹基本信息 + 附件"为单个 ZIP，对所有角色展示，后端按会话隔离各自数据） -->
+      <div class="nc-card nc-filter" id="relic-filter-bar">
+        <div class="nc-filter-row">
+          <span class="nc-filter-item"><label class="nc-filter-label" for="search-relic-code">遗迹编号</label>
+          <input class="nc-input" id="search-relic-code" type="text" autocomplete="off"></span>
+          <span class="nc-filter-item"><label class="nc-filter-label" for="search-relic-name">遗迹名称</label>
+          <select class="nc-input nc-modal-select" id="search-relic-name"><option value="">全部</option></select></span>
+          <span class="nc-filter-item"><label class="nc-filter-label" for="search-trench-code">探方编号</label>
+          <input class="nc-input" id="search-trench-code" type="text" autocomplete="off"></span>
+          <span class="nc-filter-item"><label class="nc-filter-label nc-hide-student" for="search-leader-name">负责人</label>
+          <input class="nc-input nc-hide-student" id="search-leader-name" type="text" autocomplete="off"></span>
+          <span class="nc-filter-item"><label class="nc-filter-label" for="search-era">年代</label>
+          <input class="nc-input" id="search-era" type="text" autocomplete="off"></span>
+          <span class="nc-filter-item"><label class="nc-filter-label" for="search-status">审批状态</label>
+          <select class="nc-input nc-modal-select" id="search-status">
+            <option value="">全部</option>
+            <option value="0">保存</option>
+            <option value="1">初审中</option>
+            <option value="2">初审通过待终审</option>
+            <option value="3">终审中</option>
+            <option value="4">已通过</option>
+            <option value="6">初审驳回</option>
+            <option value="7">终审驳回</option>
+            <option value="8">已撤销</option>
+          </select></span>
+          <div class="nc-filter-actions">
+            <button class="nc-btn nc-btn-primary" type="button" id="btn-search"><iconify-icon icon="lucide:search"></iconify-icon>查询</button>
+            <button class="nc-btn nc-btn-default" type="button" id="btn-reset"><iconify-icon icon="lucide:rotate-ccw"></iconify-icon>重置</button>
+            <button class="nc-btn nc-btn-default" type="button" id="btn-export"><iconify-icon icon="lucide:download"></iconify-icon>导出</button>
+          </div>
+        </div>
+      </div>
+      <div class="nc-card">
+        <div style="overflow-x:auto;"><table class="nc-table"><thead><tr><th>序号</th><th>年度</th><th>遗迹编号</th><th>遗迹名称</th><th>年代</th><th>遗迹平面形状</th><th>遗迹剖面形状</th><th>探方编号</th><th>工作区域</th><th>负责人</th><th>审批状态</th><th>操作</th></tr></thead><tbody id="record-body"></tbody></table></div>
+        <div class="nc-pagebar"><div class="summary" id="summary"></div><div id="page"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- 新增遗迹弹窗表单（隐藏，由 layer.open 以 type:1 弹出） -->
+<div id="relic-add-modal" style="display:none;">
+  <form id="relic-add-form" style="padding:18px 22px 8px;">
+    <div class="nc-modal-grid">
+      <div><label class="nc-modal-label">年度<span class="req">*</span></label><input class="nc-modal-input" name="year" type="number" min="1900" max="2100" placeholder="如：2026" required></div>
+      <div><label class="nc-modal-label">遗迹编号<span class="req">*</span></label><input class="nc-modal-input" name="relicCode" required oninput="checkRelicLen(this)"><span class="nc-warn" id="warn_relicCode">该字段最多输入 20 个字</span></div>
+      <div><label class="nc-modal-label">遗迹名称</label><select class="nc-modal-input nc-modal-select" name="relicName"><option value="">请选择遗迹名称</option></select></div>
+      <div><label class="nc-modal-label">年代</label><select class="nc-modal-input nc-modal-select" name="era"><option value="">请选择年代</option></select></div>
+      <div><label class="nc-modal-label">所属探方<span class="req">*</span></label><select class="nc-modal-input nc-modal-select" name="trenchCode" required><option value="">加载中…</option></select></div>
+      <div><label class="nc-modal-label">开口层位</label><input class="nc-modal-input" name="openLayer" oninput="checkRelicLen(this)"><span class="nc-warn" id="warn_openLayer">该字段最多输入 20 个字</span></div>
+      <div><label class="nc-modal-label">遗迹平面形状</label><input class="nc-modal-input" name="planeShape" oninput="checkRelicLen(this)"><span class="nc-warn" id="warn_planeShape">该字段最多输入 10 个字</span></div>
+      <div><label class="nc-modal-label">遗迹剖面形状</label><input class="nc-modal-input" name="profileShape" oninput="checkRelicLen(this)"><span class="nc-warn" id="warn_profileShape">该字段最多输入 20 个字</span></div>
+      <div><label class="nc-modal-label">发掘方式</label><input class="nc-modal-input" name="excavMethod" oninput="checkRelicLen(this)"><span class="nc-warn" id="warn_excavMethod">该字段最多输入 20 个字</span></div>
+      <div class="full"><label class="nc-modal-label">扰乱情况</label><textarea class="nc-modal-textarea" name="disturbSituation" placeholder="请输入扰乱情况" oninput="checkRelicLen(this)"></textarea><span class="nc-warn" id="warn_disturbSituation">该字段最多输入 200 个字</span></div>
+      <div class="full"><label class="nc-modal-label">堆积特点</label><textarea class="nc-modal-textarea" name="accumFeature" placeholder="请输入堆积特点" oninput="checkRelicLen(this)"></textarea><span class="nc-warn" id="warn_accumFeature">该字段最多输入 500 个字</span></div>
+      <div class="full"><label class="nc-modal-label">与其他遗迹关系</label><textarea class="nc-modal-textarea" name="relicRelation" placeholder="请输入与其他遗迹关系" oninput="checkRelicLen(this)"></textarea><span class="nc-warn" id="warn_relicRelation">该字段最多输入 500 个字</span></div>
+    </div>
+  </form>
+</div>
+<script src="lib/layui.js"></script>
+<script>
+/* 遗迹数据列表 —— 对接 RelicController.selectAllPaged 接口
+   接口：GET /relic/listPage?pageNum=1&pageSize=10
+   返回体（PageResult 未被 GlobalResponseBodyAdvice 二次包裹）：
+   { pageNum, pageSize, total, totalPage, list:[ RelicInfoVO{ dbId, year, relicCode, relicName, era, planeShape, profileShape, trenchCode, areaCode, leaderName, status } ] }
+   注意：status 为审批状态（ApprovalStatusEnum），列表徽标 approvalStatusBadge 依赖该字段，DO→VO 转换必须透传，缺失会恒显示「保存」 */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let laypage, layer, page=1, size=10;
+/* 当前角色是否可编辑：领队(role=1)可编辑全部、学生(role=4)/组长(role=3)仅可编辑「探方负责人=本人」的数据；指导老师只读 */
+const CURRENT_ROLE=Number(localStorage.getItem('nanchenCurrentRole')||'0');
+const CURRENT_USER_CODE=localStorage.getItem('nanchenCurrentUserCode')||localStorage.getItem('nanchenCurrentCode')||'';
+const CAN_EDIT=(CURRENT_ROLE===1||CURRENT_ROLE===3||CURRENT_ROLE===4);
+/* 学生角色(role=4)不显示检索栏「负责人」项 */
+if(CURRENT_ROLE===4){document.querySelectorAll('.nc-hide-student').forEach(el=>el.style.display='none');}
+/* 遗迹名称预设选项（下拉框）：灰坑/墓葬/房址/窑址/井/路面/灶/柱洞/灰沟 */
+const RELIC_NAME_OPTIONS=['灰坑','墓葬','房址','窑址','井','路面','灶','柱洞','灰沟'];
+/* 遗迹年代预设选项（下拉框）：秦汉 / 东周 / 商 / 二里头 / 龙山（与数据报表“遗迹年代”5 列口径一致） */
+const ERA_OPTIONS=['秦汉','东周','商','二里头','龙山'];
+
+/* 新增遗迹对话框字段长度校验（与探方编辑页一致）：按 ARCH_MANAGER.relic_info 列长实时告警，
+   不显示实时字数计数；输入超出限度时在该字段下方显示「该字段最多输入 N 个字」并给输入框加红框。
+   varchar 按字符计（utf8mb4 下一个汉字=1），与 JS .length 直接对应；year 为数值型、trenchCode 为下拉框，不参与校验。 */
+const relicFieldMaxLen={
+  relicCode:20, relicName:5, era:10, openLayer:20,
+  planeShape:10, profileShape:20, excavMethod:20,
+  disturbSituation:200, accumFeature:500, relicRelation:500
+};
+const relicFieldLabel={
+  relicCode:'遗迹编号', relicName:'遗迹名称', era:'年代', openLayer:'开口层位',
+  planeShape:'遗迹平面形状', profileShape:'遗迹剖面形状', excavMethod:'发掘方式',
+  disturbSituation:'扰乱情况', accumFeature:'堆积特点', relicRelation:'与其他遗迹关系'
+};
+// 对话框内实时校验单个字段长度，超出限度时显示告警
+function checkRelicLen(el){
+  const max=relicFieldMaxLen[el.name];
+  if(!max) return;
+  const warn=document.getElementById('warn_'+el.name);
+  const len=el.value.length;
+  if(warn){
+    if(len>max){ warn.style.display='block'; warn.textContent='该字段最多输入 '+max+' 个字，已超出 '+(len-max)+' 个字'; el.classList.add('over'); }
+    else { warn.style.display='none'; el.classList.remove('over'); }
+  }
+}
+// 年代（name=era）：与新增对话框中其它字段一致，纳入通用长度校验（relicFieldMaxLen.era=10），不再限制为 4 位数字。
+// 打开弹窗时清空所有长度告警状态（表单 reset 仅清值，红框/告警需手动复位）
+function resetRelicLenWarnings(){
+  Object.keys(relicFieldMaxLen).forEach(function(name){
+    const el=document.querySelector('#relic-add-form [name="'+name+'"]');
+    const warn=document.getElementById('warn_'+name);
+    if(el) el.classList.remove('over');
+    if(warn) warn.style.display='none';
+  });
+  // 年代（era）已纳入上方 relicFieldMaxLen 通用复位循环，无需单独处理
+}
+
+function apiUrl(p, s){
+  let url='/ncyz/relic/listPage?pageNum='+p+'&pageSize='+s;
+  const rn=($('search-relic-name')?$('search-relic-name').value:'').trim();
+  const er=($('search-era')?$('search-era').value:'').trim();
+  const rc=($('search-relic-code')?$('search-relic-code').value:'').trim();
+  const ln=($('search-leader-name')?$('search-leader-name').value:'').trim();
+  const tc=($('search-trench-code')?$('search-trench-code').value:'').trim();
+  const st=($('search-status')?$('search-status').value:'').trim();
+  if(rn) url+='&relicName='+encodeURIComponent(rn);
+  if(er) url+='&era='+encodeURIComponent(er);
+  if(rc) url+='&relicCode='+encodeURIComponent(rc);
+  if(ln) url+='&leaderName='+encodeURIComponent(ln);
+  if(tc) url+='&trenchCode='+encodeURIComponent(tc);
+  if(st!=='') url+='&status='+encodeURIComponent(st);
+  return url;
+}
+
+// 学生(role=4)/组长(role=3) 仅可编辑「探方负责人 = 本人」的数据（绝不含组员数据），
+// 且在 初审中(1)/终审中(3)/已通过(4) 状态下仅可查看，列表标注「查看」而非「编辑」；
+// 已撤销(8) 是申请人撤销审批流后的状态，与保存(0)/驳回态一致可继续编辑并重新发起初审，故不在只读集合内；领队所有状态可编辑。
+// 注：row.leaderCode 由后端 RelicInfoVO 透传（关联探方 trench_info.LEADER_CODE）。
+function canEditRow(row){
+  if(!CAN_EDIT) return false;                  // 指导老师只读
+  if(CURRENT_ROLE===1) return true;            // 领队始终可编辑全部数据
+  // 学生/组长：必须是探方负责人本人才可编辑，组员数据一律显示「查看」
+  if(CURRENT_ROLE===3||CURRENT_ROLE===4){
+    if(!CURRENT_USER_CODE || !row || !row.leaderCode || row.leaderCode!==CURRENT_USER_CODE) return false;
+  }
+  return !(row && (row.status===1||row.status===3||row.status===4)); // 仅这些状态只读
+}
+function renderRows(list){
+  if(!list || !list.length){
+    $('record-body').innerHTML='<tr><td colspan="12" style="text-align:center;color:var(--c-muted);padding:28px;">暂无遗迹数据</td></tr>';
+    return;
+  }
+  $('record-body').innerHTML=list.map((row,o)=>{
+    const i=(page-1)*size+o;
+    // 编辑按钮携带遗迹主键 DB_ID，进入编辑页后按主键查询详情
+    const dbId=encodeURIComponent(row.dbId ?? '');
+    return '<tr>'
+      + '<td class="nc-idx">'+(i+1)+'</td>'
+      + '<td>'+esc(row.year ?? '')+'</td>'
+      + '<td style="font-weight:700;">'+esc(row.relicCode ?? '')+'</td>'
+      + '<td>'+esc(row.relicName ?? '')+'</td>'
+      + '<td>'+esc(row.era ?? '')+'</td>'
+      + '<td>'+esc(row.planeShape ?? '')+'</td>'
+      + '<td>'+esc(row.profileShape ?? '')+'</td>'
+      + '<td>'+esc(row.trenchCode ?? '')+'</td>'
+      + '<td>'+esc(row.areaCode ?? '')+'</td>'
+      + '<td>'+esc(row.leaderName ?? '')+'</td>'
+      + '<td>'+approvalStatusBadge(row.status)+'</td>'
+      + '<td><a class="nc-btn-link" href="relic-edit?dbId='+dbId+'">'+(canEditRow(row)?'编辑':'查看')+'</a></td>'
+      + '</tr>';
+  }).join('');
+}
+
+// 审批状态徽标（探方/遗迹通用）：0保存 1初审中 2初审通过待终审 3终审中 4已通过 6初审驳回 7终审驳回 8已撤销（5已驳回不用于探方/遗迹，仅日记）
+function approvalStatusBadge(st){
+  st=(st!=null)?st:0;
+  const map={0:['保存','#eee2cc','#76583d'],1:['初审中','#e3edf7','#2f6fb3'],2:['初审通过待终审','#fbeede','#b78336'],3:['终审中','#e3edf7','#2f6fb3'],4:['已通过','#e6f4ea','#2e7d4f'],6:['初审驳回','#fbe2da','#a85b35'],7:['终审驳回','#f6d3c8','#9c3b21'],8:['已撤销','#e6e8eb','#55606e']};
+  const c=map[st]||['保存','#eee2cc','#76583d'];
+  return '<span style="display:inline-block;padding:2px 10px;border-radius:10px;font-size:12px;font-weight:600;background:'+c[1]+';color:'+c[2]+';">'+c[0]+'</span>';
+}
+
+function loadPage(p, s){
+  page=p; size=s;
+  fetch(apiUrl(p, s), {credentials:'include'})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(res){
+      const list=res.list || [];
+      const total=res.total || 0;
+      renderRows(list);
+      $('summary').textContent='共 '+total+' 条记录';
+      laypage.render({
+        elem:'page',
+        count:total,
+        limit:s,
+        curr:p,
+        theme:'#95622d',
+        layout:['prev','page','next','limit'],
+        limits:[5,10,20],
+        jump:function(obj, first){
+          if(!first){ loadPage(obj.curr, obj.limit); }
+        }
+      });
+    })
+    .catch(function(err){
+      layer.msg('加载遗迹数据失败：'+err.message, {icon:2});
+      renderRows([]);
+    });
+}
+
+/* 新增遗迹弹窗 —— 表单提交调用 POST /relic/addRelicInfo
+   响应体（GlobalResponseBodyAdvice 自动包裹）：{ code:'00000', message:'成功', data:'成功' }
+   "所属探方"改为下拉框：打开弹窗时异步调 GET /trench/list 拉取探方列表填充选项 */
+let trenchCache=null;   // 探方列表缓存：避免每次打开弹窗都重复请求
+function loadTrenchOptions(selectEl){
+  if(trenchCache){
+    fillTrenchOptions(selectEl, trenchCache);
+    return Promise.resolve(trenchCache);
+  }
+  selectEl.innerHTML='<option value="">加载中…</option>';
+  selectEl.disabled=true;
+  return fetch('/ncyz/trench/list',{credentials:'include'})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(res){
+      const list = (res && res.code==='00000') ? (res.data || []) : (res || []);
+      trenchCache = Array.isArray(list) ? list : [];
+      fillTrenchOptions(selectEl, trenchCache);
+      return trenchCache;
+    })
+    .catch(function(err){
+      selectEl.innerHTML='<option value="">探方加载失败，请重试</option>';
+      layer.msg('加载探方列表失败：'+err.message,{icon:2});
+      throw err;
+    })
+    .finally(function(){ selectEl.disabled=false; });
+}
+function fillTrenchOptions(selectEl, list){
+  // 角色隔离：新增遗迹时，所属探方下拉仅展示"当前用户本人负责"的探方。
+  // 领队(role=1) 展示全部；组长(role=3)/学生(role=4) 仅展示 leaderCode === 当前用户 的探方，
+  // 从而排除组长名下组员(学生)的探方（组员探方 leaderCode 为组员本人，而非组长）。
+  const scoped = (CURRENT_ROLE===1) ? (list||[]) : (list||[]).filter(function(t){
+    return t && t.leaderCode && CURRENT_USER_CODE && t.leaderCode === CURRENT_USER_CODE;
+  });
+  // 默认首项为占位提示；按探方编号升序展示
+  const sorted = scoped.slice().sort(function(a,b){
+    return String(a.trenchCode||'').localeCompare(String(b.trenchCode||''),'zh-Hans-CN');
+  });
+  let html = '<option value="">请选择所属探方</option>';
+  for(let i=0;i<sorted.length;i++){
+    const t = sorted[i];
+    if(!t || !t.trenchCode) continue;
+    const label = t.trenchCode;   // 仅显示探方号（按需求：所属探方下拉只展示探方编号）
+    html += '<option value="'+esc(t.trenchCode)+'">'+esc(label)+'</option>';
+  }
+  if(sorted.length===0){
+    html += '<option value="" disabled>暂无您负责的探方数据</option>';
+  }
+  selectEl.innerHTML = html;
+}
+
+function openRelicModal(){
+  layui.$('#relic-add-form')[0].reset();
+  resetRelicLenWarnings();
+  const selectEl = layui.$('#relic-add-form select[name="trenchCode"]')[0];
+  if(selectEl){
+    loadTrenchOptions(selectEl);   // 异步填充选项（已缓存则同步走完）
+  }
+  const nameSel = layui.$('#relic-add-form select[name="relicName"]')[0];
+  if(nameSel){
+    let html='<option value="">请选择遗迹名称</option>';
+    RELIC_NAME_OPTIONS.forEach(function(n){ html+='<option value="'+esc(n)+'">'+esc(n)+'</option>'; });
+    nameSel.innerHTML=html;
+  }
+  const eraSel = layui.$('#relic-add-form select[name="era"]')[0];
+  if(eraSel){
+    let html='<option value="">请选择年代</option>';
+    ERA_OPTIONS.forEach(function(n){ html+='<option value="'+esc(n)+'">'+esc(n)+'</option>'; });
+    eraSel.innerHTML=html;
+  }
+  layer.open({
+    type:1,
+    title:'新增遗迹',
+    content:layui.$('#relic-add-modal'),
+    area:['960px','auto'],
+    maxmin:false,
+    btn:['保 存','取 消'],
+    yes:function(index){
+      submitRelicForm(index);
+    }
+  });
+}
+
+function submitRelicForm(layerIndex){
+  var form=layui.$('#relic-add-form')[0];
+  if(!form.reportValidity()){
+    return; // 必填项校验未通过，浏览器原生提示
+  }
+  // 字段长度校验：对照 relic_info 列长，超出则对话框内即时告警并聚焦该字段，阻断提交
+  for(var key in relicFieldMaxLen){
+    if(!relicFieldMaxLen.hasOwnProperty(key)) continue;
+    var fld=form.elements[key];
+    if(!fld) continue;
+    var v=(fld.value==null?'':String(fld.value));
+    if(v.length>relicFieldMaxLen[key]){
+      checkRelicLen(fld);
+      fld.focus();
+      layer.msg('「'+relicFieldLabel[key]+'」内容过长，最多可输入 '+relicFieldMaxLen[key]+' 个字符',{icon:0});
+      return;
+    }
+  }
+  // 年代（era）已纳入上方 relicFieldMaxLen 通用长度校验（最多 10 个字符），选填，无需单独校验数字位数
+
+  var body={
+    year: form.year.value ? Number(form.year.value) : null,
+    relicCode: form.relicCode.value.trim(),
+    trenchCode: form.trenchCode.value.trim(),
+    relicName: form.relicName.value.trim() || null,
+    era: form.era.value.trim() || null,
+    planeShape: form.planeShape.value.trim() || null,
+    profileShape: form.profileShape.value.trim() || null,
+    openLayer: form.openLayer.value.trim() || null,
+    excavMethod: form.excavMethod.value.trim() || null,
+    disturbSituation: form.disturbSituation.value.trim() || null,
+    accumFeature: form.accumFeature.value.trim() || null,
+    relicRelation: form.relicRelation.value.trim() || null
+  };
+  fetch('/ncyz/relic/addRelicInfo',{
+    method:'POST',
+    credentials:'include',
+    headers:{'Content-Type':'application/json;charset=UTF-8'},
+    body:JSON.stringify(body)
+  })
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(res){
+      if(res.code==='00000'){
+        layer.close(layerIndex);
+        layer.msg('新增遗迹成功',{icon:1});
+        loadPage(1, size); // 回到第一页并刷新列表
+      }else{
+        layer.msg('新增失败：'+(res.message||res.code),{icon:2});
+      }
+    })
+    .catch(function(err){
+      layer.msg('新增失败：'+err.message,{icon:2});
+    });
+}
+
+/* 检索：以当前输入条件回到第 1 页 */
+function doSearch(){ loadPage(1, size); }
+
+/* 重置检索条件 */
+function doReset(){
+  if($('search-relic-name')) $('search-relic-name').value='';
+  if($('search-era')) $('search-era').value='';
+  if($('search-relic-code')) $('search-relic-code').value='';
+  if($('search-leader-name')) $('search-leader-name').value='';
+  if($('search-trench-code')) $('search-trench-code').value='';
+  if($('search-status')) $('search-status').value='';
+  loadPage(1, size);
+}
+
+/* 生成 YYYYMMDD 格式日期串，用于导出文件名 */
+function todayStr(){
+  const n=new Date();const p=function(x){return (x<10?'0':'')+x;};
+  return n.getFullYear()+p(n.getMonth()+1)+p(n.getDate());
+}
+
+/* ============ 合并导出（遗迹基本信息 Excel + 各遗迹附件，打包为单个 ZIP） ============ */
+/* 导出按钮：调用后端 /relic/export 获取组合 ZIP——压缩包顶层为"遗迹数据_YYYYMMDD.xls"（遗迹基本信息），
+   其下为各遗迹附件，目录结构沿用单独导出附件的 遗迹编号/附件类型中文名/文件名 两级目录。 */
+function exportRelicCombined(){
+  if(!layer){ return; }
+  const rn=($('search-relic-name')?$('search-relic-name').value:'').trim();
+  const er=($('search-era')?$('search-era').value:'').trim();
+  const rc=($('search-relic-code')?$('search-relic-code').value:'').trim();
+  const ln=($('search-leader-name')?$('search-leader-name').value:'').trim();
+  const tc=($('search-trench-code')?$('search-trench-code').value:'').trim();
+  const st=($('search-status')?$('search-status').value:'').trim();
+  const params=[];
+  if(rn) params.push('relicName='+encodeURIComponent(rn));
+  if(er) params.push('era='+encodeURIComponent(er));
+  if(rc) params.push('relicCode='+encodeURIComponent(rc));
+  if(ln) params.push('leaderName='+encodeURIComponent(ln));
+  if(tc) params.push('trenchCode='+encodeURIComponent(tc));
+  if(st!=='') params.push('status='+encodeURIComponent(st));
+  const url='/ncyz/relic/export'+(params.length?('?'+params.join('&')):'');
+  const loadIdx=layer.load(1, {shade:0.3});
+  const frame=document.createElement('iframe');
+  frame.style.display='none';
+  frame.name='relic_export_frame_'+(+new Date());
+  let handled=false;
+  function finishAsEmpty(msg){
+    if(handled){ return; }
+    handled=true;
+    layer.close(loadIdx);
+    layer.msg(msg || '当前筛选条件下没有可导出的遗迹数据', {icon:0});
+    setTimeout(function(){ try{ document.body.removeChild(frame); }catch(e){} }, 3000);
+  }
+  frame.onload=function(){
+    try{
+      const doc=frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+      const txt=doc && doc.body ? (doc.body.innerText || '') : '';
+      if(txt && txt.trim().charAt(0)==='{'){
+        let msg='';
+        try{ const j=JSON.parse(txt); msg=j && j.message ? j.message : ''; }catch(e){}
+        finishAsEmpty(msg);
+      }
+    }catch(e){ /* 跨域/无权限读取时忽略，按成功（已触发下载）处理 */ }
+  };
+  frame.onerror=function(){
+    if(handled){ return; }
+    handled=true;
+    layer.close(loadIdx);
+    layer.msg('导出失败：下载被浏览器拦截，请允许本站点下载或重试', {icon:2});
+    try{ document.body.removeChild(frame); }catch(e){}
+  };
+  document.body.appendChild(frame);
+  // 关键：在用户手势内同步发起原生下载（避免异步 fetch 后用户手势失效 / 过早 revoke 导致下载中断）
+  frame.src=url;
+  setTimeout(function(){
+    if(handled){ return; }
+    layer.close(loadIdx);
+    layer.msg('正在导出「遗迹数据导出_'+todayStr()+'.zip」…', {icon:1, time:4000});
+    setTimeout(function(){ try{ document.body.removeChild(frame); }catch(e){} }, 8000);
+  }, 1500);
+}
+
+layui.use(['laypage','layer'], function(){
+  laypage=layui.laypage;
+  layer=layui.layer;
+  $('current-user').textContent=localStorage.getItem('nanchenCurrentUser')||'nanchen-team';
+  // 检索栏"遗迹名称"下拉框填充预设选项（与新增/编辑一致）
+  const searchNameSel=$('search-relic-name');
+  if(searchNameSel){
+    let html='<option value="">全部</option>';
+    RELIC_NAME_OPTIONS.forEach(function(n){ html+='<option value="'+esc(n)+'">'+esc(n)+'</option>'; });
+    searchNameSel.innerHTML=html;
+  }
+  // 只读角色（组长/指导老师）隐藏"新增遗迹"，仅领队/学生可新增
+  if(!CAN_EDIT){ const nb=$('btn-new-relic'); if(nb) nb.style.display='none'; }
+  // 检索/重置/导出按钮事件（对所有角色展示，后端按会话隔离各自数据）
+  if($('btn-search')) $('btn-search').addEventListener('click', doSearch);
+  if($('btn-reset')) $('btn-reset').addEventListener('click', doReset);
+  if($('btn-export')) $('btn-export').addEventListener('click', exportRelicCombined);
+  loadPage(1, size);
+});
+</script>
+<script src="lib/nav-badge.js"></script>
+</body>
+</html>

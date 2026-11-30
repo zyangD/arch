@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/><meta content="width=device-width,initial-scale=1.0" name="viewport"/>
+<title>南城遗址数据汇总系统｜登录</title>
+<script src="lib/tailwindcss.js"></script>
+<script src="lib/iconify-icons.js"></script>
+<script src="lib/iconify-icon.min.js"></script>
+</head>
+<body class="min-h-screen bg-[#eadfc9] text-[#3b2417] is-mb-ai-setting">
+<div class="min-h-screen relative overflow-hidden bg-[radial-gradient(circle_at_50%_25%,rgba(255,248,222,.95),rgba(218,195,157,.92)_48%,rgba(83,48,26,.96)_150%)]">
+<div class="absolute inset-0 opacity-20 pointer-events-none bg-[repeating-linear-gradient(0deg,transparent,transparent_6px,rgba(82,50,25,.12)_7px),repeating-linear-gradient(90deg,rgba(255,255,255,.1),rgba(255,255,255,.1)_2px,transparent_3px,transparent_11px)]"></div>
+<header class="relative z-10 h-20 px-12 flex items-center justify-between bg-[#3a2114]/95 border-b border-[#d8ae54]/40">
+<div class="flex items-center gap-4 text-[#f8edcf]"><div class="w-10 h-10 rounded-full border border-[#d8ae54] flex items-center justify-center"><iconify-icon class="text-2xl text-[#e3b858]" icon="lucide:landmark"></iconify-icon></div><span class="text-xl font-semibold tracking-[.18em]">郑州大学考古与文化遗产学院</span></div>
+</header>
+<main class="relative z-10 min-h-[calc(100vh-5rem)] flex items-center justify-center px-8 py-14">
+<div class="absolute left-10 top-16 text-[#70472a]/30"><iconify-icon class="text-[180px]" icon="lucide:amphora"></iconify-icon></div>
+<div class="absolute right-10 bottom-12 text-[#70472a]/25"><iconify-icon class="text-[190px] rotate-12" icon="lucide:feather"></iconify-icon></div>
+<section class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-[1.25fr_.75fr] gap-14 items-center">
+<div class="text-center lg:text-left">
+<div class="flex justify-center lg:justify-start items-center gap-3 mb-6 text-[#74502c] text-lg tracking-[.28em]"><span class="w-10 h-px bg-[#9a6a2d]"></span>南城遗址 · 数字化档案</div>
+<h1 class="text-6xl xl:text-7xl font-bold tracking-[.08em] leading-tight text-[#432315]">南城遗址<br/><span class="text-[#87551d]">数据汇总系统</span></h1>
+<div class="mt-7 flex items-center gap-4 text-[#5c3b22] text-xl"><span class="h-px flex-1 bg-[#967040]/60 max-w-36"></span><iconify-icon class="text-[#9f6c23]" icon="lucide:diamond"></iconify-icon><span>考古发掘数据 · 文物信息 · 田野记录</span></div>
+<p class="mt-8 max-w-xl text-[#76583d] leading-8 text-base">以数字档案连接每一处探方、每一件出土遗物与每一页田野记录，让南城遗址的发掘过程可追溯、可协作、可沉淀。</p>
+</div>
+<div class="rounded-2xl border border-[#a97835]/50 bg-[#fff9e9]/75 shadow-[0_18px_50px_rgba(76,40,14,.2)] p-8 backdrop-blur-sm">
+<div class="flex items-center gap-3 mb-7"><div class="w-12 h-12 rounded-xl bg-[#4b2a18] text-[#e9bf67] flex items-center justify-center"><iconify-icon class="text-2xl" icon="lucide:scroll-text"></iconify-icon></div><div><h2 class="text-xl font-bold">登录数据平台</h2><p class="text-xs text-[#8a6947] mt-1">请使用学院账号进入系统</p></div></div>
+<label class="block text-sm font-semibold mb-2">账号</label><div class="flex items-center gap-3 border-b border-[#b99563] pb-3 mb-6"><iconify-icon class="text-[#94652b]" icon="lucide:user-round"></iconify-icon><input class="bg-transparent outline-none flex-1 text-sm" id="account" placeholder="请输入学院账号"/></div>
+<label class="block text-sm font-semibold mb-2">密码</label><div class="flex items-center gap-3 border-b border-[#b99563] pb-3 mb-7"><iconify-icon class="text-[#94652b]" icon="lucide:key-round"></iconify-icon><input class="bg-transparent outline-none flex-1 text-sm" id="pass" placeholder="请输入密码" type="password"/><iconify-icon id="togglePass" class="text-[#94652b] cursor-pointer" icon="lucide:eye-off" title="显示/隐藏密码"></iconify-icon></div>
+<div class="flex items-center justify-between text-xs text-[#76583d] mb-7"><label class="flex items-center gap-2"><input checked="" class="accent-[#7e4e1e]" type="checkbox" id="rememberMe"/>保持登陆状态</label></div>
+<a class="flex items-center justify-center gap-3 w-full rounded-full bg-[#542d17] hover:bg-[#713e1b] text-[#fff3d2] py-4 text-lg font-bold shadow-lg transition" href="javascript:void(0)" onclick="doLogin()"><span>进入系统</span><iconify-icon icon="lucide:arrow-right"></iconify-icon></a>
+<p class="mt-5 text-center text-[11px] text-[#9a7954]">本系统仅供南城遗址项目成员使用</p>
+</div>
+</section>
+</main>
+<footer class="absolute bottom-5 left-0 right-0 text-center text-xs text-[#76583d]/70">© 2026 郑州大学考古与文化遗产学院 · 南城遗址考古项目</footer>
+</div>
+<script>
+async function doLogin(){
+  var userName=(document.getElementById('account').value||'').trim();
+  var password=(document.getElementById('pass').value||'').trim();
+  var rememberMe=!!(document.getElementById('rememberMe')&&document.getElementById('rememberMe').checked);
+  if(!userName||!password){alert('请输入账号和密码');return;}
+  try{
+    var resp=await fetch('/ncyz/user/login',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({userName:userName,password:password,rememberMe:rememberMe})});
+    var json=await resp.json();
+    if(json.code==='00000'&&json.data){
+      // 仅记住用户名（非敏感）。密码不再落本地，由后端 HttpOnly 令牌实现"保持登录状态"
+      if(rememberMe){localStorage.setItem('nanchenRememberedUser',userName);}else{localStorage.removeItem('nanchenRememberedUser');}
+      localStorage.setItem('nanchenCurrentUser',json.data.userName||userName);
+      localStorage.setItem('nanchenCurrentUserCode',json.data.userCode||'');
+      localStorage.setItem('nanchenCurrentRole',json.data.role!=null?String(json.data.role):'');
+      if(json.data.firstLogin){location.href='reset-password';}
+      else{var redirect=new URLSearchParams(location.search).get('redirect');if(redirect&&/^\/(?!\/)/.test(redirect)){location.replace(redirect);}else{location.href='index';}}
+    }else{
+      alert(json.message||'用户名或密码错误');
+    }
+  }catch(e){
+    alert('登录失败，请稍后重试');
+  }
+}
+document.getElementById('account').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
+document.getElementById('pass').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
+// 点击眼睛图标切换密码明文/密文显示：明文时显示 eye，密文时显示 eye-off
+var passInput=document.getElementById('pass');
+var togglePass=document.getElementById('togglePass');
+togglePass.addEventListener('click',function(){
+  if(passInput.type==='password'){passInput.type='text';togglePass.setAttribute('icon','lucide:eye');}
+  else{passInput.type='password';togglePass.setAttribute('icon','lucide:eye-off');}
+});
+// 仅自动带入已记住的用户名（非敏感）；密码由后端 HttpOnly 令牌处理，绝不存本地
+(function(){
+  try{
+    var u=localStorage.getItem('nanchenRememberedUser');
+    if(u)document.getElementById('account').value=u;
+  }catch(e){}
+})();
+// 若已凭"记住我"令牌自动登录，直接跳转，避免停留在登录页
+(function(){
+  fetch('/ncyz/user/me',{credentials:'include'}).then(function(r){return r.json();}).then(function(j){
+    if(j&&j.code==='00000'&&j.data){
+      if(j.data.firstLogin){location.href='reset-password';}
+      else{var redirect=new URLSearchParams(location.search).get('redirect');if(redirect&&/^\/(?!\/)/.test(redirect)){location.replace(redirect);}else{location.href='index';}}
+    }
+  }).catch(function(){});
+})();
+</script>
+</body></html>

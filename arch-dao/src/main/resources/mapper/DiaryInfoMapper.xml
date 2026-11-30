@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arch.nancheng.dao.diary.DiaryInfoMapper">
+
+    <!-- 用户日记总量汇总 VO 映射 -->
+    <resultMap id="UserDiarySummaryMap" type="com.arch.nancheng.domain.diary.UserDiarySummaryVO">
+        <result column="USER_CODE" property="userCode"/>
+        <result column="USER_NAME" property="userName"/>
+        <result column="ROLE" property="role"/>
+        <result column="DIARY_COUNT" property="diaryCount"/>
+        <result column="LATEST_DIARY_DATE" property="latestDiaryDate"/>
+    </resultMap>
+
+    <!-- 日记列表 VO 映射（LEFT JOIN user_info 派生用户姓名） -->
+    <resultMap id="DiaryInfoVOMap" type="com.arch.nancheng.domain.diary.DiaryInfoVO">
+        <id column="DB_ID" property="dbId"/>
+        <result column="USER_CODE" property="userCode"/>
+        <result column="USER_NAME" property="userName"/>
+        <result column="DIARY_DATE" property="diaryDate"/>
+        <result column="DIARY_CONTENT" property="content"/>
+        <result column="DIARY_WEATHER" property="weather"/>
+        <result column="STATUS" property="status"/>
+    </resultMap>
+
+    <!-- 分页查询所有用户及其日记总量：user_info LEFT JOIN diary_info 聚合 -->
+    <select id="selectUserDiarySummaryPaged" resultMap="UserDiarySummaryMap">
+        SELECT u.USER_CODE                                          AS USER_CODE,
+               u.USER_NAME                                          AS USER_NAME,
+               u.ROLE                                               AS ROLE,
+               COUNT(d.DB_ID)                                       AS DIARY_COUNT,
+               DATE_FORMAT(MAX(d.DIARY_DATE), '%Y-%m-%d')           AS LATEST_DIARY_DATE
+        FROM user_info u
+        LEFT JOIN diary_info d ON d.USER_CODE = u.USER_CODE AND d.DELETE_FLAG = 0
+        WHERE u.DELETE_FLAG = 0
+          AND u.STATUS = 0
+          <if test="visibleCodes != null and visibleCodes.size > 0">AND u.USER_CODE IN
+            <foreach collection="visibleCodes" item="c" open="(" separator="," close=")">#{c}</foreach></if>
+        GROUP BY u.USER_CODE
+        HAVING COUNT(d.DB_ID) > 0
+        ORDER BY u.USER_CODE
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 查询全部用户及其日记总量（不含分页，供 ZIP 批量导出使用）：条件与分页版一致 -->
+    <select id="selectAllUserDiarySummary" resultMap="UserDiarySummaryMap">
+        SELECT u.USER_CODE                                          AS USER_CODE,
+               u.USER_NAME                                          AS USER_NAME,
+               u.ROLE                                               AS ROLE,
+               COUNT(d.DB_ID)                                       AS DIARY_COUNT,
+               DATE_FORMAT(MAX(d.DIARY_DATE), '%Y-%m-%d')           AS LATEST_DIARY_DATE
+        FROM user_info u
+        LEFT JOIN diary_info d ON d.USER_CODE = u.USER_CODE AND d.DELETE_FLAG = 0
+        WHERE u.DELETE_FLAG = 0
+          AND u.STATUS = 0
+          <if test="visibleCodes != null and visibleCodes.size > 0">AND u.USER_CODE IN
+            <foreach collection="visibleCodes" item="c" open="(" separator="," close=")">#{c}</foreach></if>
+        GROUP BY u.USER_CODE
+        HAVING COUNT(d.DB_ID) > 0
+        ORDER BY u.USER_CODE
+    </select>
+
+    <!-- 统计参与日记汇总的用户总数（未删除且状态正常，且仅统计至少有一篇未删除日记的用户，
+         与 selectUserDiarySummaryPaged 的 HAVING COUNT(d.DB_ID) > 0 保持一致，避免分页总数失真） -->
+    <select id="countUsers" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM (
+            SELECT u.USER_CODE
+            FROM user_info u
+            LEFT JOIN diary_info d ON d.USER_CODE = u.USER_CODE AND d.DELETE_FLAG = 0
+            WHERE u.DELETE_FLAG = 0
+              AND u.STATUS = 0
+              <if test="visibleCodes != null and visibleCodes.size > 0">AND u.USER_CODE IN
+            <foreach collection="visibleCodes" item="c" open="(" separator="," close=")">#{c}</foreach></if>
+            GROUP BY u.USER_CODE
+            HAVING COUNT(d.DB_ID) > 0
+        ) t
+    </select>
+
+    <!-- 查询指定用户的全部日记（排除已删除，按日记日期倒序），供前端导出 Word 文档使用 -->
+    <select id="selectDiaryByUser" resultMap="DiaryInfoVOMap">
+        SELECT d.DB_ID                                AS DB_ID,
+               d.USER_CODE                            AS USER_CODE,
+               u.USER_NAME                            AS USER_NAME,
+               DATE_FORMAT(d.DIARY_DATE, '%Y-%m-%d')  AS DIARY_DATE,
+               d.DIARY_CONTENT                        AS DIARY_CONTENT,
+               d.DIARY_WEATHER                        AS DIARY_WEATHER,
+               d.STATUS                              AS STATUS
+        FROM diary_info d
+        LEFT JOIN user_info u ON d.USER_CODE = u.USER_CODE AND u.DELETE_FLAG = 0
+        WHERE d.DELETE_FLAG = 0
+          AND d.USER_CODE = #{userCode}
+        ORDER BY d.DIARY_DATE DESC, d.DB_ID DESC
+    </select>
+
+    <!-- 分页查询指定用户的日记列表：LEFT JOIN user_info 取用户姓名，按日记日期倒序 -->
+    <select id="selectDiaryPageByUser" resultMap="DiaryInfoVOMap">
+        SELECT d.DB_ID                                AS DB_ID,
+               d.USER_CODE                            AS USER_CODE,
+               u.USER_NAME                            AS USER_NAME,
+               DATE_FORMAT(d.DIARY_DATE, '%Y-%m-%d')  AS DIARY_DATE,
+               d.DIARY_CONTENT                        AS DIARY_CONTENT,
+               d.DIARY_WEATHER                        AS DIARY_WEATHER,
+               d.STATUS                              AS STATUS
+        FROM diary_info d
+        LEFT JOIN user_info u ON d.USER_CODE = u.USER_CODE AND u.DELETE_FLAG = 0
+        WHERE d.DELETE_FLAG = 0
+          AND d.USER_CODE = #{userCode}
+        ORDER BY d.DIARY_DATE DESC, d.DB_ID DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 统计指定用户的日记总数（逻辑删除的不计入） -->
+    <select id="countDiaryByUser" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM diary_info
+        WHERE DELETE_FLAG = 0
+          AND USER_CODE = #{userCode}
+    </select>
+
+    <!-- 根据主键查询单篇日记详情：LEFT JOIN user_info 取用户姓名，用于日记审核详情页 -->
+    <select id="selectDiaryDetailById" resultMap="DiaryInfoVOMap">
+        SELECT d.DB_ID                                AS DB_ID,
+               d.USER_CODE                            AS USER_CODE,
+               u.USER_NAME                            AS USER_NAME,
+               DATE_FORMAT(d.DIARY_DATE, '%Y-%m-%d')  AS DIARY_DATE,
+               d.DIARY_CONTENT                        AS DIARY_CONTENT,
+               d.DIARY_WEATHER                        AS DIARY_WEATHER,
+               d.STATUS                              AS STATUS
+        FROM diary_info d
+        LEFT JOIN user_info u ON d.USER_CODE = u.USER_CODE AND u.DELETE_FLAG = 0
+        WHERE d.DELETE_FLAG = 0
+          AND d.DB_ID = #{dbId}
+    </select>
+
+</mapper>
