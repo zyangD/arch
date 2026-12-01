@@ -57,10 +57,22 @@ replay_pid*.log
 
 # 临时脚本与中间产物（tmp_*.py / *_probe.py / *.bin / *.zip）
 tmp_*.py
+tmp-*.py
 *_probe.py
 *.bin
 *.zip
 out_*.bin
+tmp_*.sh
+tmp_users_*.txt
+insert_user_example.py
+_db_inspect.py
+
+# 数据库脚本：建表 / 初始化数据 / 迁移脚本，均不入库
+*.sql
+
+# 第三方库源码副本与临时预览页（与 Spring Boot 工程无关）
+/layer-src.js
+/_preview_*.html
 
 # Python 缓存
 __pycache__/
@@ -72,6 +84,12 @@ Thumbs.db
 
 # CodeBuddy 本地个人配置（含本机路径与本地授权，不可外传）
 .codebuddy/settings.local.json
+
+# 本地 SSH 密钥（推送 GitHub 用，绝不入库）
+.ssh-local/
+
+# WorkBuddy 本地工作区：工作记忆日志与技能包（AI 工具产物，不随仓库分发）
+.workbuddy/
 
 # Windows 保留设备名误建的空文件（git 无法索引该路径）
 /nul
