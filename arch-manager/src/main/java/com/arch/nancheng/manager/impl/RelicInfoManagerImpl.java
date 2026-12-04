@@ -192,6 +192,10 @@ public class RelicInfoManagerImpl implements RelicInfoManager {
                         .map(RelicInfoManagerAssembles::convertToRelicAttachmentVO)
                         .collect(Collectors.toList()));
 
+        // 注：陶片重量统计表数据不在此处装配，改由前端调用独立的 /relic/listPotteryWeight 接口获取。
+        // 原因：重量统计表是新引入的子表，若在此处一并装配，一旦该表尚未建好（升级过程中）
+        // 会导致整个遗迹详情接口失败、遗迹编辑页完全打不开。拆分为独立接口可避免这种连带故障。
+
         return detailVO;
     }
 

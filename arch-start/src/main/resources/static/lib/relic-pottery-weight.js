@@ -1,0 +1,1173 @@
+/**
+ * 陶片重量统计表 —— 遗迹编辑页前端模块
+ *
+ * 职责：
+ *   ① 渲染交叉统计矩阵（行=纹饰，列=陶质×陶色），小计/合计/百分比实时计算
+ *   ② 单元格直接编辑，失焦即存
+ *   ③ Word 文档导入：上传 .docx → 后端解析表格 → 预览差异 → 批量提交
+ *   ④ 下载 Word 模板 / 统计表、上传原件存档
+ *
+ * 单位：克（g）。层位取遗迹 OPEN_LAYER。
+ * 依赖：lib/relic-pottery-weight-import.js（粘贴解析器）
+ */
+(function (global) {
+  'use strict';
+
+  /* ---------------- 矩阵维度定义（与源表一致） ---------------- */
+
+  // 陶质分组：夹砂 / 泥质
+  var TEXTURE_GROUPS = [
+    { code: 1, name: '夹砂' },
+    { code: 2, name: '泥质' }
+  ];
+
+  // 陶色：1=红 2=灰 3=褐 4=黑 5=黑皮
+  var COLOR_ITEMS = [
+    { code: 1, name: '红' },
+    { code: 2, name: '灰' },
+    { code: 3, name: '褐' },
+    { code: 4, name: '黑' },
+    { code: 5, name: '黑皮', bodyColor: '红褐胎' }
+  ];
+
+  /* ---------------- 状态 ---------------- */
+
+  var state = {
+    relicCode: '',      // 当前遗迹编号
+    layerName: '',      // 当前层位（取自遗迹 OPEN_LAYER）
+    rows: [],           // 长表记录：{dbId, textureType, colorType, bodyColor, patternName, weight}
+    patterns: [],       // 纹饰字典（有序，仅作命名登记簿，不决定行集合与行序）
+    patternRows: [],    // 纹饰行清单（有序）：矩阵行的集合与顺序的唯一真相
+    canEdit: false,
+    parsed: null,       // 最近一次粘贴解析结果
+    submitting: false,
+    cellBound: false,   // 单元格失焦事件是否已绑定（document 级委托，只需绑一次）
+    dialogRoot: null,   // 当前弹层内的根元素（.nc-modal），用于限定弹窗内元素查询范围
+    resizeBound: false  // 窗口 resize 监听是否已绑定（只需绑一次）
+  };
+
+  /* ---------------- 工具 ---------------- */
+
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/[&<>"']/g, function (c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+      });
+  }
+
+  function $(id) { return document.getElementById(id); }
+
+  /**
+   * 弹层内的元素查询
+   * <p>★ 弹窗内容是 layui 注入的「模板副本」，页面里同时存在隐藏模板与弹层副本，
+   *   二者 id 相同。用 document.getElementById 只会拿到隐藏模板里的那一份（页面底部那个），
+   *   导致对弹层的操作完全不生效。故所有弹窗内元素必须限定在 state.dialogRoot 内查询。</p>
+   */
+  function q(id) {
+    if (state.dialogRoot) {
+      var el = state.dialogRoot.querySelector('#' + id);
+      if (el) return el;
+    }
+    return document.getElementById(id);
+  }
+
+  /**
+   * 数值格式化：整数不带小数，小数保留至多 3 位（去掉尾随 0）
+   */
+  function fmtNum(n) {
+    if (n === null || n === undefined || n === '') return '';
+    var v = Number(n);
+    if (!isFinite(v)) return '';
+    if (Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v));
+    return String(Math.round(v * 1000) / 1000);
+  }
+
+  /**
+   * 百分比格式化：源表口径为「占总计的比例」，显示为百分数
+   */
+  function fmtPct(v) {
+    if (v === null || v === undefined || !isFinite(v)) return '';
+    return (Math.round(v * 10000) / 100) + '%';
+  }
+
+  /**
+   * 键：唯一标识一个交叉单元
+   */
+  function cellKey(textureType, colorType, bodyColor, patternName) {
+    return textureType + '|' + colorType + '|' + (bodyColor || '') + '|' + patternName;
+  }
+
+  /**
+   * 建立「key → 记录」索引
+   */
+  function buildIndex(list) {
+    var map = {};
+    (list || []).forEach(function (r) {
+      map[cellKey(r.textureType, r.colorType, r.bodyColor, r.patternName)] = r;
+    });
+    return map;
+  }
+
+  /**
+   * 列汇总键：仅含 陶质+陶色+胎色，不含纹饰维度
+   * <p>与 cellKey（单格键，含纹饰）分开，避免两个命名空间互相干扰。</p>
+   */
+  function colKey(textureType, colorType, bodyColor) {
+    return textureType + '|' + colorType + '|' + (bodyColor || '');
+  }
+
+  /**
+   * 取某格的重量
+   */
+  function getWeight(index, textureType, colorType, bodyColor, patternName) {
+    var r = index[cellKey(textureType, colorType, bodyColor, patternName)];
+    return r && r.weight !== null && r.weight !== undefined ? Number(r.weight) : null;
+  }
+
+  /* ---------------- 数据加载 ---------------- */
+
+  /**
+   * 加载纹饰字典（受控字典，按排序号升序）
+   * <p>★ 字典已降级为「纹饰名登记簿」（跨遗迹统一命名），
+   *   <b>不再决定矩阵的行集合与行序</b>，行的唯一真相是纹饰行清单。</p>
+   */
+  function loadPatterns(cb) {
+    fetch('/ncyz/relic/listPotteryPatterns', { credentials: 'include' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (res) {
+        var data = (res && res.data) || [];
+        state.patterns = data.map(function (p) { return p.patternName; });
+        if (cb) cb();
+      })
+      .catch(function () {
+        state.patterns = [];
+        if (cb) cb();
+      });
+  }
+
+  /**
+   * 加载纹饰行清单（矩阵行的集合与顺序的唯一真相）
+   * <p>★ 行清单由文档导入时按文档中纹饰的出现顺序自动写入，
+   *   因此矩阵的行会随用户导入的文档内容自动变化，不受固定字典控制。</p>
+   * <p>行清单表未建时接口返回空数组 → 降级为「按数据中出现顺序」渲染。</p>
+   */
+  function loadPatternRows(cb) {
+    if (!state.relicCode) {
+      state.patternRows = [];
+      if (cb) cb();
+      return;
+    }
+    fetch('/ncyz/relic/listPotteryPatternRows?relicCode=' + encodeURIComponent(state.relicCode),
+      { credentials: 'include' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (res) {
+        var data = (res && res.data) || [];
+        state.patternRows = data.filter(function (p) { return !!p; });
+        if (cb) cb();
+      })
+      .catch(function () {
+        state.patternRows = [];
+        if (cb) cb();
+      });
+  }
+
+  /**
+   * 加载当前遗迹的重量统计数据
+   */
+  function loadData(cb) {
+    if (!state.relicCode) {
+      state.rows = [];
+      if (cb) cb();
+      return;
+    }
+    fetch('/ncyz/relic/listPotteryWeight?relicCode=' + encodeURIComponent(state.relicCode), { credentials: 'include' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (res) {
+        state.rows = (res && res.data) || [];
+        if (cb) cb();
+      })
+      .catch(function (e) {
+        state.rows = [];
+        if (global.layer) global.layer.msg('加载陶片重量数据失败：' + e.message, { icon: 2 });
+        if (cb) cb();
+      });
+  }
+
+  /* ---------------- 矩阵渲染 ---------------- */
+
+  /**
+   * 弹窗三态切换
+   * @param {String} mode 'data'（有数据）/ 'empty'（无数据）/ 'preview'（解析预览）
+   */
+  function setDialogMode(mode) {
+    var emptyBox = q('pw-empty');
+    var content = q('pw-content');
+    var foot = q('pw-foot');
+    var preview = q('pw-preview-wrap');
+    var submitBtn = q('pw-submit-btn');
+    var tip = q('pw-dialog-tip');
+    var pasteBtn = q('pw-btn-paste');
+    var head = q('pw-dialog-head');
+
+    // 空态：工具条按钮强制单行居中（隐藏与空态卡片重复的提示），其余态恢复正常布局
+    if (head) head.classList.toggle('nc-pw-head--empty', mode === 'empty');
+
+    if (emptyBox) emptyBox.style.display = mode === 'empty' ? 'block' : 'none';
+    if (content) content.style.display = mode === 'data' ? 'block' : 'none';
+    if (foot) foot.style.display = mode === 'data' ? 'flex' : 'none';
+    if (preview) preview.style.display = mode === 'preview' ? 'block' : 'none';
+    if (submitBtn) submitBtn.style.display = mode === 'preview' ? 'inline-flex' : 'none';
+    if (pasteBtn) pasteBtn.style.display = mode === 'preview' ? 'none' : 'inline-flex';
+
+    // Word 下载按钮：无数据 → 「下载模板」；有数据 → 「下载统计表」（两者互斥）
+    // 注：preview 态（解析预览）按底层已有数据量判定，与 data/empty 态一致
+    updateWordDownloadButtons();
+
+    if (tip) {
+      if (mode === 'empty') tip.textContent = '尚未录入数据';
+      else if (mode === 'data') tip.textContent = '共 ' + state.rows.length + ' 个数据格，可直接编辑单元格';
+      else tip.textContent = '解析结果预览，确认后写入';
+    }
+  }
+
+  /**
+   * 按数据有无切换 Word 下载按钮
+   * <p>无数据时显示「下载模板」（空白 Word 模板），有数据时隐藏模板按钮、显示「下载统计表」。</p>
+   */
+  function updateWordDownloadButtons() {
+    var tplBtn = q('pw-btn-dl-word-tpl');
+    var statBtn = q('pw-btn-dl-word-stat');
+    var hasData = state.rows.length > 0;
+    if (tplBtn) tplBtn.style.display = hasData ? 'none' : 'inline-flex';
+    if (statBtn) statBtn.style.display = hasData ? 'inline-flex' : 'none';
+  }
+
+  /**
+   * 渲染交叉统计矩阵
+   * <p>小计/合计/百分比行由前端实时计算，不入库。</p>
+   */
+  function render() {
+    var host = q('pw-content');
+    if (!host) return;
+
+    var meta = q('pw-dialog-meta');
+    if (meta) {
+      var relicEl = q('pw-dialog-relic');
+      var layerEl = q('pw-dialog-layer');
+      if (relicEl) relicEl.textContent = state.relicCode || '';
+      if (layerEl) layerEl.textContent = state.layerName || '未分层';
+    }
+
+    if (!state.rows.length) {
+      host.innerHTML = '';
+      setDialogMode('empty');
+      fitDialogSize();
+      return;
+    }
+
+    var index = buildIndex(state.rows);
+
+    /* 纹饰列表（行的集合与顺序）：
+       ★ 唯一真相 = 纹饰行清单 state.patternRows（由文档导入时按文档中纹饰顺序自动写入）
+         · 行清单中的纹饰：即使该行暂无数据也显示（可手工填值），顺序即行清单顺序
+         · 数据中出现但行清单中没有的纹饰：追加在后面（历史数据兼容）
+       ★ 不再把「纹饰字典」当行集合 —— 固定字典会让文档里没有的纹饰也凭空多出空行，
+         这正是要消除的「固定控制」。 */
+    var patterns = [];
+    state.patternRows.forEach(function (p) {
+      if (p && patterns.indexOf(p) < 0) patterns.push(p);
+    });
+    var extra = [];
+    state.rows.forEach(function (r) {
+      if (r.patternName && patterns.indexOf(r.patternName) < 0 && extra.indexOf(r.patternName) < 0) {
+        extra.push(r.patternName);
+      }
+    });
+    patterns = patterns.concat(extra);
+
+    if (!patterns.length) {
+      host.innerHTML = '';
+      setDialogMode('empty');
+      fitDialogSize();
+      return;
+    }
+
+    // 计算小计与合计
+    var colSum = {};     // 列小计（按 陶质+陶色+胎色 归集，不含纹饰维度）
+    var rowSum = {};     // 行小计（按纹饰归集）
+    var texSum = {};     // 陶质分组小计
+    var grand = 0;
+
+    TEXTURE_GROUPS.forEach(function (tg) {
+      COLOR_ITEMS.forEach(function (ci) {
+        colSum[colKey(tg.code, ci.code, ci.bodyColor || '')] = 0;
+      });
+      texSum[tg.code] = 0;
+    });
+
+    patterns.forEach(function (p) {
+      rowSum[p] = 0;
+      TEXTURE_GROUPS.forEach(function (tg) {
+        COLOR_ITEMS.forEach(function (ci) {
+          var v = getWeight(index, tg.code, ci.code, ci.bodyColor || '', p);
+          if (v !== null) {
+            rowSum[p] += v;
+            colSum[colKey(tg.code, ci.code, ci.bodyColor || '')] += v;
+            texSum[tg.code] += v;
+            grand += v;
+          }
+        });
+      });
+    });
+
+    // 表头
+    /* ---------- 表头（与 Word 模板严格一致）----------
+       Word 模板表格拓扑（pottery-weight-template.docx）：
+         第1行：陶  质(跨2列) | 夹    砂(跨5列) | 泥    质(跨5列) | 合  计 | 百分比（%）
+         第2行：角标格「陶色\纹饰」(跨2列，tl2br 斜线) | 红 灰 褐 黑 黑皮/红褐胎 ×2
+         数据行：纹饰(竖排窄列，rowspan 跨全部纹饰行) | 素面… | 10 数据格 | 合计 | 百分比
+       网页按同一拓扑还原：
+         · 「陶质」独占表头第1行，与「夹砂」「泥质」同一行平齐
+         · 斜线角标格移到表头第2行，跨「窄列 + 纹饰名列」两列
+         · 数据行首列为竖排「纹饰」窄列，rowspan 覆盖所有纹饰行
+       列位分配（共 14 列）：
+         pos1    = 竖排纹饰窄列（表体）
+         pos2    = 纹饰名（素面/中绳纹…）
+         pos3-12 = 10 个陶色数据列（夹砂 5 + 泥质 5）
+         pos13   = 合计    pos14 = 百分比
+       表头第1行的「陶质」跨 pos1+pos2 两列，与 Word 模板的 gridSpan=2 对应。 */
+    var html = '<div class="nc-pw-wrap"><table class="nc-pw-table"><thead>';
+    html += '<tr>';
+    // 陶质：跨「窄列 + 纹饰名列」两列，与夹砂/泥质同一行平齐
+    html += '<th class="pw-tex" colspan="2">陶  质</th>';
+    TEXTURE_GROUPS.forEach(function (tg) {
+      html += '<th class="pw-grp-' + tg.code + '" colspan="' + COLOR_ITEMS.length + '">' + esc(tg.name) + '</th>';
+    });
+    html += '<th rowspan="2" class="pw-col-total">合  计</th>';
+    html += '<th rowspan="2" class="pw-col-pct">百分比<br>（%）</th>';
+    html += '</tr><tr>';
+    // 斜线角标格：跨「窄列 + 纹饰名列」两列，斜线左上→右下，「陶色」居右上、「纹饰」居左下
+    html += '<th class="pw-corner" colspan="2">'
+      + '<span class="pw-c-color">陶色</span>'
+      + '<span class="pw-c-pat">纹饰</span></th>';
+    TEXTURE_GROUPS.forEach(function (tg) {
+      COLOR_ITEMS.forEach(function (ci) {
+        html += '<th class="pw-col-' + tg.code + '">' + esc(ci.name)
+          + (ci.bodyColor ? '<br><span class="pw-sub">' + esc(ci.bodyColor) + '</span>' : '') + '</th>';
+      });
+    });
+    html += '</tr></thead><tbody>';
+
+    // 数据行
+    patterns.forEach(function (p, pi) {
+      html += '<tr>';
+      // 首行插入竖排「纹饰」窄列，rowspan 覆盖全部纹饰行
+      if (pi === 0) {
+        html += '<td class="pw-vlabel" rowspan="' + patterns.length + '">纹<br>饰</td>';
+      }
+      // 纹饰名单元格内嵌删除按钮（不新增列，保持与 Word 模板严格同构的 14 列）
+      html += '<td class="pw-pattern">' + esc(p)
+        + (state.canEdit
+          ? '<button type="button" class="pw-row-del" title="删除该纹饰行" data-pw-del-pattern="' + esc(p) + '">'
+            + '<iconify-icon icon="lucide:x"></iconify-icon></button>'
+          : '')
+        + '</td>';
+      TEXTURE_GROUPS.forEach(function (tg) {
+        COLOR_ITEMS.forEach(function (ci) {
+          var rec = index[cellKey(tg.code, ci.code, ci.bodyColor || '', p)];
+          var v = rec ? rec.weight : '';
+          html += '<td class="pw-cell"><input type="text" inputmode="decimal" data-tex="' + tg.code + '"'
+            + ' data-col="' + ci.code + '" data-body="' + esc(ci.bodyColor || '') + '"'
+            + ' data-pattern="' + esc(p) + '" data-dbid="' + esc(rec ? rec.dbId || '' : '') + '"'
+            + ' value="' + esc(v === null || v === undefined ? '' : fmtNum(v)) + '"'
+            + (state.canEdit ? '' : ' readonly') + '></td>';
+        });
+      });
+      html += '<td class="pw-total">' + esc(fmtNum(rowSum[p])) + '</td>';
+      html += '<td class="pw-pct">' + (grand ? fmtPct(rowSum[p] / grand) : '') + '</td></tr>';
+    });
+
+    // 小计行：各陶色列小计 + 合计列总计
+    html += '<tr class="pw-sum"><td class="pw-sum-label" colspan="2">小　计</td>';
+    TEXTURE_GROUPS.forEach(function (tg) {
+      COLOR_ITEMS.forEach(function (ci) {
+        html += '<td>' + esc(fmtNum(colSum[colKey(tg.code, ci.code, ci.bodyColor || '')])) + '</td>';
+      });
+    });
+    html += '<td class="pw-total">' + esc(fmtNum(grand)) + '</td><td class="pw-pct"></td></tr>';
+
+    // 百分比行（口径：占总计的比例，与源表一致）
+    html += '<tr class="pw-sum"><td class="pw-sum-label" colspan="2">百分比（%）</td>';
+    TEXTURE_GROUPS.forEach(function (tg) {
+      COLOR_ITEMS.forEach(function (ci) {
+        var c = colSum[colKey(tg.code, ci.code, ci.bodyColor || '')];
+        html += '<td>' + esc(grand ? fmtPct(c / grand) : '') + '</td>';
+      });
+    });
+    html += '<td class="pw-total"></td><td class="pw-pct"></td></tr>';
+
+    // 合计行：按陶质分组跨列合并（与源表一致）
+    html += '<tr class="pw-sum pw-sum-grand"><td class="pw-sum-label" colspan="2">合　计</td>';
+    TEXTURE_GROUPS.forEach(function (tg) {
+      html += '<td colspan="' + COLOR_ITEMS.length + '" class="pw-grand-' + tg.code + '">'
+        + esc(fmtNum(texSum[tg.code])) + '</td>';
+    });
+    html += '<td class="pw-total"></td><td class="pw-pct"></td></tr>';
+
+    // 陶质分组百分比行：按陶质分组跨列合并，最右百分比列显示 100
+    html += '<tr class="pw-sum pw-sum-grand"><td class="pw-sum-label" colspan="2">百分比（%）</td>';
+    TEXTURE_GROUPS.forEach(function (tg) {
+      html += '<td colspan="' + COLOR_ITEMS.length + '" class="pw-grand-' + tg.code + '">'
+        + (grand ? fmtPct(texSum[tg.code] / grand) : '') + '</td>';
+    });
+    html += '<td class="pw-total"></td><td class="pw-pct">' + (grand ? '100' : '') + '</td></tr>';
+
+    html += '</tbody></table></div>';
+    host.innerHTML = html;
+
+    // 底部合计说明
+    var foot = q('pw-foot');
+    if (foot) {
+      foot.style.display = 'flex';
+      var texParts = TEXTURE_GROUPS.map(function (tg) {
+        return esc(tg.name) + ' <b>' + esc(fmtNum(texSum[tg.code])) + '</b> g'
+          + (grand ? '（' + fmtPct(texSum[tg.code] / grand) + '）' : '');
+      });
+      foot.innerHTML = '<span>合计 <b>' + esc(fmtNum(grand)) + '</b> g</span>'
+        + '<span>' + texParts.join('</span><span>　') + '</span>'
+        + '<span style="color:var(--c-muted);font-size:12px;">百分比口径：占总计的比例</span>';
+    }
+
+    // 切换到「有数据」态：显示矩阵、隐藏空态与预览
+    setDialogMode('data');
+    // 录入态同步（只读时单元格不可编辑）
+    setEditable(state.canEdit);
+    // 内容渲染完成后按自然高度重算弹层尺寸（纹饰数量变化会改变内容高度）
+    fitDialogSize();
+  }
+
+  /* ---------------- 单元格编辑 ---------------- */
+
+  /**
+   * 单元格失焦保存
+   */
+  function onCellBlur(input) {
+    if (!state.canEdit) return;
+    var raw = String(input.value || '').trim();
+    if (raw === '') {
+      // 清空 = 删除该格记录
+      var dbId = input.getAttribute('data-dbid');
+      if (dbId) {
+        deleteWeight(dbId);
+      }
+      return;
+    }
+    var num = Number(raw);
+    if (!isFinite(num) || num < 0) {
+      if (global.layer) global.layer.msg('重量必须是不小于 0 的数字', { icon: 0 });
+      input.value = '';
+      render();
+      return;
+    }
+    var body = {
+      dbId: input.getAttribute('data-dbid') || null,
+      relicCode: state.relicCode,
+      layerName: state.layerName,
+      textureType: Number(input.getAttribute('data-tex')),
+      colorType: Number(input.getAttribute('data-col')),
+      bodyColor: input.getAttribute('data-body') || '',
+      patternName: input.getAttribute('data-pattern'),
+      weight: num,
+      remark: null
+    };
+    saveCell(body, input);
+  }
+
+  /**
+   * 保存单格
+   */
+  function saveCell(body, input) {
+    fetch('/ncyz/relic/addPotteryWeight', {
+      method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+      body: JSON.stringify(body)
+    })
+      .then(function (r) { return r.text(); })
+      .then(function (txt) {
+        var code = null, msg = '';
+        if (txt && txt.trim().charAt(0) === '{') {
+          try { var j = JSON.parse(txt); code = j.code; msg = j.message; } catch (e) { }
+        }
+        if (code && code !== '00000' && code !== 'OK') {
+          throw new Error(msg || '保存失败');
+        }
+        if (global.layer) global.layer.msg('已保存', { icon: 1, time: 800 });
+        loadData(render);
+      })
+      .catch(function (e) {
+        if (global.layer) global.layer.msg('保存失败：' + e.message, { icon: 2 });
+        loadData(render);
+      });
+  }
+
+  /**
+   * 删除单格
+   */
+  function deleteWeight(dbId) {
+    fetch('/ncyz/relic/deletePotteryWeight?dbId=' + encodeURIComponent(dbId), {
+      method: 'POST', credentials: 'include'
+    })
+      .then(function (r) { return r.text(); })
+      .then(function () {
+        if (global.layer) global.layer.msg('已清空该格', { icon: 1, time: 800 });
+        loadData(render);
+      })
+      .catch(function (e) {
+        if (global.layer) global.layer.msg('清空失败：' + e.message, { icon: 2 });
+      });
+  }
+
+  /* ---------------- 纹饰行管理（删除行） ---------------- */
+
+  /**
+   * 删除一个纹饰行（连带清除该纹饰的重量数据）
+   * <p>★ 行集合由导入的 Word 文档决定：新增行已下线，矩阵内只保留删除入口。</p>
+   */
+  function deletePatternRow(patternName) {
+    if (!state.canEdit) {
+      if (global.layer) global.layer.msg('只读模式：不可删除纹饰行', { icon: 0 });
+      return;
+    }
+    if (!patternName) return;
+    global.layer.confirm('确定删除纹饰行「' + esc(patternName) + '」？<br>该纹饰在本遗迹下的重量数据将一并清除。', {
+      title: '删除纹饰行', btn: ['确定删除', '取消']
+    }, function (idx) {
+      var url = '/ncyz/relic/deletePotteryPatternRow?relicCode=' + encodeURIComponent(state.relicCode)
+        + '&patternName=' + encodeURIComponent(patternName);
+      fetch(url, { method: 'POST', credentials: 'include' })
+        .then(function (r) { return r.text(); })
+        .then(function (txt) {
+          var code = null, msg = '';
+          if (txt && txt.trim().charAt(0) === '{') {
+            try { var j = JSON.parse(txt); code = j.code; msg = j.message; } catch (e) { }
+          }
+          if (code && code !== '00000' && code !== 'OK') {
+            throw new Error(msg || '删除失败');
+          }
+          global.layer.close(idx);
+          if (global.layer) global.layer.msg('已删除纹饰行「' + patternName + '」', { icon: 1 });
+          reloadMatrix();
+        })
+        .catch(function (e) {
+          global.layer.close(idx);
+          if (global.layer) global.layer.msg('删除失败：' + e.message, { icon: 2 });
+        });
+    });
+  }
+
+  /**
+   * 重新加载行清单与数据并重绘矩阵
+   */
+  function reloadMatrix() {
+    loadPatternRows(function () {
+      loadData(function () {
+        if (global.__pwLayerIndex !== undefined) render();
+      });
+    });
+  }
+
+  /* ---------------- Excel 粘贴录入 ---------------- */
+
+  /**
+   * 弹层尺寸自适应
+   * <p>★ layui 的 layer.open({area:[w,'auto']}) 在内容渲染后不会重新计算高度，
+   *   而 layer.style(idx,{area:[...]}) 里的 area 不是 CSS 属性，layui 的 style() 只认
+   *   width/height/top/left —— 传 area 完全无效。因此这里改为手工控制：</p>
+   *   <ol>
+   *     <li>先按内容自然高度设置弹层高度（表头 + 表格 + 底部汇总），让全部内容一次显示；</li>
+   *     <li>若自然高度超出视口，则压到视口可用高度，并让内容区自身滚动（不再出现双层滚动条）。</li>
+   *     <li>★ 必须自己重算 top：layui 的 offset:"auto" 在 open 时按当时的旧高度算好了居中位置，
+   *         我们事后改了高度却没改 top，弹窗底部会溢出视口（实测溢出 258px）。</li>
+   *   </ol>
+   *   宽度同样按状态区分：有数据用矩阵自然宽度，无数据用窄宽度（避免大片空白）。
+   *
+   * @param {Number} [widthPx] 指定宽度（px）；不传则按当前是否有数据自动决定
+   */
+  function fitDialogSize(widthPx) {
+    if (!global.layer || global.__pwLayerIndex === undefined) return;
+    var idx = global.__pwLayerIndex;
+    var layero = document.getElementById('layui-layer' + idx);
+    if (!layero) return;
+    var content = layero.querySelector('.layui-layer-content');
+    var title = layero.querySelector('.layui-layer-title');
+    if (!content) return;
+
+    var vw = global.innerWidth || document.documentElement.clientWidth || 1024;
+    var vh = global.innerHeight || document.documentElement.clientHeight || 768;
+    var hasData = state.rows.length > 0;
+
+    // ---- 1. 宽度 ----
+    // 有数据：矩阵自然宽约 920px + 弹窗内边距 48px ≈ 970px → 上限 1020（不产生横向滚动）
+    // 无数据：窄宽度即可，避免大片空白
+    var w = widthPx;
+    if (w === undefined || w === null) {
+      w = hasData ? Math.min(1020, vw - 40) : Math.min(560, vw - 40);
+    }
+    w = Math.max(320, Math.min(w, vw - 24));
+    layero.style.width = w + 'px';
+
+    // ---- 2. 高度：先让内容按自然高度展开，量出真实高度 ----
+    // layui 的 .layui-layer-content 默认带显式 height 且 overflow:auto，
+    // 会先按 area 高度裁切，故这里临时解除高度限制再测量 scrollHeight。
+    content.style.height = 'auto';
+    content.style.overflow = 'hidden';
+    var natural = content.scrollHeight;
+
+    var titleH = title ? title.offsetHeight : 50;
+    // 视口可用高度：扣除标题栏 + 上下各 12px 安全边距
+    var avail = Math.max(200, vh - titleH - 24);
+    // ★ 策略：优先「完整显示全部内容」。
+    //   内容自然高度 <= 可用高度 → 按自然高度铺开，不出现任何滚动条；
+    //   确实装不下（矮屏）→ 弹窗压到视口内，内容区自身滚动（这是物理上无法避免的）。
+    var fits = natural <= avail;
+    var height = fits ? natural : avail;
+
+    // ---- 3. 写回高度 ----
+    content.style.height = height + 'px';
+    // 装得下就完整显示（不出现滚动条）；装不下让内容区滚动
+    content.style.overflow = fits ? 'hidden' : 'auto';
+
+    // ---- 4. 弹层总高与定位 ----
+    var layerH = height + titleH;
+    layero.style.height = layerH + 'px';
+    // ★ 重算垂直居中：layui 在 open 时按旧高度算的 top 不再适用。
+    //   高度超出视口时贴顶（top=12），保证标题栏始终可见、内容从顶部开始可读。
+    layero.style.top = (layerH + 24 <= vh)
+      ? Math.max(12, Math.round((vh - layerH) / 2)) + 'px'
+      : '12px';
+    // 水平居中同理（宽度可能被我们改过）
+    layero.style.left = Math.max(0, Math.round((vw - w) / 2)) + 'px';
+  }
+
+  /**
+   * 打开「陶片重量统计表」对话框
+   * <p>由采集资料网格中的「陶片重量统计表」格子点击触发。
+   * 有数据显示矩阵，无数据显示空态 + 读取剪贴板导入按钮。</p>
+   */
+  function openDialog() {
+    if (!state.relicCode) {
+      if (global.layer) global.layer.msg('请先加载遗迹详情后再录入', { icon: 0 });
+      return;
+    }
+    state.parsed = null;
+    // 模板始终取页面里那个隐藏的 #pw-dialog（layui 注入的是它的副本）
+    var tpl = document.getElementById('pw-dialog');
+    if (!tpl) return;
+    var html = tpl.outerHTML.replace(/\sid="pw-dialog"/, '');
+    html = html.replace('class="nc-modal"', 'class="nc-modal" style="display:block"');
+    var vw = global.innerWidth || document.documentElement.clientWidth || 1024;
+    var idx = global.layer.open({
+      type: 1, title: '陶片重量统计表', skin: 'nc-skin',
+      area: [Math.max(320, Math.min(1020, vw - 40)) + 'px', 'auto'],
+      shade: 0.5, content: html
+    });
+    global.__pwLayerIndex = idx;
+    // ★ 记录弹层内的根元素：页面里同时存在隐藏模板与弹层副本（id 相同），
+    //   后续所有弹窗内元素查询都必须限定在这个根内，否则会操作到隐藏模板上（页面底部那个）。
+    var layero = document.getElementById('layui-layer' + idx);
+    state.dialogRoot = layero ? layero.querySelector('.nc-modal') : null;
+    // 初始按内容自然高度铺开（此时还是空态，后续 render 后会再调一次）
+    fitDialogSize();
+    resetImportView();
+    // 打开时拉取最新数据：有数据显示矩阵，无数据显示空态
+    // ★ 必须同时加载纹饰行清单（行的集合与顺序），故两者并行后再渲染
+    loadPatternRows(function () {
+      loadData(function () {
+        if (global.__pwLayerIndex === undefined) return;
+        render();
+        // 宽度按是否有数据自动决定（有数据用矩阵自然宽，无数据用窄宽），并按内容重算高度
+        fitDialogSize();
+      });
+    });
+
+    // 窗口尺寸变化时重新适配（只绑一次）
+    if (!state.resizeBound) {
+      state.resizeBound = true;
+      var timer = null;
+      global.addEventListener('resize', function () {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () {
+          if (global.__pwLayerIndex !== undefined) fitDialogSize();
+        }, 150);
+      });
+    }
+  }
+
+  /**
+   * 关闭对话框
+   */
+  function closeImport() {
+    if (global.layer && global.__pwLayerIndex !== undefined) {
+      global.layer.close(global.__pwLayerIndex);
+      global.__pwLayerIndex = undefined;
+      state.dialogRoot = null;
+    }
+  }
+
+  /**
+   * 重置弹窗视图（回到「有数据 / 无数据」态，清掉上一次的解析预览）
+   */
+  function resetImportView() {
+    var errBox = q('pw-import-errors');
+    if (errBox) errBox.innerHTML = '';
+    setDialogMode(state.rows.length ? 'data' : 'empty');
+  }
+
+  /**
+   * 解析表格文本并进入预览态
+   * <p>文本来源统一走这里：Word 文档中的表格由后端解析后回传（TSV）。</p>
+   */
+  function handleParsedText(text) {
+    if (!text || !text.trim()) {
+      showImportError(['未能从文档中读取到表格内容']);
+      return;
+    }
+    var res = global.RelicPotteryWeightImport
+      ? global.RelicPotteryWeightImport.parseClipboardText(text)
+      : { ok: false, errors: ['表格解析器未加载'], items: [], warnings: [] };
+    if (!res.ok) {
+      showImportError(res.errors || ['解析失败']);
+      return;
+    }
+    state.parsed = res;
+    renderPreview(res);
+  }
+
+  /**
+   * 导入「陶片重量统计表」Word 文档中的表格
+   * <p>
+   * ★ 输入是<b>附件文件</b>（.docx）而不是剪贴板文本：
+   *   后端把文档里的表格按「Excel 复制到剪贴板」的语义展开合并单元格后转成 TSV，
+   *   前端再用同一套固定列模型解析 ——
+   *   <b>纹饰行由文档决定，列固定不变</b>。
+   * </p>
+   * <p>导入的同时，原件会存档为该遗迹的「陶片重量统计表」附件。</p>
+   */
+  function importDocxFile() {
+    if (!state.canEdit) {
+      if (global.layer) global.layer.msg('只读模式：不可导入数据', { icon: 0 });
+      return;
+    }
+    if (!state.relicCode) {
+      if (global.layer) global.layer.msg('请先加载遗迹详情后再导入', { icon: 0 });
+      return;
+    }
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.docx';
+    input.style.display = 'none';
+    document.body.appendChild(input);
+    input.onchange = function () {
+      var file = input.files && input.files[0];
+      document.body.removeChild(input);
+      if (!file) return;
+      var fd = new FormData();
+      fd.append('relicCode', state.relicCode);
+      fd.append('file', file);
+      var errBox = q('pw-import-errors');
+      if (errBox) {
+        errBox.innerHTML = '<div style="background:#fff9ec;border:1px solid #e8d5a8;color:#8a6d1f;padding:9px 12px;'
+          + 'border-radius:8px;font-size:13px;">正在解析文档中的表格，请稍候…</div>';
+      }
+      fetch('/ncyz/relic/importPotteryWeightDocx', {
+        method: 'POST', credentials: 'include', body: fd
+      })
+        .then(function (r) { return r.text(); })
+        .then(function (txt) {
+          // 后端统一包装为 {code,message,data}：data 即解析出的表格文本（TSV）
+          var payload = null;
+          try { payload = JSON.parse(txt); } catch (e) { payload = null; }
+          if (!payload) {
+            showImportError(['服务器返回异常，请重试']);
+            return;
+          }
+          if (payload.code && payload.code !== '00000' && payload.code !== 'OK') {
+            showImportError([payload.message || '解析失败']);
+            return;
+          }
+          handleParsedText(payload.data || '');
+        })
+        .catch(function (e) {
+          showImportError(['导入失败：' + e.message]);
+        });
+    };
+    input.click();
+  }
+
+  /**
+   * 显示解析错误
+   */
+  function showImportError(errors) {
+    var box = q('pw-import-errors');
+    var btn = q('pw-submit-btn');
+    if (btn) btn.disabled = true;
+    // 回到「有数据/无数据」态，隐藏上一次的预览
+    setDialogMode(state.rows.length ? 'data' : 'empty');
+    if (!box) return;
+    var html = '<div style="background:#fff4ee;border:1px solid #f0c9a8;color:#a85b35;padding:9px 12px;'
+      + 'border-radius:8px;font-size:13px;">';
+    html += '<b>无法解析粘贴内容：</b><ul style="margin:6px 0 0;padding-left:18px;">';
+    (errors || []).forEach(function (e) { html += '<li>' + esc(e) + '</li>'; });
+    html += '</ul></div>';
+    box.innerHTML = html;
+  }
+
+  /**
+   * 渲染预览（矩阵形态 + 差异标记）
+   */
+  function renderPreview(res) {
+    var head = q('pw-preview-head');
+    var body = q('pw-preview-body');
+    var btn = q('pw-submit-btn');
+    var errBox = q('pw-import-errors');
+    if (!head || !body) return;
+
+    if (errBox) errBox.innerHTML = '';
+
+    // 现有数据索引（用于差异标记）
+    var exist = buildIndex(state.rows);
+
+    // 解析出的纹饰顺序
+    var patterns = res.patternNames.slice();
+    // ★ 列是固定的：预览表头一律用解析器给出的固定 10 列
+    //   （夹砂红/灰/褐/黑/黑皮 + 泥质红/灰/褐/黑/黑皮），
+    //   与网页矩阵、Word 模板同构，不随剪贴板内容变化。
+    //   剪贴板里没有对应列的固定列仍会显示，只是全为「—」。
+    var dataCols = [];
+    if (res.columns) {
+      res.columns.forEach(function (c) {
+        if (c.isTotal || !c.texture || !c.color) return;
+        dataCols.push({
+          textureType: c.texture.code,
+          colorType: c.color.code,
+          bodyColor: c.bodyColor || '',
+          label: c.texture.name + '/' + c.color.name
+        });
+      });
+    }
+    // 兜底：解析器未给出列信息时，从解析出的数据项反推
+    if (!dataCols.length) {
+      var colSeen = {};
+      res.items.forEach(function (it) {
+        var k = it.textureType + '|' + it.colorType + '|' + (it.bodyColor || '');
+        if (colSeen[k]) return;
+        colSeen[k] = true;
+        dataCols.push({
+          textureType: it.textureType, colorType: it.colorType,
+          bodyColor: it.bodyColor || '', label: it.textureName + '/' + it.colorName
+        });
+      });
+    }
+
+    // 表头
+    var headHtml = '<th style="text-align:left;">纹饰</th>';
+    dataCols.forEach(function (c) { headHtml += '<th>' + esc(c.label) + '</th>'; });
+    headHtml += '<th>合计</th>';
+    head.innerHTML = headHtml;
+
+    // 表体
+    var bodyHtml = '';
+    var addCount = 0, chgCount = 0, sameCount = 0;
+    var byPattern = {};
+    res.items.forEach(function (it) {
+      var k = it.textureType + '|' + it.colorType + '|' + (it.bodyColor || '') + '|' + it.patternName;
+      byPattern[k] = it;
+    });
+
+    patterns.forEach(function (p) {
+      bodyHtml += '<tr><td class="pw-rowhead">' + esc(p) + '</td>';
+      var rowTotal = 0;
+      dataCols.forEach(function (c) {
+        var k = c.textureType + '|' + c.colorType + '|' + c.bodyColor + '|' + p;
+        var it = byPattern[k];
+        var old = exist[k];
+        if (!it) {
+          bodyHtml += '<td class="pw-none">—</td>';
+          return;
+        }
+        rowTotal += it.weight;
+        var cls = 'pw-new', mark = '';
+        if (old) {
+          var oldW = Number(old.weight);
+          if (Math.abs(oldW - it.weight) < 1e-9) { cls = 'pw-same'; mark = '（相同）'; sameCount++; }
+          else { cls = 'pw-chg'; mark = '（原 ' + fmtNum(oldW) + '）'; chgCount++; }
+        } else {
+          addCount++;
+        }
+        bodyHtml += '<td class="' + cls + '">' + esc(fmtNum(it.weight)) + mark + '</td>';
+      });
+      bodyHtml += '<td class="pw-total">' + esc(fmtNum(rowTotal)) + '</td></tr>';
+    });
+    body.innerHTML = bodyHtml;
+
+    // 汇总
+    var total = 0;
+    res.items.forEach(function (it) { total += it.weight; });
+    var sumEl = q('pw-preview-sum');
+    if (sumEl) {
+      sumEl.innerHTML = '<span>共识别 <b>' + res.patternCount + '</b> 种纹饰、<b>' + res.items.length + '</b> 个数据格</span>'
+        + '<span>新增 <b>' + addCount + '</b> 格</span>'
+        + '<span>变更 <b>' + chgCount + '</b> 格</span>'
+        + '<span>相同 <b>' + sameCount + '</b> 格</span>'
+        + '<span>合计 <b>' + esc(fmtNum(total)) + '</b> g</span>';
+    }
+    if (res.warnings && res.warnings.length) {
+      var wBox = q('pw-import-errors');
+      if (wBox) {
+        wBox.innerHTML = '<div style="background:#fff9ec;border:1px solid #e8d5a8;color:#8a6d1f;padding:9px 12px;'
+          + 'border-radius:8px;font-size:13px;"><b>提示：</b><ul style="margin:6px 0 0;padding-left:18px;">'
+          + res.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('')
+          + '</ul></div>';
+      }
+    }
+    // 切换到预览态
+    setDialogMode('preview');
+    if (btn) btn.disabled = false;
+    // 预览矩阵高度与数据态不同，需按新内容重算弹层尺寸
+    fitDialogSize();
+  }
+
+  /**
+   * 提交批量导入
+   * <p>
+   * ★ 允许「有纹饰行但无数值」的情况提交：此时 items 为空，提交目的只是
+   *   让后端按剪贴板顺序重建行清单（用户在 Excel 里预留的空白纹饰行照样成为矩阵行，
+   *   随后可手工填值）。
+   * </p>
+   */
+  function submitImport() {
+    if (!state.parsed) return;
+    if (!state.parsed.items.length && !state.parsed.patternNames.length) return;
+    if (state.submitting) return;
+    state.submitting = true;
+    var btn = q('pw-submit-btn');
+    if (btn) { btn.disabled = true; btn.textContent = '导入中…'; }
+
+    var body = {
+      relicCode: state.relicCode,
+      layerName: state.layerName,
+      mode: (q('pw-replace-mode') || {}).checked ? 'replace' : 'cover',
+      // ★ 剪贴板中的纹饰顺序（已去重、保持出现顺序）：
+      //   后端据此重建该遗迹的纹饰行清单 → 矩阵的行随剪贴板内容自动变化，
+      //   不再由固定字典决定行的集合与顺序
+      patternRows: state.parsed.patternNames.slice(),
+      items: state.parsed.items.map(function (it) {
+        return {
+          textureType: it.textureType,
+          colorType: it.colorType,
+          bodyColor: it.bodyColor || '',
+          patternName: it.patternName,
+          weight: it.weight,
+          remark: null
+        };
+      })
+    };
+
+    fetch('/ncyz/relic/addPotteryWeightBatch', {
+      method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+      body: JSON.stringify(body)
+    })
+      .then(function (r) { return r.text(); })
+      .then(function (txt) {
+        var code = null, msg = '';
+        if (txt && txt.trim().charAt(0) === '{') {
+          try { var j = JSON.parse(txt); code = j.code; msg = j.message; } catch (e) { }
+        }
+        if (code && code !== '00000' && code !== 'OK') {
+          throw new Error(msg || '导入失败');
+        }
+        if (global.layer) global.layer.msg('导入成功：' + (msg || '已写入') , { icon: 1 });
+        // 导入后回到矩阵视图（不关闭弹窗），用户可立即查看/继续编辑
+        state.parsed = null;
+        var errBox2 = q('pw-import-errors');
+        if (errBox2) errBox2.innerHTML = '';
+        // ★ 导入后须重新加载纹饰行清单（后端已按剪贴板顺序重建），
+        //   否则矩阵仍显示导入前的行集合
+        loadPatternRows(function () {
+          loadData(function () {
+            if (global.__pwLayerIndex !== undefined) render();
+          });
+        });
+      })
+      .catch(function (e) {
+        if (global.layer) global.layer.msg('导入失败：' + e.message, { icon: 2 });
+        state.submitting = false;
+        if (btn) { btn.disabled = false; btn.innerHTML = '<iconify-icon icon="lucide:check"></iconify-icon>确认导入'; }
+      });
+  }
+
+  /* ---------------- Word 模板 / 统计表下载 ---------------- */
+
+  /**
+   * 通过隐藏 iframe 触发文件下载
+   * <p>★ 项目铁律：下载端点一律 ResponseEntity<byte[]>，前端用隐藏 iframe 同步下载，
+   *   禁 fetch → blob（大文件会因 Blob URL 回收时机不稳而中断）。</p>
+   * <p>服务端出错时返回的是 JSON（而非文件流），iframe 载入后读到的正文以「{」开头，
+   *   据此提示错误信息；正常下载时 iframe 正文为空，视为成功。</p>
+   *
+   * @param {String} url 下载接口地址（已含查询串）
+   * @param {String} okMsg 成功提示文案
+   */
+  function downloadByIframe(url, okMsg) {
+    var frame = document.createElement('iframe');
+    frame.style.display = 'none';
+    frame.name = 'pw_docx_frame_' + (+new Date());
+    var handled = false;
+    function finishWithError(msg) {
+      if (handled) { return; }
+      handled = true;
+      if (global.layer) global.layer.msg(msg || '下载失败', { icon: 2 });
+      setTimeout(function () { try { document.body.removeChild(frame); } catch (e) { } }, 3000);
+    }
+    frame.onload = function () {
+      try {
+        var doc = frame.contentDocument || (frame.contentWindow && frame.contentWindow.document);
+        var txt = doc && doc.body ? (doc.body.innerText || '') : '';
+        if (txt && txt.trim().charAt(0) === '{') {
+          var msg = '';
+          try {
+            var j = JSON.parse(txt);
+            msg = j && j.message ? j.message : '';
+          } catch (e) { }
+          finishWithError(msg);
+        }
+      } catch (e) { /* 跨域/无权限读取时忽略，按成功（已触发下载）处理 */ }
+    };
+    frame.onerror = function () {
+      finishWithError('下载失败：下载被浏览器拦截，请允许本站点下载或重试');
+    };
+    document.body.appendChild(frame);
+    // 关键：在用户手势内同步发起原生下载
+    frame.src = url;
+    setTimeout(function () {
+      if (handled) { return; }
+      handled = true;
+      if (global.layer) global.layer.msg(okMsg, { icon: 1, time: 3000 });
+      setTimeout(function () { try { document.body.removeChild(frame); } catch (e) { } }, 6000);
+    }, 1500);
+  }
+
+  /**
+   * 下载 Word 空白模板（表格内容为空，抬头信息自动填入）
+   */
+  function downloadWordTemplate() {
+    if (!state.relicCode) {
+      if (global.layer) global.layer.msg('请先加载遗迹详情后再下载', { icon: 0 });
+      return;
+    }
+    var url = '/ncyz/relic/downloadPotteryWeightTemplate?relicCode=' + encodeURIComponent(state.relicCode);
+    downloadByIframe(url, '模板已开始下载（' + state.relicCode + '陶片重量统计表.docx）');
+  }
+
+  /**
+   * 下载 Word 统计表（样式与模板一致，表格内含实际数据）
+   */
+  function downloadWordStat() {
+    if (!state.relicCode) {
+      if (global.layer) global.layer.msg('请先加载遗迹详情后再下载', { icon: 0 });
+      return;
+    }
+    if (!state.rows.length) {
+      if (global.layer) global.layer.msg('当前遗迹暂无统计数据，请先录入数据', { icon: 0 });
+      return;
+    }
+    var url = '/ncyz/relic/downloadPotteryWeightStat?relicCode=' + encodeURIComponent(state.relicCode);
+    downloadByIframe(url, '统计表已开始下载（' + state.relicCode + '陶片重量统计表.docx）');
+  }
+
+  /* ---------------- 对外接口 ---------------- */
+
+  /**
+   * 设置可编辑态
+   * <p>只读时：矩阵单元格置 readonly，弹窗内「导入文件」按钮隐藏；
+   * Word 下载按钮不受影响（下载是只读操作，只读角色也应可导出）。</p>
+   */
+  function setEditable(editable) {
+    state.canEdit = !!editable;
+    // 已渲染的矩阵单元格同步置只读
+    var cells = document.querySelectorAll('.nc-pw-table td.pw-cell input');
+    for (var i = 0; i < cells.length; i++) {
+      cells[i].readOnly = !state.canEdit;
+    }
+    // 弹窗内的录入类按钮
+    var pasteBtn = q('pw-btn-paste');
+    if (pasteBtn) pasteBtn.style.display = state.canEdit ? '' : 'none';
+    // 下载按钮仍按数据有无显隐（与只读态无关）
+    updateWordDownloadButtons();
+    var tip = q('pw-dialog-tip');
+    if (tip && !state.canEdit) tip.textContent = '只读模式：可查看数据，不可录入';
+  }
+
+  global.RelicPotteryWeight = {
+    /**
+     * 初始化：绑定事件、加载数据
+     * @param {Object} opts {relicCode, layerName, canEdit}
+     */
+    init: function (opts) {
+      opts = opts || {};
+      state.relicCode = opts.relicCode || '';
+      state.layerName = opts.layerName || '';
+      state.canEdit = !!opts.canEdit;
+
+      // 单元格失焦保存：★ 必须用 document 级事件委托。
+      //   layui layer.open 注入的是模板 DOM 的副本，事件绑在模板节点上不会作用于弹层中的副本。
+      if (!state.cellBound) {
+        state.cellBound = true;
+        document.addEventListener('focusout', function (e) {
+          var t = e.target;
+          if (t && t.tagName === 'INPUT' && t.closest && t.closest('td.pw-cell')
+            && t.closest('.nc-pw-table')) {
+            onCellBlur(t);
+          }
+        });
+        // 删除纹饰行按钮：同样是 document 级委托（弹层是模板副本）
+        document.addEventListener('click', function (e) {
+          var btn = e.target && e.target.closest ? e.target.closest('[data-pw-del-pattern]') : null;
+          if (!btn) return;
+          e.preventDefault();
+          e.stopPropagation();
+          deletePatternRow(btn.getAttribute('data-pw-del-pattern'));
+        });
+      }
+
+      // 只加载字典与行清单，不渲染（数据在弹窗打开时按需加载）
+      loadPatterns(function () { });
+      loadPatternRows(function () { });
+    },
+
+    /**
+     * 详情加载完成后刷新（遗迹编号/层位/可编辑态可能已变）
+     */
+    refresh: function (opts) {
+      opts = opts || {};
+      if (opts.relicCode !== undefined) state.relicCode = opts.relicCode || '';
+      if (opts.layerName !== undefined) state.layerName = opts.layerName || '';
+      if (opts.canEdit !== undefined) state.canEdit = !!opts.canEdit;
+      loadPatterns(function () { });
+      loadPatternRows(function () { });
+    },
+
+    render: render,
+    renderPreview: renderPreview,
+    setEditable: setEditable,
+    openDialog: openDialog,
+    closeImport: closeImport,
+    importDocxFile: importDocxFile,
+    submitImport: submitImport,
+    deletePatternRow: deletePatternRow,
+    downloadWordTemplate: downloadWordTemplate,
+    downloadWordStat: downloadWordStat
+  };
+
+})(typeof window !== 'undefined' ? window : this);

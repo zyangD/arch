@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arch.nancheng.dao.relic.RelicPotteryWeightPatternMapper">
+
+    <resultMap id="BaseResultMap" type="com.arch.nancheng.domain.relic.RelicPotteryWeightPatternDO">
+        <id column="DB_ID" property="dbId"/>
+        <result column="RELIC_CODE" property="relicCode"/>
+        <result column="PATTERN_NAME" property="patternName"/>
+        <result column="SORT_NO" property="sortNo"/>
+        <result column="CREATE_TIME" property="createTime"/>
+        <result column="UPDATE_TIME" property="updateTime"/>
+        <result column="DELETE_FLAG" property="deleteFlag"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        DB_ID, RELIC_CODE, PATTERN_NAME, SORT_NO, CREATE_TIME, UPDATE_TIME, DELETE_FLAG
+    </sql>
+
+    <!-- 按遗迹编号查询未删除的纹饰行清单，按行序升序 -->
+    <select id="selectByRelicCode" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM relic_pottery_weight_pattern
+        WHERE RELIC_CODE = #{relicCode}
+          AND DELETE_FLAG = 0
+        ORDER BY SORT_NO ASC, PATTERN_NAME ASC
+    </select>
+
+    <!-- ★ 用物理删除而非逻辑删除：唯一索引 uk_relic_pattern 不含 DELETE_FLAG，
+         若仅置 DELETE_FLAG=1，被删行仍占用唯一键，后续写入同名纹饰会撞唯一键 -->
+    <delete id="deleteByRelicCode">
+        DELETE FROM relic_pottery_weight_pattern
+        WHERE RELIC_CODE = #{relicCode}
+    </delete>
+
+</mapper>

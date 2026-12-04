@@ -201,6 +201,35 @@ public class DataPermissionService {
     }
 
     /**
+     * 校验当前用户是否可查看指定遗迹的数据（只读操作，如导出下载）。
+     * <p>口径与遗迹列表查询一致：遗迹的归属人（所属探方负责人）须落在当前用户的可见范围内
+     * （本人 + 全部下级；领队可见全部）。<b>只做可见性判定，不做编辑权限与审批状态锁判定</b>，
+     * 因此指导老师（只读角色）也能正常导出其可见范围内的数据。</p>
+     *
+     * @param session   会话（含当前登录用户）
+     * @param relicCode 遗迹编号
+     */
+    public void assertCanViewRelic(HttpSession session, String relicCode) {
+        UserInfoDO user = currentUser(session);
+        if (user == null) {
+            throw new ClientException("未登录或会话已失效");
+        }
+        String trenchCode = relicInfoManager.getTrenchCodeByRelicCode(relicCode);
+        if (trenchCode == null) {
+            throw new ClientException("遗迹不存在：" + relicCode);
+        }
+        String leaderCode = trenchInfoManager.getLeaderCodeByTrenchCode(trenchCode);
+        if (leaderCode == null || leaderCode.trim().isEmpty()) {
+            // 无归属信息（历史数据）：不做限制，交由业务层处理
+            return;
+        }
+        List<String> visibleCodes = getVisibleUserCodes(session);
+        if (!visibleCodes.contains(leaderCode.trim())) {
+            throw new ClientException("无权查看该遗迹的数据");
+        }
+    }
+
+    /**
      * 校验当前用户是否可编辑指定遗迹（按遗迹编号解析所属探方）。
      *
      * @param session   会话（含当前登录用户）
@@ -241,6 +270,26 @@ public class DataPermissionService {
         if (!canEdit(user, ownerUserCode)) {
             throw new ClientException("当前角色无权编辑该" + dataType + "数据（仅领队可编辑全部；学生/组长仅可编辑本人数据）");
         }
+    }
+
+    /**
+     * 校验当前用户是否可编辑指定遗迹的「陶片重量统计表」子表数据（按遗迹主键解析所属探方）。
+     * <p>语义与 {@link #assertCanEditRelicByDbId} 完全一致：继承遗迹主表的审批状态锁
+     * （初审中/终审中/已通过仅领队可改）与归属判定（学生/组长仅可编辑本人数据，指导老师只读）。</p>
+     *
+     * @param session 会话（含当前登录用户）
+     * @param dbId    遗迹主键
+     */
+    public void assertCanEditRelicPotteryWeightByDbId(HttpSession session, String dbId) {
+        UserInfoDO user = currentUser(session);
+        if (user == null) {
+            throw new ClientException("未登录或会话已失效");
+        }
+        // 状态锁（角色感知）：初审中(1)/终审中(3)/已通过(4) 仅领队可改
+        Integer relicStatus = relicInfoManager.getStatusByDbId(dbId);
+        assertRelicEditableByStatus(user, relicStatus, "遗迹");
+        String trenchCode = relicInfoManager.getTrenchCodeByRelicDbId(dbId);
+        checkEditable(user, trenchInfoManager.getLeaderCodeByTrenchCode(trenchCode), "遗迹");
     }
 
     /**

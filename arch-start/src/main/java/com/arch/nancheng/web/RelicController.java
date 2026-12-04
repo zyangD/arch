@@ -1,13 +1,18 @@
 package com.arch.nancheng.web;
 
+import com.arch.nancheng.common.enums.RelicAttachmentTypeEnum;
 import com.arch.nancheng.common.enums.ResultCodeEnum;
 import com.arch.nancheng.common.response.PageResult;
+import com.arch.nancheng.domain.relic.PotteryPatternVO;
 import com.arch.nancheng.domain.relic.RelicAttachmentDO;
 import com.arch.nancheng.domain.relic.RelicInfoDetailVO;
 import com.arch.nancheng.domain.relic.RelicInfoRequestVO;
 import com.arch.nancheng.domain.relic.RelicInfoVO;
+import com.arch.nancheng.domain.relic.RelicPotteryWeightRequestVO;
+import com.arch.nancheng.domain.relic.RelicPotteryWeightVO;
 import com.arch.nancheng.domain.user.UserInfoDO;
 import com.arch.nancheng.service.RelicInfoService;
+import com.arch.nancheng.service.RelicPotteryWeightService;
 import com.arch.nancheng.service.DataPermissionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -49,6 +54,12 @@ public class RelicController {
      */
     @Autowired
     private RelicInfoService relicInfoService;
+
+    /**
+     * 陶片重量统计表服务，负责重量数据与纹饰字典的业务处理
+     */
+    @Autowired
+    private RelicPotteryWeightService relicPotteryWeightService;
 
     @Autowired
     private DataPermissionService dataPermissionService;
@@ -273,6 +284,189 @@ public class RelicController {
     public void deleteAttachment(@RequestParam("dbId") String dbId) {
         dataPermissionService.assertCanEditRelicByDbId(session, dbId);
         relicInfoService.deleteAttachment(dbId);
+    }
+
+    /* ==================== 陶片重量统计表（遗迹级交叉统计矩阵，单位：克） ==================== */
+
+    /**
+     * 查询某遗迹下的全部陶片重量统计记录
+     * <p>返回长表记录（一行 = 一个非空交叉单元），由前端聚合成交叉矩阵展示。</p>
+     *
+     * @param relicCode 遗迹编号
+     * @return 重量统计记录列表
+     */
+    @GetMapping("/listPotteryWeight")
+    public List<RelicPotteryWeightVO> listPotteryWeight(@RequestParam("relicCode") String relicCode) {
+        return relicPotteryWeightService.listByRelicCode(relicCode);
+    }
+
+    /**
+     * 查询某遗迹某层位下的陶片重量统计记录
+     *
+     * @param relicCode 遗迹编号
+     * @param layerName 层位，空字符串表示未分层
+     * @return 重量统计记录列表
+     */
+    @GetMapping("/listPotteryWeightByLayer")
+    public List<RelicPotteryWeightVO> listPotteryWeightByLayer(@RequestParam("relicCode") String relicCode,
+                                                                @RequestParam(value = "layerName", required = false, defaultValue = "") String layerName) {
+        return relicPotteryWeightService.listByRelicCodeAndLayer(relicCode, layerName);
+    }
+
+    /**
+     * 查询陶片纹饰字典（全部未删除项，按排序号升序）
+     *
+     * @return 纹饰字典列表
+     */
+    @GetMapping("/listPotteryPatterns")
+    public List<PotteryPatternVO> listPotteryPatterns() {
+        return relicPotteryWeightService.listPatterns();
+    }
+
+    /**
+     * 查询某遗迹的纹饰行清单（矩阵的行集合与行序）
+     * <p>
+     * ★ 行清单是行集合与行序的唯一真相：剪贴板导入时按剪贴板中纹饰的出现顺序自动写入，
+     * 不再由固定字典控制。行清单表未建时返回空数组，前端自动退化为按数据出现顺序渲染。
+     * </p>
+     *
+     * @param relicCode 遗迹编号
+     * @return 纹饰名称列表（按行序升序）
+     */
+    @GetMapping("/listPotteryPatternRows")
+    public List<String> listPotteryPatternRows(@RequestParam("relicCode") String relicCode) {
+        return relicPotteryWeightService.listPatternRows(relicCode);
+    }
+
+    /**
+     * 手工删除一个纹饰行（同时清除该纹饰的重量数据）
+     *
+     * @param relicCode   遗迹编号
+     * @param patternName 纹饰名称
+     * @return 操作成功提示
+     */
+    @PostMapping("/deletePotteryPatternRow")
+    public String deletePotteryPatternRow(@RequestParam("relicCode") String relicCode,
+                                          @RequestParam("patternName") String patternName) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        relicPotteryWeightService.deletePatternRow(relicCode, patternName);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /**
+     * 导入「陶片重量统计表」Word 附件中的表格
+     * <p>
+     * ★ 输入是<b>附件文件</b>（.docx）而不是剪贴板文本：后端把文档里的表格按
+     * 「Excel 复制到剪贴板」的语义展开合并单元格后转成 TSV 返回，
+     * 前端再用同一套固定列模型解析 ——
+     * <b>纹饰行由文档决定，列固定不变</b>。
+     * </p>
+     * <p>导入的同时把原件存档为该遗迹的「陶片重量统计表」附件（FILE_TYPE=5）。</p>
+     *
+     * @param relicCode 遗迹编号
+     * @param file      上传的 Word 文件
+     * @return 表格文本（TSV）
+     */
+    @PostMapping("/importPotteryWeightDocx")
+    public String importPotteryWeightDocx(@RequestParam("relicCode") String relicCode,
+                                           @RequestParam("file") MultipartFile file) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        // 先解析：解析失败不产生附件残留
+        String tsv = relicPotteryWeightService.parseDocxTable(file);
+        // 原件存档为「陶片重量统计表」附件
+        relicInfoService.uploadAttachment(relicCode, RelicAttachmentTypeEnum.POTTERY_WEIGHT.getCode(), null, file);
+        return tsv;
+    }
+
+    /**
+     * 保存单格陶片重量数据
+     * <p>手工编辑矩阵单元格时调用；dbId 为空走新增，非空走按主键更新。</p>
+     *
+     * @param requestVO 重量数据请求对象（必填 relicCode）
+     * @return 操作成功提示
+     */
+    @PostMapping("/addPotteryWeight")
+    public String addPotteryWeight(@RequestBody RelicPotteryWeightRequestVO requestVO) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, requestVO.getRelicCode());
+        relicPotteryWeightService.savePotteryWeight(requestVO);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /**
+     * 批量导入陶片重量数据（Excel 粘贴场景）
+     * <p>整个批次在同一事务内完成，失败整体回滚。</p>
+     *
+     * @param requestVO 批量导入请求对象（必填 relicCode）
+     * @return 操作成功提示
+     */
+    @PostMapping("/addPotteryWeightBatch")
+    public String addPotteryWeightBatch(@RequestBody RelicPotteryWeightRequestVO requestVO) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, requestVO.getRelicCode());
+        int n = relicPotteryWeightService.importPotteryWeightBatch(requestVO);
+        return "成功导入 " + n + " 条数据";
+    }
+
+    /**
+     * 按主键删除单格陶片重量数据
+     * <p>dbId 为陶片重量记录的主键，需先反查其所属遗迹再做权限判定。</p>
+     *
+     * @param dbId 重量记录主键
+     * @return 操作成功提示
+     */
+    @PostMapping("/deletePotteryWeight")
+    public String deletePotteryWeight(@RequestParam("dbId") String dbId) {
+        String relicCode = relicPotteryWeightService.getRelicCodeByDbId(dbId);
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        relicPotteryWeightService.deletePotteryWeight(dbId);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /**
+     * 下载「陶片重量统计表」空白 Word 模板
+     * <p>模板以工程内置的 pottery-weight-template.docx 为底稿，表格内容为空，
+     * 仅自动填入发掘年度、探方号、单位号、统计人与填表时间；
+     * 文件名中的遗迹编号取当前遗迹编号。</p>
+     *
+     * @param relicCode 遗迹编号
+     * @return 文件下载响应（含 .docx 字节流与下载头）
+     */
+    @GetMapping("/downloadPotteryWeightTemplate")
+    public ResponseEntity<byte[]> downloadPotteryWeightTemplate(@RequestParam("relicCode") String relicCode) {
+        // 下载为只读操作，按可见范围校验（只读角色亦可导出其可见范围内的数据）
+        dataPermissionService.assertCanViewRelic(session, relicCode);
+        byte[] bytes = relicPotteryWeightService.exportTemplateDocx(relicCode, currentUserName());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "陶片重量统计表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /**
+     * 下载「陶片重量统计表」数据 Word 文档
+     * <p>与空白模板同一底稿，样式完全一致，表格内填入该遗迹的重量统计矩阵与各汇总项。</p>
+     *
+     * @param relicCode 遗迹编号
+     * @return 文件下载响应（含 .docx 字节流与下载头）
+     */
+    @GetMapping("/downloadPotteryWeightStat")
+    public ResponseEntity<byte[]> downloadPotteryWeightStat(@RequestParam("relicCode") String relicCode) {
+        // 下载为只读操作，按可见范围校验（只读角色亦可导出其可见范围内的数据）
+        dataPermissionService.assertCanViewRelic(session, relicCode);
+        byte[] bytes = relicPotteryWeightService.exportStatDocx(relicCode, currentUserName());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "陶片重量统计表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /**
+     * 取当前登录用户姓名（用于文档抬头「统计人」）
+     */
+    private String currentUserName() {
+        UserInfoDO user = (UserInfoDO) session.getAttribute("user");
+        return user == null ? "" : user.getUserName();
     }
 
     /**

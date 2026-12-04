@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arch.nancheng.dao.relic.RelicPotteryWeightMapper">
+
+    <resultMap id="BaseResultMap" type="com.arch.nancheng.domain.relic.RelicPotteryWeightDO">
+        <id column="DB_ID" property="dbId"/>
+        <result column="RELIC_CODE" property="relicCode"/>
+        <result column="LAYER_NAME" property="layerName"/>
+        <result column="TEXTURE_TYPE" property="textureType"/>
+        <result column="COLOR_TYPE" property="colorType"/>
+        <result column="BODY_COLOR" property="bodyColor"/>
+        <result column="PATTERN_NAME" property="patternName"/>
+        <result column="WEIGHT" property="weight"/>
+        <result column="REMARK" property="remark"/>
+        <result column="CREATE_TIME" property="createTime"/>
+        <result column="UPDATE_TIME" property="updateTime"/>
+        <result column="DELETE_FLAG" property="deleteFlag"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        DB_ID, RELIC_CODE, LAYER_NAME, TEXTURE_TYPE, COLOR_TYPE, BODY_COLOR,
+        PATTERN_NAME, WEIGHT, REMARK, CREATE_TIME, UPDATE_TIME, DELETE_FLAG
+    </sql>
+
+    <!-- 按遗迹编号查询全部未删除记录 -->
+    <select id="selectByRelicCode" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM relic_pottery_weight
+        WHERE RELIC_CODE = #{relicCode}
+          AND DELETE_FLAG = 0
+        ORDER BY LAYER_NAME ASC, TEXTURE_TYPE ASC, COLOR_TYPE ASC, PATTERN_NAME ASC
+    </select>
+
+    <!-- 按遗迹编号与层位查询未删除记录 -->
+    <select id="selectByRelicCodeAndLayer" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM relic_pottery_weight
+        WHERE RELIC_CODE = #{relicCode}
+          AND LAYER_NAME = #{layerName}
+          AND DELETE_FLAG = 0
+        ORDER BY TEXTURE_TYPE ASC, COLOR_TYPE ASC, PATTERN_NAME ASC
+    </select>
+
+    <!-- 按遗迹编号与层位删除全部记录（批量导入 replace 模式：先清空再写入）
+         ★ 用物理删除而非逻辑删除：唯一索引 uk_relic_layer_texture_color_pattern 不含 DELETE_FLAG，
+           若仅置 DELETE_FLAG=1，被删行仍占用唯一键，后续写入同格数据会撞唯一键。 -->
+    <delete id="deleteByRelicCodeAndLayer">
+        DELETE FROM relic_pottery_weight
+        WHERE RELIC_CODE = #{relicCode}
+          AND LAYER_NAME = #{layerName}
+    </delete>
+
+    <!-- 按遗迹编号与纹饰名称删除该纹饰的全部重量记录（跨层位）
+         ★ 物理删除：唯一索引 uk_relic_layer_texture_color_pattern 不含 DELETE_FLAG，
+           若仅置 DELETE_FLAG=1，被删行仍占用唯一键，后续写入同格数据会撞唯一键。 -->
+    <delete id="deleteByRelicCodeAndPattern">
+        DELETE FROM relic_pottery_weight
+        WHERE RELIC_CODE = #{relicCode}
+          AND PATTERN_NAME = #{patternName}
+    </delete>
+
+</mapper>

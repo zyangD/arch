@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arch.nancheng.dao.relic.PotteryPatternMapper">
+
+    <resultMap id="BaseResultMap" type="com.arch.nancheng.domain.relic.PotteryPatternDO">
+        <id column="DB_ID" property="dbId"/>
+        <result column="PATTERN_NAME" property="patternName"/>
+        <result column="SORT_NO" property="sortNo"/>
+        <result column="REMARK" property="remark"/>
+        <result column="CREATE_TIME" property="createTime"/>
+        <result column="UPDATE_TIME" property="updateTime"/>
+        <result column="DELETE_FLAG" property="deleteFlag"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        DB_ID, PATTERN_NAME, SORT_NO, REMARK, CREATE_TIME, UPDATE_TIME, DELETE_FLAG
+    </sql>
+
+    <!-- 全部未删除纹饰，按排序号升序 -->
+    <select id="selectAllOrdered" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM pottery_pattern
+        WHERE DELETE_FLAG = 0
+        ORDER BY SORT_NO ASC, PATTERN_NAME ASC
+    </select>
+
+    <!-- 按纹饰名称查询 -->
+    <select id="selectByPatternName" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM pottery_pattern
+        WHERE PATTERN_NAME = #{patternName}
+          AND DELETE_FLAG = 0
+        LIMIT 1
+    </select>
+
+</mapper>

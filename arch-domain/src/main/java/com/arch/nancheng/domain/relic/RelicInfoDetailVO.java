@@ -19,4 +19,6 @@ public class RelicInfoDetailVO implements Serializable {
 
     /** 遗迹附件信息 */
     private List<RelicAttachmentVO> attachments;
+    // 注：陶片重量统计表数据由前端调用独立的 /relic/listPotteryWeight 接口获取，不在详情接口中装配，
+    //     以免该子表尚未建好时导致整个遗迹详情接口失败。
 }
