@@ -40,6 +40,7 @@
     patternRows: [],    // 纹饰行清单（有序）：矩阵行的集合与顺序的唯一真相
     canEdit: false,
     parsed: null,       // 最近一次粘贴解析结果
+    importMode: 'cover',// 文件导入模式：cover（无数据）/replace（确认覆盖旧数据）
     submitting: false,
     cellBound: false,   // 单元格失焦事件是否已绑定（document 级委托，只需绑一次）
     dialogRoot: null,   // 当前弹层内的根元素（.nc-modal），用于限定弹窗内元素查询范围
@@ -217,11 +218,9 @@
     if (foot) foot.style.display = mode === 'data' ? 'flex' : 'none';
     if (preview) preview.style.display = mode === 'preview' ? 'block' : 'none';
     if (submitBtn) submitBtn.style.display = mode === 'preview' ? 'inline-flex' : 'none';
-    if (pasteBtn) pasteBtn.style.display = mode === 'preview' ? 'none' : 'inline-flex';
 
-    // Word 下载按钮：无数据 → 「下载模板」；有数据 → 「下载统计表」（两者互斥）
-    // 注：preview 态（解析预览）按底层已有数据量判定，与 data/empty 态一致
-    updateWordDownloadButtons();
+    // 「导入文件」始终可用（预览态除外）；有数据时同时显示「下载统计表」
+    updateWordDownloadButtons(mode === 'preview');
 
     if (tip) {
       if (mode === 'empty') tip.textContent = '尚未录入数据';
@@ -231,15 +230,15 @@
   }
 
   /**
-   * 按数据有无切换 Word 下载按钮
-   * <p>无数据时显示「下载模板」（空白 Word 模板），有数据时隐藏模板按钮、显示「下载统计表」。</p>
+   * 操作按钮显隐：
+   * 「导入文件」在数据态/空态均显示（预览态隐藏）；「下载统计表」仅在有数据时显示。
    */
-  function updateWordDownloadButtons() {
-    var tplBtn = q('pw-btn-dl-word-tpl');
+  function updateWordDownloadButtons(preview) {
+    var pasteBtn = q('pw-btn-paste');
     var statBtn = q('pw-btn-dl-word-stat');
     var hasData = state.rows.length > 0;
-    if (tplBtn) tplBtn.style.display = hasData ? 'none' : 'inline-flex';
-    if (statBtn) statBtn.style.display = hasData ? 'inline-flex' : 'none';
+    if (pasteBtn) pasteBtn.style.display = preview ? 'none' : 'inline-flex';
+    if (statBtn) statBtn.style.display = (preview || !hasData) ? 'none' : 'inline-flex';
   }
 
   /**
@@ -753,6 +752,14 @@
    * </p>
    * <p>导入的同时，原件会存档为该遗迹的「陶片重量统计表」附件。</p>
    */
+  /** 用户选完文件后：有旧数据时提示覆盖，确认后以 replace 模式导入；取消则中止本次导入 */
+  function prepareImportMode() {
+    // ★ 导入即覆盖：每次导入都先删除旧数据，只保留最终那一份，不再弹确认框
+    //   （原先用原生 window.confirm 同步阻塞主线程，在弹层上下文中会表现为「页面卡死」）
+    state.importMode = 'replace';
+    return true;
+  }
+
   function importDocxFile() {
     if (!state.canEdit) {
       if (global.layer) global.layer.msg('只读模式：不可导入数据', { icon: 0 });
@@ -771,6 +778,7 @@
       var file = input.files && input.files[0];
       document.body.removeChild(input);
       if (!file) return;
+      if (!prepareImportMode()) return;
       var fd = new FormData();
       fd.append('relicCode', state.relicCode);
       fd.append('file', file);
@@ -956,7 +964,7 @@
     var body = {
       relicCode: state.relicCode,
       layerName: state.layerName,
-      mode: (q('pw-replace-mode') || {}).checked ? 'replace' : 'cover',
+      mode: state.importMode || 'cover',
       // ★ 剪贴板中的纹饰顺序（已去重、保持出现顺序）：
       //   后端据此重建该遗迹的纹饰行清单 → 矩阵的行随剪贴板内容自动变化，
       //   不再由固定字典决定行的集合与顺序
@@ -987,7 +995,7 @@
         if (code && code !== '00000' && code !== 'OK') {
           throw new Error(msg || '导入失败');
         }
-        if (global.layer) global.layer.msg('导入成功：' + (msg || '已写入') , { icon: 1 });
+        if (global.layer) global.layer.msg('导入成功', { icon: 1 });
         // 导入后回到矩阵视图（不关闭弹窗），用户可立即查看/继续编辑
         state.parsed = null;
         var errBox2 = q('pw-import-errors');
@@ -999,6 +1007,8 @@
             if (global.__pwLayerIndex !== undefined) render();
           });
         });
+        // ★ 原件已覆盖存档，刷新遗迹详情以更新附件卡片（只保留最终那一份）
+        if (global.fetchRelicDetail) global.fetchRelicDetail();
       })
       .catch(function (e) {
         if (global.layer) global.layer.msg('导入失败：' + e.message, { icon: 2 });
@@ -1059,18 +1069,6 @@
   }
 
   /**
-   * 下载 Word 空白模板（表格内容为空，抬头信息自动填入）
-   */
-  function downloadWordTemplate() {
-    if (!state.relicCode) {
-      if (global.layer) global.layer.msg('请先加载遗迹详情后再下载', { icon: 0 });
-      return;
-    }
-    var url = '/ncyz/relic/downloadPotteryWeightTemplate?relicCode=' + encodeURIComponent(state.relicCode);
-    downloadByIframe(url, '模板已开始下载（' + state.relicCode + '陶片重量统计表.docx）');
-  }
-
-  /**
    * 下载 Word 统计表（样式与模板一致，表格内含实际数据）
    */
   function downloadWordStat() {
@@ -1102,9 +1100,9 @@
     }
     // 弹窗内的录入类按钮
     var pasteBtn = q('pw-btn-paste');
-    if (pasteBtn) pasteBtn.style.display = state.canEdit ? '' : 'none';
-    // 下载按钮仍按数据有无显隐（与只读态无关）
+    // 按钮显隐按「数据有无」互斥切换；只读时导入按钮额外隐藏
     updateWordDownloadButtons();
+    if (pasteBtn && !state.canEdit) pasteBtn.style.display = 'none';
     var tip = q('pw-dialog-tip');
     if (tip && !state.canEdit) tip.textContent = '只读模式：可查看数据，不可录入';
   }
@@ -1166,7 +1164,6 @@
     importDocxFile: importDocxFile,
     submitImport: submitImport,
     deletePatternRow: deletePatternRow,
-    downloadWordTemplate: downloadWordTemplate,
     downloadWordStat: downloadWordStat
   };
 

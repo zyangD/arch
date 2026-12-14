@@ -93,6 +93,7 @@ body .layui-layer-btn .layui-layer-btn1{background:#fff;border-color:#c7ae86;col
 /* 无权限提示 */
 .nc-forbidden{display:none;margin-top:40px;text-align:center;color:var(--c-muted);}
 </style>
+<link rel="stylesheet" href="lib/nav-group.css">
 </head>
 <body>
 <div class="nc-layout">
@@ -108,12 +109,16 @@ body .layui-layer-btn .layui-layer-btn1{background:#fff;border-color:#c7ae86;col
       <script>try{if(localStorage.getItem('nanchenCurrentRole')==='4'){document.getElementById('nav-approval').style.display='none';}}catch(e){}</script>
 
       <details class="nc-nav-group" id="nav-report" style="border-radius:8px;display:none;">
-        <summary style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;color:var(--c-side-text);cursor:pointer;list-style:none;"><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</summary>
-        <a href="trench-report" style="display:block;padding:9px 16px 9px 46px;border-radius:8px;color:var(--c-side-muted);font-size:13px;">探方基本数据</a>
+        <summary><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</summary>
+        <a href="trench-report" class="nc-nav-sub">探方基本数据</a>
       </details>
       <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-report').style.display='';}}catch(e){}</script>
-      <a class="active" href="student-management" id="nav-student"><iconify-icon icon="lucide:users"></iconify-icon>人员管理</a>
-      <script>try{if(localStorage.getItem('nanchenCurrentRole')!=='1'){document.getElementById('nav-student').style.display='none';}}catch(e){}</script>
+      <details class="nc-nav-group" id="nav-student-group" style="border-radius:8px;display:none;" open>
+        <summary><iconify-icon icon="lucide:users"></iconify-icon>人员管理</summary>
+        <a class="active nc-nav-sub" href="student-management">人员列表</a>
+        <a href="user-org" class="nc-nav-sub">人员架构</a>
+      </details>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')!=='1'){document.getElementById('nav-student-group').style.display='none';}else{document.getElementById('nav-student-group').style.display='';}}catch(e){}</script>
     </nav>
     <div class="nc-side-foot">南城遗址 · 发掘项目</div>
   </aside>
@@ -169,7 +174,12 @@ body .layui-layer-btn .layui-layer-btn1{background:#fff;border-color:#c7ae86;col
           <option value="4">学生</option>
         </select>
       </div>
-      <div class="full"><label class="nc-modal-label">用户状态<span class="req">*</span></label>
+      <div><label class="nc-modal-label">上级人员</label>
+        <select class="nc-modal-input nc-modal-select" name="managerCode">
+          <option value="">— 无（顶级）—</option>
+        </select>
+      </div>
+      <div><label class="nc-modal-label">用户状态<span class="req">*</span></label>
         <select class="nc-modal-input nc-modal-select" name="status" required>
           <option value="0">正常</option>
           <option value="1">禁用</option>
@@ -181,7 +191,7 @@ body .layui-layer-btn .layui-layer-btn1{background:#fff;border-color:#c7ae86;col
 <script src="lib/layui.js"></script>
 <script>
 /* 人员管理列表 —— 对接 UserController
-   分页列表：GET /user/listPage?pageNum=1&pageSize=5&status= 返回 PageResult{ pageNum, pageSize, total, totalPage, list:[ UserInfoVO{ dbId, userCode, userName, role, status } ] }（VO 不含密码字段）
+   分页列表：GET /user/listPage?pageNum=1&pageSize=20&status= 返回 PageResult{ pageNum, pageSize, total, totalPage, list:[ UserInfoVO{ dbId, userCode, userName, role, status } ] }（VO 不含密码字段）
    下一编号：GET /user/nextCode -> { data:"NC_001" }
    保存：POST /user/save  body: UserInfoDO（密码非空时加密存储，编辑留空则不修改）
    导出：GET /user/exportData?status= -> data:[ UserInfoVO{ dbId, userCode, userName, role, status } ]（不含密码字段） */
@@ -190,7 +200,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let layer, laypage, currentRole='';
-let page=1, size=5;   // 当前页码与每页数量（与探方列表一致，默认每页 5 条）
+let page=1, size=20;  // 当前页码与每页数量（默认每页 20 条）
 
 /* 角色中文映射 —— 与数据库 user_info.ROLE 列注释保持一致：
    1=领队；2=指导老师；3=组长；4=学生。未知取值显示“-”，不再一律兜底为“学生” */
@@ -201,15 +211,18 @@ function roleText(r){ return ROLE_TEXT[Number(r)] || '-'; }
 function statusText(s){ return (s===0||s==='0')?'正常':'禁用'; }
 
 /* 渲染角色下拉：opts 为可选角色值；selectedRole 不在 opts 内时（如编辑领队账号）
-   自动补一个只读语义的选项置顶选中，避免编辑保存时被静默改写角色 */
-function fillRoleSelect(sel, opts, selectedRole){
+   自动补一个只读语义的选项置顶选中，避免编辑保存时被静默改写角色
+   withPlaceholder=true 时首位插入空值占位「请选择角色」，用于新增时强制先选角色 */
+function fillRoleSelect(sel, opts, selectedRole, withPlaceholder){
   if(!sel){ return; }
   const cur=(selectedRole===null||selectedRole===undefined||selectedRole==='')?null:Number(selectedRole);
-  const values=(cur!==null && opts.indexOf(cur)<0)?[cur].concat(opts):opts.slice();
+  let values=(cur!==null && opts.indexOf(cur)<0)?[cur].concat(opts):opts.slice();
+  if(withPlaceholder) values=[''].concat(values);
   sel.innerHTML=values.map(function(v){
-    return '<option value="'+v+'">'+esc(ROLE_TEXT[v] || v)+'</option>';
+    const label=(v==='')?'— 请选择角色 —':esc(ROLE_TEXT[v] || v);
+    return '<option value="'+v+'">'+label+'</option>';
   }).join('');
-  sel.value=String(cur!==null?cur:values[0]);
+  sel.value=String(cur!==null?cur:(withPlaceholder?'':values[0]));
 }
 
 /* 仅领队可访问：非领队显示无权限提示并隐藏功能区 */
@@ -318,6 +331,39 @@ function toggleStatus(codeEnc, dataEnc, checked){
   .catch(function(err){ layer.close(loadIdx); layer.msg('操作失败：'+err.message,{icon:2}); });
 }
 
+/* 上级人员下拉：仅显示所选角色的「上一级」人员（学生→组长、组长→指导老师、指导老师→领队），
+   不展示全部人员；领队为顶级无上级。层级链：1领队→2指导老师→3组长→4学生，上一级角色 = role-1 */
+let managerOptions=[];
+function loadManagerOptions(currentCode, selectedCode, role){
+  const sel=layui.$('#user-form [name="managerCode"]')[0];
+  if(!sel) return;
+  sel.innerHTML='<option value="">— 无（顶级）—</option>';
+  const r=Number(role);
+  const parentRole=r-1;
+  // 未选角色或领队：只保留顶级占位
+  if(!r || r<=1 || parentRole<1){
+    sel.innerHTML='<option value="">'+(r===1?'— 领队为最高级，无上级 —':'— 请先选择角色 —')+'</option>';
+    return;
+  }
+  sel.options[0].textContent='— 无（上级须为'+ROLE_TEXT[parentRole]+'）—';
+  fetch('/ncyz/user/list',{credentials:'include'})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(res){
+      if(res.code!=='00000') return;
+      managerOptions=res.data||[];
+      managerOptions.forEach(function(u){
+        // 只显示恰好高一级的角色，且排除自己
+        if(Number(u.role)!==parentRole || u.userCode===currentCode) return;
+        const opt=document.createElement('option');
+        opt.value=u.userCode;
+        opt.textContent=u.userName+'（'+ROLE_TEXT[Number(u.role)]+' · '+u.userCode+'）';
+        if(u.userCode===selectedCode) opt.selected=true;
+        sel.appendChild(opt);
+      });
+    })
+    .catch(function(err){ if(layer) layer.msg('加载上级人员失败：'+err.message,{icon:2}); });
+}
+
 /* 新增人员：拉取下一编号填入只读框 */
 let userModalIndex=null;
 function openNewUserModal(){
@@ -327,9 +373,14 @@ function openNewUserModal(){
   codeInput.disabled=true; codeInput.value='生成中…';
   const roleSel=layui.$('#user-form [name="role"]')[0];
   const statusSel=layui.$('#user-form [name="status"]')[0];
-  // 新增：可选 指导老师 / 组长 / 学生，默认落在“学生”
-  fillRoleSelect(roleSel, NEW_USER_ROLES, 4);
+  // 新增：必须先选角色，默认停在「请选择角色」占位
+  fillRoleSelect(roleSel, NEW_USER_ROLES, '', true);
   if(statusSel) statusSel.value='0';
+  // 角色切换：上级下拉只刷新为该角色的上一级人员
+  roleSel.onchange=function(){
+    const curCode=layui.$('#user-form [name="userCode"]')[0].value;
+    loadManagerOptions(curCode==='生成中…'?'':curCode, '', this.value);
+  };
   // 新增模式：密码必填
   const pwdInput=layui.$('#user-form [name="userPassword"]')[0];
   if(pwdInput){ pwdInput.value=''; pwdInput.required=true; pwdInput.placeholder='请输入登录密码'; }
@@ -340,9 +391,11 @@ function openNewUserModal(){
     .then(function(res){
       layer.close(loadIdx);
       codeInput.value=(res && res.data) ? res.data : '';
+      // 上级下拉按当前角色刷新（新增时角色未选，先显示占位）
+      loadManagerOptions(codeInput.value, '', roleSel.value);
       openUserModal('新增人员');
     })
-    .catch(function(err){ layer.close(loadIdx); codeInput.value=''; layer.msg('获取编号失败：'+err.message,{icon:2}); openUserModal('新增人员'); });
+    .catch(function(err){ layer.close(loadIdx); codeInput.value=''; loadManagerOptions('', '', roleSel.value); layer.msg('获取编号失败：'+err.message,{icon:2}); openUserModal('新增人员'); });
 }
 
 /* 编辑人员：回填数据，用户编号不可编辑 */
@@ -363,6 +416,10 @@ function openEditUser(dataEnc){
   fillRoleSelect(f.role, NEW_USER_ROLES, row.role);
   f.status.value=(row.status===1||row.status==='1')?'1':'0';
   f.userCode.disabled=true;   // 用户编号不可编辑
+  // 角色切换：上级下拉只刷新为该角色的上一级人员
+  f.role.onchange=function(){ loadManagerOptions(row.userCode, '', this.value); };
+  // 回填上级人员下拉（按当前角色的上一级过滤，排除自己），选中当前上级
+  loadManagerOptions(row.userCode, row.managerCode, row.role);
   openUserModal('编辑人员');
 }
 
@@ -381,12 +438,22 @@ function openUserModal(title){
 function submitUserForm(layerIndex){
   var f=layui.$('#user-form')[0];
   if(!f.reportValidity()){ return; }
+  var role=Number(f.role.value);
+  var managerCode=f.managerCode.value ? f.managerCode.value.trim() : '';
+  // 角色层级校验：必须先选角色；非领队必须指定上一级人员，领队必须为顶级
+  if(!role){ if(layer) layer.msg('请先选择角色',{icon:2}); return; }
+  if(role<=1){
+    if(managerCode){ if(layer) layer.msg('领队为最高级，不能设置上级',{icon:2}); return; }
+  }else{
+    if(!managerCode){ if(layer) layer.msg(ROLE_TEXT[role]+'必须选择上一级人员（'+ROLE_TEXT[role-1]+'）',{icon:2}); return; }
+  }
   var pwd=f.userPassword.value;
   var body={
     userCode:f.userCode.value.trim(),
     userName:f.userName.value.trim(),
-    role:Number(f.role.value),
-    status:Number(f.status.value)
+    role:role,
+    status:Number(f.status.value),
+    managerCode:managerCode
   };
   // 仅当密码非空时才提交（新增必填已由 required 保证；编辑留空则不修改密码）
   if(pwd !== null && pwd !== undefined && pwd.trim() !== ''){

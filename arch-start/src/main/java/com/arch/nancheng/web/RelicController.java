@@ -10,9 +10,21 @@ import com.arch.nancheng.domain.relic.RelicInfoRequestVO;
 import com.arch.nancheng.domain.relic.RelicInfoVO;
 import com.arch.nancheng.domain.relic.RelicPotteryWeightRequestVO;
 import com.arch.nancheng.domain.relic.RelicPotteryWeightVO;
+import com.arch.nancheng.domain.relic.RelicPotteryCountRequestVO;
+import com.arch.nancheng.domain.relic.RelicPotteryCountVO;
+import com.arch.nancheng.domain.relic.RelicPotteryTypeRequestVO;
+import com.arch.nancheng.domain.relic.RelicPotteryTypeVO;
+import com.arch.nancheng.domain.relic.RelicArtifactVO;
+import com.arch.nancheng.domain.relic.RelicBoneAppraisalVO;
+import com.arch.nancheng.domain.relic.RelicArtifactCardVO;
 import com.arch.nancheng.domain.user.UserInfoDO;
 import com.arch.nancheng.service.RelicInfoService;
 import com.arch.nancheng.service.RelicPotteryWeightService;
+import com.arch.nancheng.service.RelicPotteryCountService;
+import com.arch.nancheng.service.RelicPotteryTypeService;
+import com.arch.nancheng.service.RelicArtifactService;
+import com.arch.nancheng.service.RelicBoneAppraisalService;
+import com.arch.nancheng.service.RelicArtifactCardService;
 import com.arch.nancheng.service.DataPermissionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -38,6 +50,7 @@ import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 遗迹控制器类
@@ -60,6 +73,34 @@ public class RelicController {
      */
     @Autowired
     private RelicPotteryWeightService relicPotteryWeightService;
+
+    /**
+     * 陶片数量统计表服务，负责数量数据与动态纹饰行的业务处理
+     */
+    @Autowired
+    private RelicPotteryCountService relicPotteryCountService;
+
+    /**
+     * 器型统计表服务，负责器型数据与动态器型行的业务处理
+     */
+    @Autowired
+    private RelicPotteryTypeService relicPotteryTypeService;
+
+    /**
+     * 出土器物登记表服务，负责器物行式清单数据业务处理
+     */
+    @Autowired
+    private RelicArtifactService relicArtifactService;
+
+    /**
+     * 兽骨鉴定表服务，负责兽骨行式清单数据业务处理
+     */
+    @Autowired
+    private RelicBoneAppraisalService relicBoneAppraisalService;
+
+    /** 器物卡片服务，负责器物卡片行式清单数据业务处理 */
+    @Autowired
+    private RelicArtifactCardService relicArtifactCardService;
 
     @Autowired
     private DataPermissionService dataPermissionService;
@@ -374,7 +415,7 @@ public class RelicController {
         // 先解析：解析失败不产生附件残留
         String tsv = relicPotteryWeightService.parseDocxTable(file);
         // 原件存档为「陶片重量统计表」附件
-        relicInfoService.uploadAttachment(relicCode, RelicAttachmentTypeEnum.POTTERY_WEIGHT.getCode(), null, file);
+        relicInfoService.replaceAttachment(relicCode, RelicAttachmentTypeEnum.POTTERY_WEIGHT.getCode(), file);
         return tsv;
     }
 
@@ -457,6 +498,428 @@ public class RelicController {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
         headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "陶片重量统计表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /* ==================== 陶片数量统计表（遗迹级交叉统计矩阵，单位：件） ==================== */
+
+    /** 查询某遗迹下的全部陶片数量统计记录 */
+    @GetMapping("/listPotteryCount")
+    public List<RelicPotteryCountVO> listPotteryCount(@RequestParam("relicCode") String relicCode) {
+        return relicPotteryCountService.listByRelicCode(relicCode);
+    }
+
+    /** 查询某遗迹某层位下的陶片数量统计记录 */
+    @GetMapping("/listPotteryCountByLayer")
+    public List<RelicPotteryCountVO> listPotteryCountByLayer(@RequestParam("relicCode") String relicCode,
+                                                              @RequestParam(value = "layerName", required = false, defaultValue = "") String layerName) {
+        return relicPotteryCountService.listByRelicCodeAndLayer(relicCode, layerName);
+    }
+
+    /**
+     * 查询某遗迹的纹饰行清单（数量统计表的行集合与行序）
+     * <p>行清单由文档导入时按文档中纹饰出现顺序写入；行清单表未建时返回空数组，
+     * 前端退化为按数据出现顺序渲染。</p>
+     */
+    @GetMapping("/listPotteryCountPatternRows")
+    public List<String> listPotteryCountPatternRows(@RequestParam("relicCode") String relicCode) {
+        return relicPotteryCountService.listPatternRows(relicCode);
+    }
+
+    /** 手工删除一个纹饰行（同时清除该纹饰的数量数据） */
+    @PostMapping("/deletePotteryCountPatternRow")
+    public String deletePotteryCountPatternRow(@RequestParam("relicCode") String relicCode,
+                                               @RequestParam("patternName") String patternName) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        relicPotteryCountService.deletePatternRow(relicCode, patternName);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /**
+     * 导入「陶片数量统计表」Word 附件中的表格
+     * <p>后端把文档表格按「Excel 复制到剪贴板」语义展开合并单元格后转成 TSV 返回，
+     * 前端按固定列模型解析（纹饰行由文档决定，列固定）；同时把原件存档为
+     * 「陶片数量统计」附件（FILE_TYPE=4）。</p>
+     */
+    @PostMapping("/importPotteryCountDocx")
+    public String importPotteryCountDocx(@RequestParam("relicCode") String relicCode,
+                                          @RequestParam("file") MultipartFile file) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        String tsv = relicPotteryCountService.parseDocxTable(file);
+        relicInfoService.replaceAttachment(relicCode, RelicAttachmentTypeEnum.POTTERY_COUNT.getCode(), file);
+        return tsv;
+    }
+
+    /** 保存单格陶片数量数据（dbId 为空走新增，非空走更新） */
+    @PostMapping("/addPotteryCount")
+    public String addPotteryCount(@RequestBody RelicPotteryCountRequestVO requestVO) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, requestVO.getRelicCode());
+        relicPotteryCountService.savePotteryCount(requestVO);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 批量导入陶片数量数据（Word 导入场景，整批同事务） */
+    @PostMapping("/addPotteryCountBatch")
+    public String addPotteryCountBatch(@RequestBody RelicPotteryCountRequestVO requestVO) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, requestVO.getRelicCode());
+        int n = relicPotteryCountService.importPotteryCountBatch(requestVO);
+        return "成功导入 " + n + " 条数据";
+    }
+
+    /** 按主键删除单格陶片数量数据 */
+    @PostMapping("/deletePotteryCount")
+    public String deletePotteryCount(@RequestParam("dbId") String dbId) {
+        String relicCode = relicPotteryCountService.getRelicCodeByDbId(dbId);
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        relicPotteryCountService.deletePotteryCount(dbId);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 下载「陶片数量统计表」空白 Word 模板 */
+    @GetMapping("/downloadPotteryCountTemplate")
+    public ResponseEntity<byte[]> downloadPotteryCountTemplate(@RequestParam("relicCode") String relicCode) {
+        dataPermissionService.assertCanViewRelic(session, relicCode);
+        byte[] bytes = relicPotteryCountService.exportTemplateDocx(relicCode, currentUserName());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "陶片数量统计表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /** 下载「陶片数量统计表」数据 Word 文档 */
+    @GetMapping("/downloadPotteryCountStat")
+    public ResponseEntity<byte[]> downloadPotteryCountStat(@RequestParam("relicCode") String relicCode) {
+        dataPermissionService.assertCanViewRelic(session, relicCode);
+        byte[] bytes = relicPotteryCountService.exportStatDocx(relicCode, currentUserName());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "陶片数量统计表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /* ==================== 器型统计表（遗迹级交叉统计矩阵，行=器形动态，列=陶质×陶色） ==================== */
+
+    /** 查询某遗迹下的全部器型统计记录 */
+    @GetMapping("/listPotteryType")
+    public List<RelicPotteryTypeVO> listPotteryType(@RequestParam("relicCode") String relicCode) {
+        return relicPotteryTypeService.listByRelicCode(relicCode);
+    }
+
+    /** 查询某遗迹某层位下的器型统计记录 */
+    @GetMapping("/listPotteryTypeByLayer")
+    public List<RelicPotteryTypeVO> listPotteryTypeByLayer(@RequestParam("relicCode") String relicCode,
+                                                            @RequestParam(value = "layerName", required = false, defaultValue = "") String layerName) {
+        return relicPotteryTypeService.listByRelicCodeAndLayer(relicCode, layerName);
+    }
+
+    /** 查询某遗迹的器形行清单（器型统计表的行集合与行序） */
+    @GetMapping("/listPotteryTypePatternRows")
+    public List<String> listPotteryTypePatternRows(@RequestParam("relicCode") String relicCode) {
+        return relicPotteryTypeService.listPatternRows(relicCode);
+    }
+
+    /** 手工删除一个器形行（同时清除该器形的统计数） */
+    @PostMapping("/deletePotteryTypePatternRow")
+    public String deletePotteryTypePatternRow(@RequestParam("relicCode") String relicCode,
+                                               @RequestParam("patternName") String patternName) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        relicPotteryTypeService.deletePatternRow(relicCode, patternName);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 导入「器型统计表」Word 附件中的表格（合并单元格按 Excel 语义展开为 TSV），原件存档为 FILE_TYPE=6 */
+    @PostMapping("/importPotteryTypeDocx")
+    public String importPotteryTypeDocx(@RequestParam("relicCode") String relicCode,
+                                         @RequestParam("file") MultipartFile file) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        String tsv = relicPotteryTypeService.parseDocxTable(file);
+        relicInfoService.replaceAttachment(relicCode, RelicAttachmentTypeEnum.POTTERY_TYPE_STATISTICS.getCode(), file);
+        return tsv;
+    }
+
+    /** 保存单格器型统计数据（dbId 为空走新增，非空走更新） */
+    @PostMapping("/addPotteryType")
+    public String addPotteryType(@RequestBody RelicPotteryTypeRequestVO requestVO) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, requestVO.getRelicCode());
+        relicPotteryTypeService.savePotteryType(requestVO);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 批量导入器型统计数据（Word 导入场景，整批同事务） */
+    @PostMapping("/addPotteryTypeBatch")
+    public String addPotteryTypeBatch(@RequestBody RelicPotteryTypeRequestVO requestVO) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, requestVO.getRelicCode());
+        int n = relicPotteryTypeService.importPotteryTypeBatch(requestVO);
+        return "成功导入 " + n + " 条数据";
+    }
+
+    /** 按主键删除单格器型统计数据 */
+    @PostMapping("/deletePotteryType")
+    public String deletePotteryType(@RequestParam("dbId") String dbId) {
+        String relicCode = relicPotteryTypeService.getRelicCodeByDbId(dbId);
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        relicPotteryTypeService.deletePotteryType(dbId);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 下载「器型统计表」空白 Word 模板 */
+    @GetMapping("/downloadPotteryTypeTemplate")
+    public ResponseEntity<byte[]> downloadPotteryTypeTemplate(@RequestParam("relicCode") String relicCode) {
+        dataPermissionService.assertCanViewRelic(session, relicCode);
+        byte[] bytes = relicPotteryTypeService.exportTemplateDocx(relicCode, currentUserName());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "陶片器形统计表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /** 下载「器型统计表」数据 Word 文档（表格下方含统计人/填表时间/审核者） */
+    @GetMapping("/downloadPotteryTypeStat")
+    public ResponseEntity<byte[]> downloadPotteryTypeStat(@RequestParam("relicCode") String relicCode) {
+        dataPermissionService.assertCanViewRelic(session, relicCode);
+        byte[] bytes = relicPotteryTypeService.exportStatDocx(relicCode, currentUserName());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "陶片器形统计表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /* ==================== 出土器物登记表（遗迹级行式清单，网页分页20条/页） ==================== */
+
+    /** 分页查询某遗迹的出土器物记录 */
+    @GetMapping("/listArtifactPage")
+    public Map<String, Object> listArtifactPage(@RequestParam("relicCode") String relicCode,
+                                                 @RequestParam(value = "pageNum", defaultValue = "1") int pageNum,
+                                                 @RequestParam(value = "pageSize", defaultValue = "20") int pageSize) {
+        return relicArtifactService.listPage(relicCode, pageNum, pageSize);
+    }
+
+    /** 保存/更新一条出土器物记录 */
+    @PostMapping("/addArtifact")
+    public String addArtifact(@RequestBody RelicArtifactVO vo) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, vo.getRelicCode());
+        relicArtifactService.save(vo);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 批量导入出土器物记录 */
+    @PostMapping("/addArtifactBatch")
+    public String addArtifactBatch(@RequestParam("relicCode") String relicCode,
+                                    @RequestParam(value = "mode", defaultValue = "replace") String mode,
+                                    @RequestBody List<RelicArtifactVO> items) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        int n = relicArtifactService.importBatch(relicCode, items, mode);
+        return "成功导入 " + n + " 条数据";
+    }
+
+    /** 删除一条出土器物记录 */
+    @PostMapping("/deleteArtifact")
+    public String deleteArtifact(@RequestParam("dbId") String dbId) {
+        String relicCode = relicArtifactService.getRelicCodeByDbId(dbId);
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        relicArtifactService.delete(dbId);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 导入「出土器物登记表」Word/doc 附件，解析为结构化记录，原件存档 FILE_TYPE=3 */
+    @PostMapping("/importArtifactDoc")
+    public Map<String, Object> importArtifactDoc(@RequestParam("relicCode") String relicCode,
+                                                  @RequestParam("file") MultipartFile file) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        Map<String, Object> result = relicArtifactService.parseDocx(file);
+        relicInfoService.replaceAttachment(relicCode, RelicAttachmentTypeEnum.ARTIFACT_REGISTER.getCode(), file);
+        return result;
+    }
+
+    /** 下载「出土器物登记表」空白模板 */
+    @GetMapping("/downloadArtifactTemplate")
+    public ResponseEntity<byte[]> downloadArtifactTemplate(@RequestParam("relicCode") String relicCode) {
+        dataPermissionService.assertCanViewRelic(session, relicCode);
+        byte[] bytes = relicArtifactService.exportTemplateDocx(relicCode);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "出土器物登记表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /** 下载「出土器物登记表」数据文档（按附件版式分页） */
+    @GetMapping("/downloadArtifactStat")
+    public ResponseEntity<byte[]> downloadArtifactStat(@RequestParam("relicCode") String relicCode,
+                                                        @RequestParam(value = "location", required = false, defaultValue = "") String location,
+                                                        @RequestParam(value = "excavator", required = false, defaultValue = "") String excavator,
+                                                        @RequestParam(value = "excavDate", required = false, defaultValue = "") String excavDate) {
+        dataPermissionService.assertCanViewRelic(session, relicCode);
+        byte[] bytes = relicArtifactService.exportStatDocx(relicCode, location, excavator, excavDate);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "出土器物登记表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /* ==================== 兽骨鉴定表（遗迹级行式清单，122列+JSON，网页分页20条/页） ==================== */
+
+    /** 分页查询某遗迹的兽骨鉴定记录 */
+    @GetMapping("/listBonePage")
+    public Map<String, Object> listBonePage(@RequestParam("relicCode") String relicCode,
+                                             @RequestParam(value = "pageNum", defaultValue = "1") int pageNum,
+                                             @RequestParam(value = "pageSize", defaultValue = "20") int pageSize) {
+        return relicBoneAppraisalService.listPage(relicCode, pageNum, pageSize);
+    }
+
+    /** 获取兽骨鉴定表 122 列表头定义 */
+    @GetMapping("/listBoneHeaders")
+    public Map<String, Object> listBoneHeaders() {
+        Map<String, Object> res = new java.util.HashMap<String, Object>();
+        res.put("headers", relicBoneAppraisalService.headers());
+        return res;
+    }
+
+    /** 保存/更新一条兽骨鉴定记录 */
+    @PostMapping("/addBone")
+    public String addBone(@RequestBody RelicBoneAppraisalVO vo) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, vo.getRelicCode());
+        relicBoneAppraisalService.save(vo);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 单格编辑：更新 dataJson 中某列值 */
+    @PostMapping("/updateBoneCell")
+    public String updateBoneCell(@RequestParam("dbId") String dbId,
+                                 @RequestParam("colKey") String colKey,
+                                 @RequestParam(value = "colValue", defaultValue = "") String colValue) {
+        String relicCode = relicBoneAppraisalService.getRelicCodeByDbId(dbId);
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        relicBoneAppraisalService.updateCell(dbId, colKey, colValue);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 批量导入兽骨鉴定记录 */
+    @PostMapping("/addBoneBatch")
+    public String addBoneBatch(@RequestParam("relicCode") String relicCode,
+                               @RequestParam(value = "mode", defaultValue = "replace") String mode,
+                               @RequestBody List<RelicBoneAppraisalVO> items) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        int n = relicBoneAppraisalService.importBatch(relicCode, items, mode);
+        return "成功导入 " + n + " 条数据";
+    }
+
+    /** 删除一条兽骨鉴定记录 */
+    @PostMapping("/deleteBone")
+    public String deleteBone(@RequestParam("dbId") String dbId) {
+        String relicCode = relicBoneAppraisalService.getRelicCodeByDbId(dbId);
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        relicBoneAppraisalService.delete(dbId);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 导入「兽骨鉴定表」xlsx 附件，解析为结构化记录，原件存档 FILE_TYPE=8 */
+    @PostMapping("/importBoneExcel")
+    public Map<String, Object> importBoneExcel(@RequestParam("relicCode") String relicCode,
+                                               @RequestParam("file") MultipartFile file) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        Map<String, Object> result = relicBoneAppraisalService.parseExcel(file);
+        relicInfoService.replaceAttachment(relicCode, RelicAttachmentTypeEnum.ANIMAL_BONE_APPRAISAL.getCode(), file);
+        return result;
+    }
+
+    /** 下载「兽骨鉴定表」空白模板 xlsx */
+    @GetMapping("/downloadBoneTemplate")
+    public ResponseEntity<byte[]> downloadBoneTemplate(@RequestParam("relicCode") String relicCode) {
+        dataPermissionService.assertCanViewRelic(session, relicCode);
+        byte[] bytes = relicBoneAppraisalService.exportTemplateXlsx(relicCode);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "兽骨鉴定表.xlsx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /** 下载「兽骨鉴定表」数据文档 xlsx（按附件122列表头） */
+    @GetMapping("/downloadBoneStat")
+    public ResponseEntity<byte[]> downloadBoneStat(@RequestParam("relicCode") String relicCode) {
+        dataPermissionService.assertCanViewRelic(session, relicCode);
+        byte[] bytes = relicBoneAppraisalService.exportStatXlsx(relicCode);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "兽骨鉴定表.xlsx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /* ==================== 器物卡片（遗迹级行式清单，网页分页20条/页） ==================== */
+
+    /** 分页查询某遗迹的器物卡片 */
+    @GetMapping("/listCardPage")
+    public Map<String, Object> listCardPage(@RequestParam("relicCode") String relicCode,
+                                             @RequestParam(value = "pageNum", defaultValue = "1") int pageNum,
+                                             @RequestParam(value = "pageSize", defaultValue = "20") int pageSize) {
+        return relicArtifactCardService.listPage(relicCode, pageNum, pageSize);
+    }
+
+    /** 保存/更新一张器物卡片 */
+    @PostMapping("/addCard")
+    public String addCard(@RequestBody RelicArtifactCardVO vo) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, vo.getRelicCode());
+        relicArtifactCardService.save(vo);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 批量导入器物卡片 */
+    @PostMapping("/addCardBatch")
+    public String addCardBatch(@RequestParam("relicCode") String relicCode,
+                               @RequestParam(value = "mode", defaultValue = "replace") String mode,
+                               @RequestBody List<RelicArtifactCardVO> items) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        int n = relicArtifactCardService.importBatch(relicCode, items, mode);
+        return "成功导入 " + n + " 张卡片";
+    }
+
+    /** 删除一张器物卡片 */
+    @PostMapping("/deleteCard")
+    public String deleteCard(@RequestParam("dbId") String dbId) {
+        String relicCode = relicArtifactCardService.getRelicCodeByDbId(dbId);
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        relicArtifactCardService.delete(dbId);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 导入「器物卡片」docx 附件，解析为结构化记录，原件存档 FILE_TYPE=7 */
+    @PostMapping("/importCardDocx")
+    public Map<String, Object> importCardDocx(@RequestParam("relicCode") String relicCode,
+                                              @RequestParam("file") MultipartFile file) {
+        dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
+        Map<String, Object> result = relicArtifactCardService.parseDocx(file);
+        relicInfoService.replaceAttachment(relicCode, RelicAttachmentTypeEnum.ARTIFACT_CARD.getCode(), file);
+        return result;
+    }
+
+    /** 下载「器物卡片」空白模板 */
+    @GetMapping("/downloadCardTemplate")
+    public ResponseEntity<byte[]> downloadCardTemplate(@RequestParam("relicCode") String relicCode) {
+        dataPermissionService.assertCanViewRelic(session, relicCode);
+        byte[] bytes = relicArtifactCardService.exportTemplateDocx(relicCode);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "器物卡片.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /** 下载「器物卡片」数据文档（每页一张卡片） */
+    @GetMapping("/downloadCardStat")
+    public ResponseEntity<byte[]> downloadCardStat(@RequestParam("relicCode") String relicCode) {
+        dataPermissionService.assertCanViewRelic(session, relicCode);
+        byte[] bytes = relicArtifactCardService.exportStatDocx(relicCode);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "器物卡片.docx"));
         headers.setContentLength(bytes.length);
         return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
     }

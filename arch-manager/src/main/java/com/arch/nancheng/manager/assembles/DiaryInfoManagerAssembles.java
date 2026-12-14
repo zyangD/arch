@@ -25,6 +25,13 @@ public class DiaryInfoManagerAssembles {
         diaryInfoDO.setUserCode(requestVO.getUserCode());
         diaryInfoDO.setContent(requestVO.getContent());
         diaryInfoDO.setWeather(requestVO.getWeather());
+        diaryInfoDO.setExcavationProgress(requestVO.getExcavationProgress());
+        diaryInfoDO.setStratigraphyAnalysis(requestVO.getStratigraphyAnalysis());
+        diaryInfoDO.setRelicClearance(requestVO.getRelicClearance());
+        diaryInfoDO.setSampleCollection(requestVO.getSampleCollection());
+        diaryInfoDO.setRecordCompletion(requestVO.getRecordCompletion());
+        diaryInfoDO.setLaborStatus(requestVO.getLaborStatus());
+        diaryInfoDO.setOtherRemarks(requestVO.getOtherRemarks());
         // 日记日期为字符串（yyyy-MM-dd），转换为 java.util.Date 落库到 DATE 列
         if (requestVO.getDiaryDate() != null && !requestVO.getDiaryDate().trim().isEmpty()) {
             diaryInfoDO.setDiaryDate(java.sql.Date.valueOf(requestVO.getDiaryDate().trim()));

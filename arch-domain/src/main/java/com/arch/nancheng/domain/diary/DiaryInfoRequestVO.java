@@ -27,4 +27,25 @@ public class DiaryInfoRequestVO implements Serializable {
 
     /** 天气（选填，录入日记时选择的天气情况） */
     private String weather;
+
+    /** 探方发掘进度 */
+    private String excavationProgress;
+
+    /** 层位关系及现象分析 */
+    private String stratigraphyAnalysis;
+
+    /** 遗迹清理情况 */
+    private String relicClearance;
+
+    /** 样品采集情况 */
+    private String sampleCollection;
+
+    /** 记录完成情况 */
+    private String recordCompletion;
+
+    /** 用工状况 */
+    private String laborStatus;
+
+    /** 其他说明 */
+    private String otherRemarks;
 }

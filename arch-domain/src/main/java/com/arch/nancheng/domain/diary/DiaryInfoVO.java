@@ -33,4 +33,34 @@ public class DiaryInfoVO implements Serializable {
 
     /** 审批状态（见 ApprovalStatusEnum） */
     private Integer status;
+
+    /** 探方发掘进度 */
+    private String excavationProgress;
+
+    /** 层位关系及现象分析 */
+    private String stratigraphyAnalysis;
+
+    /** 遗迹清理情况 */
+    private String relicClearance;
+
+    /** 样品采集情况 */
+    private String sampleCollection;
+
+    /** 记录完成情况 */
+    private String recordCompletion;
+
+    /** 用工状况 */
+    private String laborStatus;
+
+    /** 其他说明 */
+    private String otherRemarks;
+
+    /** 图片附件1存储文件名 */
+    private String image1;
+
+    /** 图片附件2存储文件名 */
+    private String image2;
+
+    /** 图片附件3存储文件名 */
+    private String image3;
 }

@@ -13,14 +13,24 @@ import com.arch.nancheng.manager.DiaryInfoManager;
 import com.arch.nancheng.service.DataPermissionService;
 import com.arch.nancheng.service.DiaryInfoService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.UUID;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
@@ -47,6 +57,12 @@ public class DiaryInfoServiceImpl implements DiaryInfoService {
             + "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">"
             + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
             + "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
+            + "<Default Extension=\"png\" ContentType=\"image/png\"/>"
+            + "<Default Extension=\"jpeg\" ContentType=\"image/jpeg\"/>"
+            + "<Default Extension=\"jpg\" ContentType=\"image/jpeg\"/>"
+            + "<Default Extension=\"gif\" ContentType=\"image/gif\"/>"
+            + "<Default Extension=\"bmp\" ContentType=\"image/bmp\"/>"
+            + "<Default Extension=\"webp\" ContentType=\"image/webp\"/>"
             + "<Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/>"
             + "<Override PartName=\"/word/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml\"/>"
             + "<Override PartName=\"/docProps/core.xml\" ContentType=\"application/vnd.openxmlformats-package.core-properties+xml\"/>"
@@ -101,6 +117,10 @@ public class DiaryInfoServiceImpl implements DiaryInfoService {
      */
     @Autowired
     private ApprovalManager approvalManager;
+
+    /** 日记图片附件落盘目录 */
+    @Value("${diary.image.upload-path:${user.home}/arch-center/uploads/diary-image}")
+    private String diaryImageUploadPath;
 
     /**
      * 新增发掘日记
@@ -161,6 +181,144 @@ public class DiaryInfoServiceImpl implements DiaryInfoService {
         // 2. 发起审批：审批引擎按申请人角色构建多级链路（含申请人自身角色跳过）
         approvalManager.submitInitial(ApprovalBizTypeEnum.DIARY.getCode(), dbId, currentUser.getUserCode());
         return dbId;
+    }
+
+    /**
+     * 新增页（跳转页）保存日记：7 个模块文本 + 最多 3 张图片附件。
+     * <p>模块完整内容写入各自列；DIARY_CONTENT 写入拼接摘要（最长 1000 字），保证旧版列表/导出兼容。
+     * 图片落盘到 diary.image.upload-path，文件名写入 IMAGE_1~3；submit=true 时随后发起审批流。</p>
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public String saveDiaryDetailed(DiaryInfoRequestVO requestVO, List<MultipartFile> images,
+                                    UserInfoDO currentUser, boolean submit) {
+        if (requestVO == null) {
+            throw new IllegalArgumentException("日记数据不能为空");
+        }
+        if (currentUser == null || currentUser.getUserCode() == null || currentUser.getUserCode().trim().isEmpty()) {
+            throw new IllegalArgumentException("未获取到登录用户信息，请先登录后再提交日记");
+        }
+        requestVO.setUserCode(currentUser.getUserCode());
+        if (requestVO.getDiaryDate() == null || requestVO.getDiaryDate().trim().isEmpty()) {
+            throw new IllegalArgumentException("日记日期不能为空");
+        }
+
+        String[][] modules = {
+                {"探方发掘进度", requestVO.getExcavationProgress()},
+                {"层位关系及现象分析", requestVO.getStratigraphyAnalysis()},
+                {"遗迹清理情况", requestVO.getRelicClearance()},
+                {"样品采集情况", requestVO.getSampleCollection()},
+                {"记录完成情况", requestVO.getRecordCompletion()},
+                {"用工状况", requestVO.getLaborStatus()},
+                {"其他说明", requestVO.getOtherRemarks()}
+        };
+        StringBuilder digest = new StringBuilder();
+        for (String[] module : modules) {
+            if (module[1] != null && !module[1].trim().isEmpty()) {
+                if (digest.length() > 0) {
+                    digest.append('\n');
+                }
+                digest.append(module[0]).append("：").append(module[1].trim());
+            }
+        }
+        if (digest.length() == 0) {
+            throw new IllegalArgumentException("请至少填写一个模块内容");
+        }
+        String content = digest.toString();
+        requestVO.setContent(content.length() > 1000 ? content.substring(0, 1000) : content);
+
+        // 本次已成功落盘的图片文件名；任一环节失败时补偿删除，避免留下孤儿文件
+        List<String> storedNames = new ArrayList<>();
+        try {
+            // 1. 落库（含 7 个模块列与兼容摘要）
+            String dbId = diaryInfoManager.saveDiaryInfo(requestVO);
+
+            // 2. 图片附件：按传入顺序最多取 3 张，落盘后回写文件名
+            if (images != null) {
+                for (MultipartFile file : images) {
+                    if (storedNames.size() >= 3) {
+                        break;
+                    }
+                    if (file == null || file.isEmpty()) {
+                        continue;
+                    }
+                    storedNames.add(storeDiaryImage(file));
+                }
+                if (!storedNames.isEmpty()) {
+                    DiaryInfoDO update = new DiaryInfoDO();
+                    update.setDbId(dbId);
+                    if (storedNames.size() > 0) update.setImage1(storedNames.get(0));
+                    if (storedNames.size() > 1) update.setImage2(storedNames.get(1));
+                    if (storedNames.size() > 2) update.setImage3(storedNames.get(2));
+                    diaryInfoManager.updateDiaryInfo(update);
+                }
+            }
+
+            // 3. 需要提交时发起审批流
+            if (submit) {
+                approvalManager.submitInitial(ApprovalBizTypeEnum.DIARY.getCode(), dbId, currentUser.getUserCode());
+            }
+            return dbId;
+        } catch (Exception e) {
+            // 数据库变更交给 @Transactional 回滚；磁盘文件不受事务管理，需手动补偿删除。
+            // 注意：必须继续抛出异常，事务才会真正回滚。
+            cleanupStoredImages(storedNames);
+            throw e;
+        }
+    }
+
+    /** 补偿删除本次已落盘的图片文件；删除失败仅记录日志，不影响原始异常向上抛出 */
+    private void cleanupStoredImages(List<String> storedNames) {
+        if (storedNames == null) {
+            return;
+        }
+        for (String name : storedNames) {
+            try {
+                Files.deleteIfExists(Paths.get(diaryImageUploadPath).resolve(name));
+            } catch (IOException ignore) {
+                // 补偿删除失败不覆盖原始业务异常
+            }
+        }
+    }
+
+    /** 单张日记图片落盘，返回存储文件名（校验格式与 20MB 上限） */
+    private String storeDiaryImage(MultipartFile file) {
+        String original = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
+        String ext = original.contains(".") ? original.substring(original.lastIndexOf('.')).toLowerCase(Locale.ROOT) : ".jpg";
+        if (!Arrays.asList(".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp").contains(ext)) {
+            throw new IllegalArgumentException("图片格式不支持：" + ext);
+        }
+        if (file.getSize() > 20L * 1024 * 1024) {
+            throw new IllegalArgumentException("单张图片不能超过 20MB");
+        }
+        String storedName = "diary_" + System.currentTimeMillis() + "_"
+                + UUID.randomUUID().toString().replace("-", "").substring(0, 8) + ext;
+        try {
+            Path dir = Paths.get(diaryImageUploadPath);
+            Files.createDirectories(dir);
+            Files.copy(file.getInputStream(), dir.resolve(storedName), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            // 拷贝中途失败可能已生成部分文件，立即清理，避免孤儿文件
+            try {
+                Files.deleteIfExists(Paths.get(diaryImageUploadPath).resolve(storedName));
+            } catch (IOException ignore) {
+            }
+            throw new RuntimeException("保存日记图片失败：" + storedName, e);
+        }
+        return storedName;
+    }
+
+    /** 读取日记图片字节；仅允许 diary_ 开头的简单文件名，拒绝路径穿越 */
+    @Override
+    public byte[] loadDiaryImage(String fileName) {
+        if (fileName == null || !fileName.matches("diary_[0-9A-Za-z_.-]+")) {
+            throw new IllegalArgumentException("非法的图片文件名");
+        }
+        try {
+            return Files.readAllBytes(Paths.get(diaryImageUploadPath).resolve(fileName));
+        } catch (IOException e) {
+            throw new RuntimeException("读取日记图片失败", e);
+        }
     }
 
     /**
@@ -349,28 +507,47 @@ public class DiaryInfoServiceImpl implements DiaryInfoService {
      * 与前端 diary-management.html 的 buildDiaryDocx 实现保持一致。</p>
      */
     private byte[] buildDiaryDocx(String title, List<DiaryInfoVO> entries) {
+        // 收集本次文档需要嵌入的图片（含缩放后的显示尺寸与关系 Id）
+        List<DiaryImageRef> imageRefs = new ArrayList<>();
+        String bodyXml = buildDiaryDocxBody(entries, imageRefs);
         String documentXml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n"
                 + "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" "
-                + "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
-                + "<w:body>" + buildDiaryDocxBody(entries)
+                + "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" "
+                + "xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" "
+                + "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
+                + "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">"
+                + "<w:body>" + bodyXml
                 + "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/>"
                 + "<w:pgMar w:top=\"1440\" w:right=\"1800\" w:bottom=\"1440\" w:left=\"1800\" "
                 + "w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr>"
                 + "</w:body></w:document>";
-        Map<String, String> parts = new LinkedHashMap<>();
-        parts.put("[Content_Types].xml", DOCX_CONTENT_TYPES);
-        parts.put("_rels/.rels", DOCX_ROOT_RELS);
-        parts.put("word/document.xml", documentXml);
-        parts.put("word/_rels/document.xml.rels", DOCX_DOCUMENT_RELS);
-        parts.put("word/styles.xml", DOCX_STYLES);
-        parts.put("docProps/core.xml", buildDiaryCoreXml(title));
-        parts.put("docProps/app.xml", DOCX_APP);
+
+        // 文档关系：styles + 各图片
+        StringBuilder rels = new StringBuilder(DOCX_DOCUMENT_RELS.substring(0,
+                DOCX_DOCUMENT_RELS.lastIndexOf("</Relationships>")));
+        for (DiaryImageRef ref : imageRefs) {
+            rels.append("<Relationship Id=\"").append(ref.rId)
+                    .append("\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/")
+                    .append(ref.partName).append("\"/>");
+        }
+        rels.append("</Relationships>");
+
+        Map<String, byte[]> parts = new LinkedHashMap<>();
+        parts.put("[Content_Types].xml", DOCX_CONTENT_TYPES.getBytes(StandardCharsets.UTF_8));
+        parts.put("_rels/.rels", DOCX_ROOT_RELS.getBytes(StandardCharsets.UTF_8));
+        parts.put("word/document.xml", documentXml.getBytes(StandardCharsets.UTF_8));
+        parts.put("word/_rels/document.xml.rels", rels.toString().getBytes(StandardCharsets.UTF_8));
+        parts.put("word/styles.xml", DOCX_STYLES.getBytes(StandardCharsets.UTF_8));
+        parts.put("docProps/core.xml", buildDiaryCoreXml(title).getBytes(StandardCharsets.UTF_8));
+        parts.put("docProps/app.xml", DOCX_APP.getBytes(StandardCharsets.UTF_8));
+        for (DiaryImageRef ref : imageRefs) {
+            parts.put("word/media/" + ref.partName, ref.bytes);
+        }
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (ZipOutputStream zos = new ZipOutputStream(baos, StandardCharsets.UTF_8)) {
-            for (Map.Entry<String, String> part : parts.entrySet()) {
+            for (Map.Entry<String, byte[]> part : parts.entrySet()) {
                 zos.putNextEntry(new ZipEntry(part.getKey()));
-                byte[] bytes = part.getValue().getBytes(StandardCharsets.UTF_8);
-                zos.write(bytes);
+                zos.write(part.getValue());
                 zos.closeEntry();
             }
         } catch (IOException e) {
@@ -379,12 +556,21 @@ public class DiaryInfoServiceImpl implements DiaryInfoService {
         return baos.toByteArray();
     }
 
+    /** 日记导出中一张待嵌入图片的引用信息（关系 Id、包内部件名、字节、缩放后的 EMU 尺寸） */
+    private static class DiaryImageRef {
+        String rId;
+        String partName;
+        byte[] bytes;
+        long cx;
+        long cy;
+    }
+
     /**
      * 组装 .docx 的正文 XML：整篇首行为固定地点行，其后逐篇日记输出日期行与正文段落。
      * 正文按 \r\n / \r / \n 拆行，每个非空行渲染为一个独立段落（首行缩进 2 字符），
      * 即日记中的回车在文档中体现为"另起一行、新段落显示"；连续空行跳过；篇与篇之间空一行。
      */
-    private String buildDiaryDocxBody(List<DiaryInfoVO> entries) {
+    private String buildDiaryDocxBody(List<DiaryInfoVO> entries, List<DiaryImageRef> imageRefs) {
         StringBuilder sb = new StringBuilder();
         // 整篇文档第一行：固定地点行（仅此一次）
         sb.append(paragraphXml(DIARY_LOCATION_LINE));
@@ -402,7 +588,7 @@ public class DiaryInfoServiceImpl implements DiaryInfoService {
             String weather = (e.getWeather() != null && !e.getWeather().trim().isEmpty()) ? e.getWeather().trim() : "";
             // 日期行：年月日 + 星期 + 天气（天气写作"天气X"；无天气则仅"年月日 星期"）
             sb.append(paragraphXml(formatDiaryHeader(date, weather)));
-            // 正文：保留原始换行，每个非空行一个独立段落
+            // 正文：保留原始换行，每个非空行一个独立段落；"模块名："部分加粗
             String[] lines = content.split("\\r\\n|\\r|\\n", -1);
             boolean anyLine = false;
             for (String line : lines) {
@@ -410,14 +596,116 @@ public class DiaryInfoServiceImpl implements DiaryInfoService {
                 if (trimmed.isEmpty()) {
                     continue;
                 }
-                sb.append(paragraphXml(trimmed));
+                sb.append(contentParagraphXml(trimmed));
                 anyLine = true;
             }
             if (!anyLine) {
                 sb.append("<w:p/>"); // 无正文时保留一个空段落
             }
+            // 图片附件：显示在该篇日记正文下方，按最大宽度等比缩放
+            appendDiaryImages(sb, e, imageRefs);
         }
         return sb.toString();
+    }
+
+    /** 日记正文行：识别「模块名：」前缀并将模块名加粗，其余内容普通显示 */
+    private String contentParagraphXml(String text) {
+        int colon = text.indexOf('：');
+        if (colon > 0 && colon < text.length() - 1) {
+            String label = text.substring(0, colon + 1);
+            String rest = text.substring(colon + 1);
+            return "<w:p><w:pPr><w:ind w:firstLineChars=\"200\"/></w:pPr>"
+                    + "<w:r><w:rPr><w:b/><w:bCs/></w:rPr><w:t xml:space=\"preserve\">" + escapeHtml(label) + "</w:t></w:r>"
+                    + "<w:r><w:t xml:space=\"preserve\">" + escapeHtml(rest) + "</w:t></w:r></w:p>";
+        }
+        return paragraphXml(text);
+    }
+
+    /** 将一篇日记的 1~3 张图片以 inline drawing 追加到正文下方，读取磁盘文件并按最大宽度等比缩放 */
+    private void appendDiaryImages(StringBuilder sb, DiaryInfoVO e, List<DiaryImageRef> refs) {
+        if (e == null || refs == null) {
+            return;
+        }
+        String[] names = {e.getImage1(), e.getImage2(), e.getImage3()};
+        final int docPrIdBase = 1000 + refs.size() * 10;
+        final long MAX_W = 4_800_000L;   // 约 13.3cm，A4 正文宽度内
+        final long MAX_H = 3_200_000L;   // 约 8.9cm
+        for (String name : names) {
+            if (name == null || name.trim().isEmpty()) {
+                continue;
+            }
+            byte[] bytes = readDiaryImageBytes(name.trim());
+            if (bytes == null || bytes.length == 0) {
+                continue;
+            }
+            int[] dim = imagePixelSize(bytes);
+            long cx = MAX_W, cy = MAX_H;
+            if (dim != null && dim[0] > 0 && dim[1] > 0) {
+                // 先统一换算为 EMU（96dpi: 1px = 9525 EMU），再按比例缩放到上限内，只缩小不放大
+                double rawW = dim[0] * 9525.0, rawH = dim[1] * 9525.0;
+                double ratio = Math.min(MAX_W / rawW, MAX_H / rawH);
+                ratio = Math.min(ratio, 1.0);
+                cx = Math.max(1, Math.round(rawW * ratio));
+                cy = Math.max(1, Math.round(rawH * ratio));
+            }
+            DiaryImageRef ref = new DiaryImageRef();
+            ref.rId = "rIdImg" + docPrIdBase + refs.size();
+            ref.partName = "diary_img_" + refs.size() + "." + imageExt(name);
+            ref.bytes = bytes;
+            ref.cx = cx;
+            ref.cy = cy;
+            refs.add(ref);
+
+            int docPrId = docPrIdBase + refs.size();
+            sb.append("<w:p><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><w:drawing>"
+                    + "<wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">"
+                    + "<wp:extent cx=\"").append(cx).append("\" cy=\"").append(cy).append("\"/>"
+                    + "<wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>"
+                    + "<wp:docPr id=\"").append(docPrId).append("\" name=\"日记图片").append(docPrId).append("\"/>"
+                    + "<wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" noChangeAspect=\"1\"/></wp:cNvGraphicFramePr>"
+                    + "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">"
+                    + "<pic:pic>"
+                    + "<pic:nvPicPr><pic:cNvPr id=\"").append(docPrId).append("\" name=\"图片").append(docPrId)
+                    .append("\"/><pic:cNvPicPr/></pic:nvPicPr>"
+                    + "<pic:blipFill><a:blip r:embed=\"").append(ref.rId).append("\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>"
+                    + "<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"").append(cx).append("\" cy=\"").append(cy)
+                    .append("\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>"
+                    + "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>");
+        }
+    }
+
+    /** 读取日记图片字节（仅允许 diary_ 开头的简单文件名，防止路径穿越）；不存在返回 null */
+    private byte[] readDiaryImageBytes(String name) {
+        if (!name.matches("diary_[0-9A-Za-z_.-]+")) {
+            return null;
+        }
+        try {
+            Path p = Paths.get(diaryImageUploadPath).resolve(name);
+            return Files.isRegularFile(p) ? Files.readAllBytes(p) : null;
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /** 读取图片像素宽高（支持 png/jpeg/gif/bmp），失败返回 null */
+    private int[] imagePixelSize(byte[] bytes) {
+        try {
+            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes));
+            return img != null ? new int[]{img.getWidth(), img.getHeight()} : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** 取图片扩展名（小写，含点），用于 docx 内部部件名 */
+    private String imageExt(String name) {
+        int dot = name.lastIndexOf('.');
+        if (dot > 0 && dot < name.length() - 1) {
+            String ext = name.substring(dot + 1).toLowerCase(Locale.ROOT);
+            if (ext.equals("jpeg")) return "jpeg";
+            if (ext.equals("jpg") || ext.equals("png") || ext.equals("gif") || ext.equals("bmp")) return ext;
+        }
+        return "png";
     }
 
     /**

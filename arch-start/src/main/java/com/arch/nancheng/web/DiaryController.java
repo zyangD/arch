@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,6 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * 发掘日记控制器
@@ -111,6 +113,69 @@ public class DiaryController {
         requestVO.setUserCode(currentUser.getUserCode());
         String dbId = diaryInfoService.submitDiaryForApproval(requestVO, currentUser);
         return Result.success(dbId);
+    }
+
+    /**
+     * 新增页（跳转页）保存日记：7 个模块文本域 + 最多 3 张图片附件。
+     * <p>submit=false 仅保存（状态 0），submit=true 保存后发起审批流；归还新建日记主键。</p>
+     */
+    @PostMapping("/addDiaryDetailed")
+    public Result<String> addDiaryDetailed(
+            @RequestParam(value = "diaryDate", required = false) String diaryDate,
+            @RequestParam(value = "weather", required = false) String weather,
+            @RequestParam(value = "excavationProgress", required = false) String excavationProgress,
+            @RequestParam(value = "stratigraphyAnalysis", required = false) String stratigraphyAnalysis,
+            @RequestParam(value = "relicClearance", required = false) String relicClearance,
+            @RequestParam(value = "sampleCollection", required = false) String sampleCollection,
+            @RequestParam(value = "recordCompletion", required = false) String recordCompletion,
+            @RequestParam(value = "laborStatus", required = false) String laborStatus,
+            @RequestParam(value = "otherRemarks", required = false) String otherRemarks,
+            @RequestParam(value = "submit", defaultValue = "false") boolean submit,
+            @RequestParam(value = "image1", required = false) MultipartFile image1,
+            @RequestParam(value = "image2", required = false) MultipartFile image2,
+            @RequestParam(value = "image3", required = false) MultipartFile image3,
+            HttpSession session) {
+        UserInfoDO currentUser = (UserInfoDO) session.getAttribute("user");
+        if (currentUser == null) {
+            return Result.failed("请先登录后再提交日记");
+        }
+        DiaryInfoRequestVO requestVO = new DiaryInfoRequestVO();
+        requestVO.setDiaryDate(diaryDate);
+        requestVO.setWeather(weather);
+        requestVO.setExcavationProgress(excavationProgress);
+        requestVO.setStratigraphyAnalysis(stratigraphyAnalysis);
+        requestVO.setRelicClearance(relicClearance);
+        requestVO.setSampleCollection(sampleCollection);
+        requestVO.setRecordCompletion(recordCompletion);
+        requestVO.setLaborStatus(laborStatus);
+        requestVO.setOtherRemarks(otherRemarks);
+        List<MultipartFile> images = java.util.Arrays.asList(image1, image2, image3);
+        String dbId = diaryInfoService.saveDiaryDetailed(requestVO, images, currentUser, submit);
+        return Result.success(dbId);
+    }
+
+    /** 在线预览日记图片附件（按存储文件名读取，拒绝路径穿越） */
+    @GetMapping("/image")
+    public ResponseEntity<byte[]> diaryImage(@RequestParam("name") String name) {
+        byte[] bytes;
+        try {
+            bytes = diaryInfoService.loadDiaryImage(name);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
+        }
+        HttpHeaders headers = new HttpHeaders();
+        String lower = name.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".png")) {
+            headers.setContentType(MediaType.IMAGE_PNG);
+        } else if (lower.endsWith(".gif")) {
+            headers.setContentType(MediaType.IMAGE_GIF);
+        } else if (lower.endsWith(".webp")) {
+            headers.setContentType(MediaType.parseMediaType("image/webp"));
+        } else {
+            headers.setContentType(MediaType.IMAGE_JPEG);
+        }
+        headers.setCacheControl("no-cache");
+        return new ResponseEntity<>(bytes, headers, HttpStatus.OK);
     }
 
     /**

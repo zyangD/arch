@@ -182,13 +182,13 @@ public class RelicInfoManagerImpl implements RelicInfoManager {
         RelicInfoDO relicInfoDO = relicInfoMapper.selectByDbId(dbId);
         detailVO.setRelicInfo(RelicInfoManagerAssembles.convertToRelicInfoVO(relicInfoDO));
 
-        // 遗迹附件信息：基本信息不存在时无需查询
+        // 遗迹附件信息：文档类附件已去重（同一类型只展示最终那一份），影像类附件允许多份
         if (relicInfoDO == null) {
             detailVO.setAttachments(java.util.Collections.emptyList());
             return detailVO;
         }
         detailVO.setAttachments(
-                relicAttachmentMapper.selectByRelicCode(relicInfoDO.getRelicCode()).stream()
+                selectLatestAttachmentsByRelicCode(relicInfoDO.getRelicCode()).stream()
                         .map(RelicInfoManagerAssembles::convertToRelicAttachmentVO)
                         .collect(Collectors.toList()));
 
@@ -290,6 +290,35 @@ public class RelicInfoManagerImpl implements RelicInfoManager {
     }
 
     /**
+     * 按遗迹编号查询其全部未删除的附件记录
+     * <p>用于「导入即覆盖」时清理同一文件类型的旧附件（同一位置只保留最终那一份）。</p>
+     *
+     * @param relicCode 遗迹编号
+     * @return 附件记录列表，无数据时返回空集合
+     */
+    @Override
+    public List<RelicAttachmentDO> selectAttachmentsByRelicCode(String relicCode) {
+        if (relicCode == null || relicCode.trim().isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        List<RelicAttachmentDO> list = relicAttachmentMapper.selectByRelicCode(relicCode.trim());
+        return list == null ? java.util.Collections.<RelicAttachmentDO>emptyList() : list;
+    }
+
+    /**
+     * 按遗迹编号查询其附件记录（文档类已去重，只保留最终那一份）
+     * <p>与 {@link #selectAllAttachments} 使用同一套去重规则（含磁盘缺失回退），
+     * 用于遗迹详情页展示，避免同一位置出现多份历史版本。</p>
+     *
+     * @param relicCode 遗迹编号
+     * @return 去重后的附件记录列表，无数据时返回空集合
+     */
+    @Override
+    public List<RelicAttachmentDO> selectLatestAttachmentsByRelicCode(String relicCode) {
+        return dedupeAttachmentsByType(selectAttachmentsByRelicCode(relicCode));
+    }
+
+    /**
      * 读取遗迹附件的磁盘文件字节内容
      * <p>从附件记录的 fileUrl（形如 /uploads/relic-attachment/xxx.jpg）中提取存储文件名，
      * 再映射到本地存储根目录读取文件。</p>
@@ -345,7 +374,91 @@ public class RelicInfoManagerImpl implements RelicInfoManager {
      */
     @Override
     public List<RelicAttachmentDO> selectAllAttachments(String relicName, String era, String relicCode, String leaderName, String trenchCode, List<String> visibleCodes) {
-        return relicAttachmentMapper.selectAllAttachments(relicName, era, relicCode, leaderName, trenchCode, visibleCodes);
+        List<RelicAttachmentDO> all = relicAttachmentMapper.selectAllAttachments(relicName, era, relicCode, leaderName, trenchCode, visibleCodes);
+        return dedupeAttachmentsByType(all);
+    }
+
+    /**
+     * 附件按「遗迹编号 + 文件类型」去重：文档类只保留最终那一份
+     * <p>★ 规则：文档类附件（FILE_TYPE 1~8：发掘记录/记录表/各登记表/各统计表/器物卡片/兽骨鉴定）
+     * 同一 (RELIC_CODE, FILE_TYPE) 只保留一份，按上传时间倒序取最新的；
+     * 影像类附件（FILE_TYPE 9~12：照片/绘图/三维/视频）允许多份，全部保留。</p>
+     * <p>★ 磁盘回退：若最新那条记录的磁盘文件已丢失（附件记录还在、文件被清理），
+     * 自动回退到该类型下磁盘文件仍存在的次新一条，避免导出时整类缺失；
+     * 若该类型所有文件都已丢失，则该类型不产出任何条目（无可导出的内容）。</p>
+     *
+     * @param all 待去重的附件记录（可为空）
+     * @return 去重后的附件记录列表
+     */
+    private List<RelicAttachmentDO> dedupeAttachmentsByType(List<RelicAttachmentDO> all) {
+        if (all == null || all.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        // 1. 按 (遗迹编号, 文件类型) 分组，组内按上传时间倒序（新的在前）
+        java.util.Map<String, List<RelicAttachmentDO>> grouped = new java.util.LinkedHashMap<>();
+        for (RelicAttachmentDO att : all) {
+            if (att == null) {
+                continue;
+            }
+            String key = (att.getRelicCode() == null ? "" : att.getRelicCode().trim())
+                    + "#" + att.getFileType();
+            grouped.computeIfAbsent(key, k -> new java.util.ArrayList<>()).add(att);
+        }
+
+        // 2. 逐组取最终那一份（影像类整组保留）
+        List<RelicAttachmentDO> result = new java.util.ArrayList<>();
+        for (List<RelicAttachmentDO> group : grouped.values()) {
+            if (group.isEmpty()) {
+                continue;
+            }
+            Integer fileType = group.get(0).getFileType();
+            if (fileType == null || fileType >= 9) {
+                // 照片/绘图/三维/视频：允许多份，全部保留
+                result.addAll(group);
+                continue;
+            }
+            // 文档类：按上传时间倒序（上传时间为空时以创建时间为准），取第一条磁盘文件仍存在的
+            group.sort((a, b) -> {
+                long ta = attachmentTimeMillis(a);
+                long tb = attachmentTimeMillis(b);
+                return Long.compare(tb, ta);
+            });
+            for (RelicAttachmentDO candidate : group) {
+                if (attachmentFileExists(candidate)) {
+                    result.add(candidate);
+                    break;
+                }
+            }
+        }
+        return result;
+    }
+
+    /**
+     * 取附件记录的时间戳（优先 UPLOAD_TIME，其次 CREATE_TIME），用于排序
+     */
+    private long attachmentTimeMillis(RelicAttachmentDO att) {
+        if (att.getUploadTime() != null) {
+            // JDK8 的 LocalDateTime 无 toInstant，需先 atZone 到系统默认时区
+            return att.getUploadTime().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli();
+        }
+        Date create = att.getCreateTime();
+        return create == null ? 0L : create.getTime();
+    }
+
+    /**
+     * 判断附件记录的磁盘文件是否仍然存在
+     */
+    private boolean attachmentFileExists(RelicAttachmentDO att) {
+        if (att == null || att.getFileUrl() == null || att.getFileUrl().trim().isEmpty()) {
+            return false;
+        }
+        String storedName = att.getFileUrl();
+        int slash = storedName.lastIndexOf('/');
+        if (slash >= 0) {
+            storedName = storedName.substring(slash + 1);
+        }
+        Path filePath = Paths.get(attachmentUploadPath).resolve(storedName);
+        return Files.isRegularFile(filePath);
     }
 
     /**

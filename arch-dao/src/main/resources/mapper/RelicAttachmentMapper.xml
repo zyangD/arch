@@ -32,7 +32,11 @@
     </select>
 
     <!-- 查询全部符合条件的遗迹附件（支持按遗迹名称/年代/遗迹编号/负责人筛选，排除已删除）
-         通过 RELIC_CODE 关联 relic_info 取得名称与年代，再关联 trench_info 取得负责人编号（用于角色隔离） -->
+         通过 RELIC_CODE 关联 relic_info 取得名称与年代，再关联 trench_info 取得负责人编号（用于角色隔离）
+         ★ 本查询返回该遗迹/类型下的全部附件记录；「同一类型只保留最终那一份」的去重
+           由 Manager 层（RelicInfoManagerImpl.dedupeAttachmentsByType）完成——
+           因为只有 Java 层才知道磁盘文件是否还在，才能在最新那份文件丢失时回退到次新的可用文件。
+           影像类附件（FILE_TYPE 9~12：照片/绘图/三维/视频）不去重，全部返回。 -->
     <select id="selectAllAttachments" resultMap="BaseResultMap">
         SELECT
         a.DB_ID, a.RELIC_CODE, a.FILE_TYPE, a.SUB_TYPE, a.FILE_NAME, a.FILE_URL, a.UPLOAD_TIME,

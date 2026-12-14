@@ -107,6 +107,7 @@
         .close-x{background:none;border:none;cursor:pointer;font-size:20px;color:var(--muted-2);}
         @media(max-width:900px){.stat-grid{grid-template-columns:1fr;}.nc-sidebar{display:none;}}
     </style>
+<link rel="stylesheet" href="lib/nav-group.css">
 </head>
 <body>
 <div class="nc-layout">
@@ -120,8 +121,17 @@
             <a href="ai-workbench"><iconify-icon icon="lucide:bot"></iconify-icon>AI工作台</a>
             <a class="active" id="nav-approval" href="message-center"><iconify-icon icon="lucide:clipboard-check"></iconify-icon>审批中心<span class="nc-nav-badge" id="nav-pending-count" style="display:none"></span></a>
             <script>try{if(localStorage.getItem('nanchenCurrentRole')==='4'){document.getElementById('nav-approval').style.display='none';}}catch(e){}</script>
-            <a id="nav-report" href="trench-report" style="display:none;"><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</a>
-            <a id="nav-student" href="student-management" style="display:none;"><iconify-icon icon="lucide:users"></iconify-icon>人员管理</a>
+            <details class="nc-nav-group" id="nav-report" style="border-radius:8px;display:none;">
+              <summary><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</summary>
+              <a href="trench-report" class="nc-nav-sub">探方基本数据</a>
+            </details>
+            <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-report').style.display='';}}catch(e){}</script>
+            <details class="nc-nav-group" id="nav-student-group" style="border-radius:8px;display:none;">
+              <summary><iconify-icon icon="lucide:users"></iconify-icon>人员管理</summary>
+              <a href="student-management" class="nc-nav-sub">人员列表</a>
+              <a href="user-org" class="nc-nav-sub">人员架构</a>
+            </details>
+            <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-student-group').style.display='';}}catch(e){}</script>
         </nav>
         <div class="nc-side-foot">南城遗址 · 发掘项目</div>
     </aside>
@@ -423,8 +433,7 @@
         loadDoneCount().then(function (n) { document.getElementById('stat-done').textContent = n; });
     }
 
-    // 角色门禁：数据报表、人员管理仅领队可见
-    try { if (getRole() === '1') { document.getElementById('nav-student').style.display = ''; document.getElementById('nav-report').style.display = ''; } } catch (e) {}
+    // 角色门禁（数据报表、人员管理）由导航区内联脚本统一处理
 
     document.getElementById('current-user').textContent = getUserName();
     loadAll();

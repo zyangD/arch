@@ -155,6 +155,17 @@ public class UserInfoServiceImpl implements UserInfoService {
     }
 
     /**
+     * 更新用户上级（人员架构拖拽调整），直接透传 manager 能力。
+     *
+     * @param userCode    被调整的用户编号
+     * @param managerCode 新的上级用户编号（null/空串表示设为顶级）
+     */
+    @Override
+    public void updateManagerCode(String userCode, String managerCode) {
+        userInfoManager.updateManagerCode(userCode, managerCode);
+    }
+
+    /**
      * 生成下一个用户编号，直接透传 manager 能力。
      *
      * @return 下一个用户编号

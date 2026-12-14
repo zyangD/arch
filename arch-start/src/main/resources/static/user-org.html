@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>南城遗址数据汇总系统｜人员架构</title>
+<link rel="stylesheet" href="lib/layui.css">
+<script src="lib/iconify-icons.js"></script>
+<script src="lib/iconify-icon.min.js"></script>
+<style>
+:root{
+  --c-bg:#eee4d0; --c-bg2:#fbf6e9; --c-card:#fff9e9; --c-card-dark:#f3ead8;
+  --c-side:#3c2417; --c-side-text:#ead9b7; --c-side-muted:#bd9a67; --c-side-hover:#593a24; --c-side-border:rgba(141,100,53,.5);
+  --c-text:#392419; --c-text2:#76583d; --c-muted:#9a7955; --c-accent:#95622d; --c-accent2:#b78336;
+  --c-border:#d8c4a2; --c-danger:#a85b35;
+  --ease:cubic-bezier(.34,.8,.32,1); --ease-out:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--c-bg);color:var(--c-text);font-size:14px;}
+a{text-decoration:none;color:inherit;}
+.nc-layout{display:flex;min-height:100vh;}
+.nc-side{width:256px;flex-shrink:0;background:var(--c-side);color:var(--c-side-text);display:flex;flex-direction:column;}
+.nc-brand{display:flex;align-items:center;gap:12px;padding:24px;border-bottom:1px solid var(--c-side-border);}
+.nc-brand:hover{background:var(--c-side-hover);}
+.nc-brand-icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--c-accent2);display:flex;align-items:center;justify-content:center;color:var(--c-accent2);font-size:20px;}
+.nc-brand-name{display:block;font-weight:700;letter-spacing:.05em;}
+.nc-brand-sub{display:block;font-size:10px;color:var(--c-side-muted);margin-top:2px;}
+.nc-nav{padding:16px;display:flex;flex-direction:column;gap:8px;}
+.nc-nav a{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;font-size:14px;color:var(--c-side-text);}
+.nc-nav a:hover{background:var(--c-side-hover);}
+.nc-nav a.active{background:var(--c-side-hover);color:#f4d58e;}
+.nc-nav-group summary{list-style:none;}
+.nc-nav-group summary::-webkit-details-marker{display:none;}
+.nc-side-foot{padding:20px;border-top:1px solid var(--c-side-border);font-size:12px;color:var(--c-side-muted);text-align:center;margin-top:auto;}
+.nc-main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.nc-header{height:80px;background:var(--c-bg2);border-bottom:1px solid var(--c-border);padding:0 36px;display:flex;align-items:center;justify-content:space-between;}
+.nc-header-sub{font-size:12px;color:var(--c-muted);margin-bottom:2px;}
+.nc-header-title{font-size:22px;font-weight:700;}
+.nc-header-right{display:flex;align-items:center;gap:20px;}
+.nc-user{font-size:14px;font-weight:600;color:var(--c-text2);}
+.nc-link{font-size:14px;color:var(--c-text2);}
+.nc-link:hover{color:var(--c-accent);}
+.nc-body{padding:36px;width:100%;}
+.nc-page-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px;gap:16px;flex-wrap:wrap;}
+.nc-title{font-size:22px;font-weight:700;}
+.nc-desc{font-size:13px;color:var(--c-muted);margin-top:4px;}
+.nc-card{background:var(--c-card);border:1px solid var(--c-border);border-radius:12px;box-shadow:0 1px 3px rgba(76,40,14,.08);}
+.nc-btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:.15s;background:none;}
+.nc-btn-primary{background:var(--c-side);color:#fff3d2;}
+.nc-btn-primary:hover{background:#4f2b13;}
+.nc-btn-default{border:1px solid var(--c-border);background:var(--c-card);color:var(--c-text2);}
+.nc-btn-default:hover{background:var(--c-card-dark);border-color:var(--c-accent2);}
+.nc-tip{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--c-text2);background:#f7eedb;border:1px solid var(--c-border);border-radius:8px;padding:10px 14px;margin-bottom:20px;}
+.nc-tip iconify-icon{color:var(--c-accent);font-size:17px;}
+.nc-forbidden{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:320px;color:var(--c-muted);text-align:center;}
+
+/* ===== 人员架构树（圆形节点 + 紧密连线） ===== */
+.org-chart{position:relative;padding:30px 26px 38px;min-height:360px;overflow:auto;}
+.org-lines{position:absolute;top:0;left:0;pointer-events:none;z-index:0;overflow:visible;}
+.org-tree{position:relative;z-index:1;display:flex;justify-content:center;gap:18px;flex-wrap:wrap;min-height:120px;}
+.org-node{display:inline-flex;flex-direction:column;align-items:center;position:relative;vertical-align:top;}
+
+.org-card{
+  width:100px;height:100px;border-radius:50%;
+  background:var(--c-card);border:3px solid var(--c-border);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:0;cursor:grab;box-shadow:0 4px 10px rgba(76,40,14,.12);position:relative;user-select:none;
+  transition:transform .28s var(--ease-out),box-shadow .28s var(--ease-out),border-color .28s var(--ease-out),background .28s var(--ease-out),opacity .22s var(--ease);
+  animation:cardIn .5s var(--ease-out) backwards;
+  overflow:visible;text-align:center;
+}
+/* 角色由圆环颜色区分 */
+.org-card.role-1{background:#f6e3c0;border-color:#c8963f;}
+.org-card.role-2{background:#f7efd9;border-color:#cbb27f;}
+.org-card.role-3{background:#fff9e9;border-color:#d8c4a2;}
+.org-card.role-4{background:#fbf6e9;border-color:#e2d3ba;}
+/* hover 只改阴影/边框，不做位移，避免圆与连线脱节 */
+.org-card:hover{box-shadow:0 12px 24px rgba(76,40,14,.22);border-color:var(--c-accent2);}
+.org-card:active{cursor:grabbing;}
+.org-card.disabled{opacity:.55;filter:grayscale(.5);}
+
+/* 圆形内部信息 */
+.org-face{font-weight:700;font-size:16px;line-height:1.15;max-width:88px;word-break:break-all;color:var(--c-text);}
+.org-role-in{font-size:10px;line-height:1.2;margin-top:4px;padding:1px 7px;border-radius:9px;background:var(--c-side);color:#fff3d2;}
+.org-role-in.role-1{background:#8a5a1f;}
+.org-role-in.role-2{background:#a9782f;}
+.org-role-in.role-3{background:#7d6a45;}
+.org-role-in.role-4{background:#9a7955;}
+.org-code-in{font-size:9px;color:var(--c-muted);font-family:monospace;margin-top:3px;line-height:1;}
+
+/* 拖拽源：倾斜、缩小、虚线、深阴影 */
+.org-card.dragging{
+  opacity:.3;transform:scale(.92) rotate(-3deg);border-style:dashed;border-color:var(--c-accent);
+  box-shadow:0 14px 30px rgba(76,40,14,.3);transition:transform .18s var(--ease),opacity .18s var(--ease);
+}
+/* 拖拽目标：呼吸光晕 + 放大 */
+.org-card.drop-target{
+  border-color:var(--c-accent);background:#f5d9a8;transform:scale(1.09);
+  animation:targetPulse 1.15s ease-in-out infinite;
+}
+.org-card.drop-target::after{
+  content:"放开设为下级";position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);white-space:nowrap;
+  font-size:10px;color:#fff;background:var(--c-accent);padding:2px 8px;border-radius:10px;letter-spacing:.04em;
+}
+/* 越级目标：红色禁止态 */
+.org-card.drop-invalid{
+  border-color:var(--c-danger);background:#f6ded2;transform:scale(1.04);cursor:not-allowed;
+  box-shadow:0 0 0 4px rgba(168,91,53,.16);
+}
+.org-card.drop-invalid::after{
+  content:"越级·不可挂载";position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);white-space:nowrap;
+  font-size:10px;color:#fff;background:var(--c-danger);padding:2px 8px;border-radius:10px;
+}
+/* 拖拽中：合法目标轻微呼吸提示，非合法目标淡出 */
+.org-chart.drag-active .org-card.can-drop{box-shadow:0 0 0 4px rgba(122,150,90,.3),0 6px 14px rgba(76,40,14,.14);}
+.org-chart.drag-active .org-card:not(.can-drop):not(.dragging){opacity:.42;}
+/* 空白（设为顶级）提示 */
+.org-chart.drop-root::after{
+  content:"松开设为顶级";position:absolute;right:24px;bottom:18px;z-index:3;
+  background:var(--c-side);color:#fff3d2;font-size:12px;padding:7px 14px;border-radius:20px;
+  box-shadow:0 4px 14px rgba(60,36,23,.3);animation:cardIn .25s var(--ease-out);
+}
+
+.org-children{display:flex;gap:18px;justify-content:center;position:relative;padding-top:28px;flex-wrap:wrap;}
+.org-empty{color:var(--c-muted);font-size:12px;padding:14px;text-align:center;font-style:italic;}
+.org-root-tag{position:absolute;top:-8px;right:-10px;background:var(--c-danger);color:#fff;font-size:10px;padding:2px 7px;border-radius:8px;z-index:2;box-shadow:0 2px 6px rgba(168,91,53,.35);}
+.org-actions{position:absolute;bottom:-14px;left:50%;margin:0;transform:translateX(-50%) translateY(4px);display:flex;gap:4px;opacity:0;transition:opacity .25s var(--ease-out),transform .25s var(--ease-out);z-index:3;}
+.org-card:hover .org-actions{opacity:1;transform:translateX(-50%) translateY(0);}
+.org-mini-btn{font-size:10px;padding:2px 7px;border:1px solid var(--c-border);border-radius:9px;background:var(--c-card-dark);color:var(--c-text2);cursor:pointer;white-space:nowrap;transition:.18s var(--ease);}
+.org-mini-btn:hover{background:var(--c-accent);color:#fff;border-color:var(--c-accent);}
+.org-loading{padding:60px;text-align:center;color:var(--c-muted);}
+.org-error{padding:40px;text-align:center;color:var(--c-danger);}
+.org-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--c-text2);margin-top:8px;}
+.org-legend span{display:inline-flex;align-items:center;gap:5px;}
+.org-legend i{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid var(--c-border);}
+
+/* 连线：紧贴圆形边缘，不留白 */
+.org-line{fill:none;stroke:var(--c-accent2);stroke-opacity:.82;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
+.org-line-dot{fill:var(--c-accent2);animation:dotBreath 2.4s ease-in-out infinite;}
+@keyframes dotBreath{0%,100%{opacity:.55;}50%{opacity:1;}}
+
+/* 入场动画只淡入：任何 transform 都会改变 getBoundingClientRect，导致连线按临时坐标绘制后脱节 */
+@keyframes cardIn{from{opacity:0;}to{opacity:1;}}
+@keyframes targetPulse{0%,100%{box-shadow:0 0 0 0 rgba(183,131,54,.5),0 8px 20px rgba(76,40,14,.2);}50%{box-shadow:0 0 0 12px rgba(183,131,54,0),0 12px 26px rgba(76,40,14,.28);}}
+.nc-spin{animation:nc-spin 1s linear infinite;}
+@keyframes nc-spin{to{transform:rotate(360deg);}}
+</style>
+<link rel="stylesheet" href="lib/nav-group.css">
+</head>
+<body>
+<div class="nc-layout">
+  <aside class="nc-side">
+    <a class="nc-brand" href="index"><span class="nc-brand-icon"><iconify-icon icon="lucide:landmark"></iconify-icon></span><span><span class="nc-brand-name">南城遗址</span><span class="nc-brand-sub">数据管理平台</span></span></a>
+    <nav class="nc-nav">
+      <a href="index"><iconify-icon icon="lucide:house"></iconify-icon>数据总览</a>
+      <a href="excavation-list"><iconify-icon icon="lucide:layers-3"></iconify-icon>探方数据管理</a>
+      <a href="relic-list"><iconify-icon icon="lucide:archive"></iconify-icon>遗迹数据管理</a>
+      <a href="diary-management"><iconify-icon icon="lucide:notebook-pen"></iconify-icon>发掘日记管理</a>
+      <a href="ai-workbench"><iconify-icon icon="lucide:bot"></iconify-icon>AI工作台</a>
+      <a id="nav-approval" href="message-center"><iconify-icon icon="lucide:clipboard-check"></iconify-icon>审批中心<span class="nc-nav-badge" id="nav-pending-count" style="display:none"></span></a>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='4'){document.getElementById('nav-approval').style.display='none';}}catch(e){}</script>
+
+      <details class="nc-nav-group" id="nav-report" style="border-radius:8px;display:none;">
+        <summary><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</summary>
+        <a href="trench-report" class="nc-nav-sub">探方基本数据</a>
+      </details>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-report').style.display='';}}catch(e){}</script>
+
+      <details class="nc-nav-group" id="nav-student-group" style="border-radius:8px;" open>
+        <summary><iconify-icon icon="lucide:users"></iconify-icon>人员管理</summary>
+        <a href="student-management" class="nc-nav-sub">人员列表</a>
+        <a class="active nc-nav-sub" href="user-org">人员架构</a>
+      </details>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')!=='1'){document.getElementById('nav-student-group').style.display='none';}else{document.getElementById('nav-student-group').style.display='';}}catch(e){}</script>
+    </nav>
+    <div class="nc-side-foot">南城遗址 · 发掘项目</div>
+  </aside>
+  <div class="nc-main">
+    <header class="nc-header">
+      <div><div class="nc-header-sub">南城遗址 · 发掘项目</div><div class="nc-header-title">郑州大学考古文化遗产学院</div></div>
+      <div class="nc-header-right"><span class="nc-user" id="current-user"></span><a class="nc-link" href="/ncyz/user/logout" onclick="localStorage.removeItem('nanchenCurrentUser')">退出</a></div>
+    </header>
+    <div class="nc-body" id="main-body">
+      <div class="nc-page-head">
+        <div><div class="nc-title">人员架构</div><div class="nc-desc">可视化查看团队层级结构，拖拽圆形人员节点可调整上下级关系（仅领队可操作）</div></div>
+        <div style="display:flex;gap:10px;">
+          <button class="nc-btn nc-btn-default" onclick="loadTree()"><iconify-icon icon="lucide:rotate-ccw"></iconify-icon>刷新</button>
+          <a class="nc-btn nc-btn-default" href="student-management"><iconify-icon icon="lucide:list"></iconify-icon>人员列表</a>
+        </div>
+      </div>
+      <div class="nc-tip"><iconify-icon icon="lucide:info"></iconify-icon><span>按住圆形人员节点拖动到另一个节点上，即可将其设为该人员的下级；拖到空白区域设为顶级。圆点边缘紧密连线实时呈现层级关系，系统自动防止形成循环层级。</span></div>
+      <div class="nc-card" id="org-card">
+        <div class="org-chart" id="org-chart">
+          <svg class="org-lines" id="org-lines" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div class="org-tree" id="org-tree">
+            <div class="org-loading"><iconify-icon icon="lucide:loader-circle" class="nc-spin"></iconify-icon> 正在加载人员架构…</div>
+          </div>
+        </div>
+      </div>
+      <div class="org-legend">
+        <span><i style="background:#f6e3c0;border-color:#b78336;"></i>领队</span>
+        <span><i style="background:#f7efd9;"></i>指导老师</span>
+        <span><i style="background:#fff9e9;"></i>组长</span>
+        <span><i style="background:#fbf6e9;"></i>学生</span>
+        <span style="color:var(--c-muted);">灰显＝禁用账号</span>
+      </div>
+      <div class="nc-forbidden" id="forbidden-tip">
+        <iconify-icon icon="lucide:lock" style="font-size:48px;color:var(--c-muted);"></iconify-icon>
+        <p style="font-size:16px;margin-top:12px;">无访问权限</p>
+        <p>「人员架构」仅对领队角色开放，请使用领队账号登录。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="lib/layui.js"></script>
+<script>
+/* 人员架构可视化 —— 对接 UserController
+   GET  /user/list  -> { code, data:[ UserInfoVO{ userCode, userName, role, managerCode, status } ] }
+   POST /user/updateManager?userCode=xx&managerCode=yy  -> { code, message } */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ROLE_TEXT={1:'领队',2:'指导老师',3:'组长',4:'学生'};
+let layer=null, users=[], dragCode=null, resizeTimer=null;
+
+layui.use(['layer'], function(){
+  layer=layui.layer;
+  try{ const u=JSON.parse(localStorage.getItem('nanchenCurrentUser')||'{}'); $('current-user').textContent=u.userName||'nanchen-team'; }catch(e){}
+  loadTree();
+});
+
+window.addEventListener('resize',function(){
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(function(){ drawLines(false); },90);
+});
+
+function loadTree(){
+  const tree=$('org-tree');
+  tree.innerHTML='<div class="org-loading"><iconify-icon icon="lucide:loader-circle" class="nc-spin"></iconify-icon> 正在加载人员架构…</div>';
+  $('org-lines').innerHTML='';
+  fetch('/ncyz/user/list',{credentials:'include'})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+    .then(function(res){
+      if(res.code!=='00000'){ throw new Error(res.message||res.code); }
+      users=res.data||[];
+      renderTree();
+    })
+    .catch(function(err){
+      tree.innerHTML='<div class="org-error"><iconify-icon icon="lucide:triangle-alert"></iconify-icon><p>加载失败：'+esc(err.message)+'</p></div>';
+    });
+}
+
+function renderTree(){
+  const tree=$('org-tree');
+  if(!users.length){ tree.innerHTML='<div class="org-empty">暂无人员数据</div>'; return; }
+  const byParent={};
+  const codes=new Set(users.map(function(u){return u.userCode;}));
+  users.forEach(function(u){
+    let mgr=u.managerCode;
+    if(!mgr || !codes.has(mgr) || mgr===u.userCode) mgr='__root__';
+    (byParent[mgr]=byParent[mgr]||[]).push(u);
+  });
+  let roots=byParent['__root__']||[];
+  if(!roots.length){
+    const referenced=new Set();
+    users.forEach(function(u){ if(u.managerCode && codes.has(u.managerCode)) referenced.add(u.managerCode); });
+    roots=users.filter(function(u){ return !referenced.has(u.userCode); });
+    if(!roots.length) roots=[users[0]];
+  }
+  let order=0;
+  function nodeHtml(u, isRoot, depth){
+    const kids=byParent[u.userCode]||[];
+    const role=Number(u.role);
+    const disabled=(u.status===1||u.status==='1');
+    // 逐节点错峰入场，形成自上而下的"生长"效果
+    const delay=Math.min(depth*70+(order++)*30,520);
+    const name=String(u.userName||'');
+    const face=name.length>4?name.slice(0,4):name;
+    let h='<div class="org-node" data-code="'+esc(u.userCode)+'">';
+    h+='<div class="org-card role-'+role+(disabled?' disabled':'')+'" draggable="true" data-code="'+esc(u.userCode)+'" data-role="'+role+'" style="animation-delay:'+delay+'ms" title="'+esc(name)+'（'+esc(u.userCode)+'）· 拖动调整上级">';
+    if(isRoot) h+='<span class="org-root-tag">最高级</span>';
+    h+='<div class="org-face">'+esc(face)+'</div>';
+    h+='<span class="org-role-in role-'+role+'">'+esc(ROLE_TEXT[role]||'未知')+'</span>';
+    h+='<div class="org-code-in">'+esc(u.userCode)+'</div>';
+    h+='<div class="org-actions"><button class="org-mini-btn" onclick="event.stopPropagation();showSetManager(\''+esc(u.userCode)+'\')">改上级</button></div>';
+    h+='</div>';
+    if(kids.length){
+      h+='<div class="org-children">'+kids.map(function(k){return nodeHtml(k,false,depth+1);}).join('')+'</div>';
+    }
+    h+='</div>';
+    return h;
+  }
+  tree.innerHTML=roots.map(function(u){return nodeHtml(u,true,0);}).join('');
+  bindDrag();
+  // 等布局稳定后绘线；图标字体异步渲染会微调尺寸，二次重绘兜底
+  // 多次重绘兜底：入场动画期间节点尺寸/位置不再变化，但仍补一次延时重绘应对字体/滚动条影响
+  // 仅首次绘制播放描边动画；后续兜底重绘/缩放重绘不重复播放
+  requestAnimationFrame(function(){
+    drawLines(true);
+    setTimeout(function(){ drawLines(false); },120);
+    setTimeout(function(){ drawLines(false); },650);
+  });
+}
+
+/* ===== SVG 动态连线 ===== */
+function drawLines(animate){
+  const chart=$('org-chart'), svg=$('org-lines'), tree=$('org-tree');
+  if(!svg || !tree) return;
+  const cards=tree.querySelectorAll('.org-card');
+  if(!cards.length){ svg.innerHTML=''; return; }
+  const cRect=chart.getBoundingClientRect();
+  const sw=Math.max(chart.scrollWidth,chart.clientWidth), sh=Math.max(chart.scrollHeight,chart.clientHeight);
+  svg.setAttribute('width',sw); svg.setAttribute('height',sh);
+  svg.style.width=sw+'px'; svg.style.height=sh+'px';
+
+  function rel(el){
+    const r=el.getBoundingClientRect();
+    return {left:r.left-cRect.left+chart.scrollLeft,top:r.top-cRect.top+chart.scrollTop,width:r.width,height:r.height};
+  }
+  function cardOf(code){
+    return tree.querySelector('.org-card[data-code="'+String(code).replace(/"/g,'\\"')+'"]');
+  }
+  // 按上级分组：主干从父圆底部出发，汇流条横贯所有子圆中心，再垂直落到子圆顶部
+  // 所有端点都落在圆形边缘，父/子与线条之间不留白
+  const groups={};
+  users.forEach(function(u){
+    if(!u.managerCode || u.managerCode===u.userCode) return;
+    (groups[u.managerCode]=groups[u.managerCode]||[]).push(u);
+  });
+  let html='';
+  Object.keys(groups).forEach(function(mgr){
+    const parent=cardOf(mgr);
+    if(!parent) return;
+    const pr=rel(parent), px=pr.left+pr.width/2, py=pr.top+pr.height;
+    const pts=groups[mgr].map(function(u){ return cardOf(u.userCode); }).filter(Boolean).map(function(c){
+      const r=rel(c); return {x:r.left+r.width/2,y:r.top};
+    });
+    if(!pts.length) return;
+    if(pts.length===1){
+      html+='<path class="org-line" d="M '+px+' '+py+' L '+pts[0].x+' '+pts[0].y+'"/>';
+      html+='<circle class="org-line-dot" cx="'+pts[0].x+'" cy="'+pts[0].y+'" r="2.6"/>';
+      return;
+    }
+    const topY=Math.min.apply(null,pts.map(function(p){return p.y;}));
+    const busY=py+(topY-py)*.5;
+    const xs=pts.map(function(p){return p.x;});
+    const busMin=Math.min(px,Math.min.apply(null,xs)), busMax=Math.max(px,Math.max.apply(null,xs));
+    html+='<path class="org-line" d="M '+px+' '+py+' L '+px+' '+busY+'"/>';
+    html+='<path class="org-line" d="M '+busMin+' '+busY+' L '+busMax+' '+busY+'"/>';
+    pts.forEach(function(p){
+      html+='<path class="org-line" d="M '+p.x+' '+busY+' L '+p.x+' '+p.y+'"/>';
+      html+='<circle class="org-line-dot" cx="'+p.x+'" cy="'+p.y+'" r="2.6"/>';
+    });
+  });
+  svg.innerHTML=html;
+  // 描边生长动画：仅首次绘制播放，兜底重绘/缩放重绘静默完成
+  if(animate!==false){
+    svg.querySelectorAll('.org-line').forEach(function(p,idx){
+      const len=p.getTotalLength();
+      p.style.strokeDasharray=len;
+      p.style.strokeDashoffset=len;
+      p.style.transition='none';
+      requestAnimationFrame(function(){
+        p.style.transition='stroke-dashoffset .62s cubic-bezier(.34,.8,.32,1) '+(idx*35)+'ms';
+        p.style.strokeDashoffset='0';
+      });
+    });
+  }
+}
+
+/* ===== 拖拽（含角色层级限制：上级角色必须恰好高一级，不可越级） ===== */
+function isLegalParent(childRole, parentRole){
+  return Number(childRole)>1 && Number(parentRole)===Number(childRole)-1;
+}
+function bindDrag(){
+  const chart=$('org-chart');
+  const tree=$('org-tree');
+  const cards=tree.querySelectorAll('.org-card');
+  let dragRole=0;
+  cards.forEach(function(card){
+    card.addEventListener('dragstart',function(e){
+      dragCode=card.getAttribute('data-code');
+      dragRole=Number(card.getAttribute('data-role')||0);
+      // 高亮所有合法目标（角色恰好高一级）
+      chart.classList.add('drag-active');
+      cards.forEach(function(c){
+        if(c.getAttribute('data-code')!==dragCode && isLegalParent(dragRole,c.getAttribute('data-role'))){
+          c.classList.add('can-drop');
+        }
+      });
+      // 自定义拖拽影像：略微放大、加重阴影，跟随更顺滑
+      try{
+        const ghost=card.cloneNode(true);
+        ghost.setAttribute('style','position:fixed;top:-9999px;left:-9999px;width:100px;height:100px;border-radius:50%;transform:scale(1.06) rotate(-2deg);box-shadow:0 18px 40px rgba(60,36,23,.35);opacity:.96;animation:none;');
+        document.body.appendChild(ghost);
+        e.dataTransfer.setDragImage(ghost,50,50);
+        setTimeout(function(){ if(ghost.parentNode) ghost.parentNode.removeChild(ghost); },0);
+      }catch(err){}
+      card.classList.add('dragging');
+      e.dataTransfer.effectAllowed='move';
+      try{e.dataTransfer.setData('text/plain',dragCode);}catch(err){}
+    });
+    card.addEventListener('dragend',function(){
+      card.classList.remove('dragging');
+      chart.classList.remove('drop-root','drag-active');
+      clearDropTargets();
+      dragCode=null; dragRole=0;
+    });
+    card.addEventListener('dragover',function(e){
+      if(!dragCode) return;
+      e.preventDefault(); e.stopPropagation();
+      if(card.getAttribute('data-code')===dragCode){ clearDropTargets(); return; }
+      const legal=isLegalParent(dragRole,card.getAttribute('data-role'));
+      clearDropTargets();
+      card.classList.add(legal?'drop-target':'drop-invalid');
+      e.dataTransfer.dropEffect=legal?'move':'none';
+      chart.classList.remove('drop-root');
+    });
+    card.addEventListener('dragleave',function(e){
+      if(e.relatedTarget && card.contains(e.relatedTarget)) return;
+      card.classList.remove('drop-target','drop-invalid');
+    });
+    card.addEventListener('drop',function(e){
+      e.preventDefault(); e.stopPropagation();
+      const target=card.getAttribute('data-code');
+      const legal=isLegalParent(dragRole,card.getAttribute('data-role'));
+      card.classList.remove('drop-target','drop-invalid');
+      chart.classList.remove('drop-root');
+      if(!dragCode||dragCode===target){ dragCode=null; return; }
+      const code=dragCode; dragCode=null; dragRole=0;
+      if(!legal){
+        if(layer) layer.msg('不可越级：'+ROLE_TEXT[dragRole]+'只能挂在'+ROLE_TEXT[dragRole-1]+'下',{icon:2});
+        return;
+      }
+      updateManager(code,target);
+    });
+  });
+  // 拖到空白区域 -> 设为顶级（仅领队允许，其余角色需挂到上一级下）
+  chart.ondragover=function(e){
+    e.preventDefault();
+    if(e.target.closest && e.target.closest('.org-card')) return;
+    clearDropTargets();
+    if(dragCode){
+      if(dragRole===1) chart.classList.add('drop-root');
+      else chart.classList.remove('drop-root');
+    }
+  };
+  chart.ondragleave=function(e){
+    if(!chart.contains(e.relatedTarget)) chart.classList.remove('drop-root');
+  };
+  chart.ondrop=function(e){
+    chart.classList.remove('drop-root');
+    if(e.target.closest && e.target.closest('.org-card')) return;
+    if(!dragCode) return;
+    const code=dragCode, role=dragRole; dragCode=null; dragRole=0;
+    if(role!==1){
+      if(layer) layer.msg('不可越级：'+ROLE_TEXT[role]+'必须挂在'+ROLE_TEXT[role-1]+'下，不能设为顶级',{icon:2});
+      return;
+    }
+    updateManager(code,'');
+  };
+}
+function clearDropTargets(){
+  document.querySelectorAll('#org-tree .drop-target,#org-tree .drop-invalid').forEach(function(el){el.classList.remove('drop-target','drop-invalid');});
+}
+
+function updateManager(code, mgr){
+  const body=new URLSearchParams({userCode:code});
+  body.append('managerCode',mgr||'');
+  const idx=layer?layer.load(1,{shade:0.2}):null;
+  fetch('/ncyz/user/updateManager',{
+    method:'POST',credentials:'include',
+    headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
+    body:body.toString()
+  })
+  .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+  .then(function(res){
+    if(idx) layer.close(idx);
+    if(res.code==='00000'){ if(layer) layer.msg('架构已更新',{icon:1}); loadTree(); }
+    else{ if(layer) layer.msg('更新失败：'+(res.message||res.code),{icon:2}); loadTree(); }
+  })
+  .catch(function(err){ if(idx) layer.close(idx); if(layer) layer.msg('更新失败：'+err.message,{icon:2}); loadTree(); });
+}
+
+/* 通过下拉框改上级（与新增人员的上级选择一致） */
+function showSetManager(code){
+  const u=users.find(function(x){return x.userCode===code;});
+  if(!u) return;
+  const opts=users.filter(function(x){return x.userCode!==code;})
+    .map(function(x){ return '<option value="'+esc(x.userCode)+'"'+((x.userCode===u.managerCode)?' selected':'')+'>'+esc(x.userName)+'（'+esc(ROLE_TEXT[Number(x.role)]||'')+' · '+esc(x.userCode)+'）</option>'; }).join('');
+  const html='<div style="padding:20px;"><div style="margin-bottom:10px;">为 <b>'+esc(u.userName)+'</b>（'+esc(code)+'）选择上级：</div>'
+    +'<select id="set-mgr-sel" class="nc-input" style="width:100%;"><option value="">— 顶级（无上级）—</option>'+opts+'</select></div>';
+  const idx=layer.open({type:1,title:'调整上级',content:html,area:'420px',btn:['保存','取消'],
+    yes:function(li){
+      const mgr=$('set-mgr-sel').value;
+      layer.close(li);
+      updateManager(code,mgr);
+    }});
+}
+</script>
+</body>
+</html>

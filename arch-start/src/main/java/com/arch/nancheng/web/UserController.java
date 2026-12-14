@@ -282,6 +282,31 @@ public class UserController {
     }
 
     /**
+     * 更新人员上级（人员架构拖拽调整，仅领队）
+     * <p>供「人员架构」页面拖拽节点后调用；后端会校验用户存在性并防止形成环。</p>
+     *
+     * @param userCode    被调整的用户编号
+     * @param managerCode 新的上级用户编号（可空，空表示设为顶级）
+     * @param session     HTTP 会话
+     * @return 操作结果
+     */
+    @PostMapping("/updateManager")
+    public Result<String> updateManager(@RequestParam("userCode") String userCode,
+                                        @RequestParam(value = "managerCode", required = false) String managerCode,
+                                        HttpSession session) {
+        Result<?> guard = assertLeader(session);
+        if (guard != null) {
+            return (Result<String>) guard;
+        }
+        try {
+            userInfoService.updateManagerCode(userCode, managerCode);
+            return Result.success("人员架构已更新");
+        } catch (IllegalArgumentException e) {
+            return Result.failed(e.getMessage());
+        }
+    }
+
+    /**
      * 写入记住我 Cookie（HttpOnly，路径为根，生命周期与令牌有效期一致）
      *
      * @param response HTTP 响应

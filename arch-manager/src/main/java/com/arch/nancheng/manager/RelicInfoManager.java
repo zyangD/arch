@@ -166,6 +166,25 @@ public interface RelicInfoManager {
     void deleteRelicAttachment(String dbId);
 
     /**
+     * 按遗迹编号查询其全部未删除的附件记录
+     * <p>用于「导入即覆盖」时清理同一文件类型的旧附件（同一位置只保留最终那一份）。</p>
+     *
+     * @param relicCode 遗迹编号
+     * @return 附件记录列表，无数据时返回空集合
+     */
+    List<RelicAttachmentDO> selectAttachmentsByRelicCode(String relicCode);
+
+    /**
+     * 按遗迹编号查询其附件记录（文档类已去重，只保留最终那一份）
+     * <p>用于遗迹详情页展示：文档类附件（FILE_TYPE 1~8）同一类型只返回最终那一份
+     * （磁盘文件丢失时自动回退到次新的可用文件），影像类附件（FILE_TYPE 9~12）全部返回。</p>
+     *
+     * @param relicCode 遗迹编号
+     * @return 去重后的附件记录列表，无数据时返回空集合
+     */
+    List<RelicAttachmentDO> selectLatestAttachmentsByRelicCode(String relicCode);
+
+    /**
      * 读取遗迹附件的磁盘文件字节内容
      * <p>从附件记录的 fileUrl 中提取存储文件名，再映射到本地存储根目录读取文件。</p>
      *

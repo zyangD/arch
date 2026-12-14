@@ -1,0 +1,18 @@
+/* 侧边栏分组菜单：与一级菜单保持一致的悬停/选中反馈 */
+.nc-nav-group summary{
+  list-style:none;
+  display:flex;align-items:center;gap:12px;
+  padding:12px 16px;border-radius:8px;
+  color:var(--c-side-text);font-size:14px;cursor:pointer;
+  transition:background .15s ease,color .15s ease;
+}
+.nc-nav-group summary::-webkit-details-marker{display:none;}
+.nc-nav-group summary:hover{background:var(--c-side-hover);color:#f4d58e;}
+
+.nc-nav-group a.nc-nav-sub{
+  display:block;padding:9px 16px 9px 46px;border-radius:8px;
+  color:var(--c-side-muted);font-size:13px;text-decoration:none;
+  transition:background .15s ease,color .15s ease;
+}
+.nc-nav-group a.nc-nav-sub:hover,
+.nc-nav-group a.nc-nav-sub.active{background:var(--c-side-hover);color:#f4d58e;}

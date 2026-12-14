@@ -69,6 +69,15 @@ public interface RelicPotteryWeightManager {
     int deleteByRelicCodeAndLayer(String relicCode, String layerName);
 
     /**
+     * 按遗迹编号删除其全部重量统计记录（跨层位，整表清空）
+     * <p>用于批量导入的 replace 模式：导入新文件前把旧数据全部删掉，只保留最终那一份。</p>
+     *
+     * @param relicCode 遗迹编号
+     * @return 受影响行数
+     */
+    int deleteByRelicCode(String relicCode);
+
+    /**
      * 按遗迹编号与纹饰名称删除该纹饰的全部重量记录（跨层位）
      * <p>用于「删除纹饰行」：行清单删除后残留数据一并清掉，
      * 否则该纹饰会因「数据中存在但行清单中没有」被重新补回矩阵。</p>

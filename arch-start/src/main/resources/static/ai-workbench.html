@@ -68,7 +68,34 @@ a{text-decoration:none;color:inherit;}
 .ai-polished{white-space:pre-wrap;line-height:1.9;font-size:14px;color:var(--c-text);background:var(--c-card-dark);border:1px solid var(--c-border);border-radius:10px;padding:14px 16px;min-height:120px;}
 .ai-note{font-size:12px;color:var(--c-muted);margin-top:18px;line-height:1.7;}
 .ai-empty{color:var(--c-muted);font-size:13px;padding:4px 0;}
+/* Tab 切换 */
+.ai-tabs{display:flex;gap:6px;border-bottom:2px solid var(--c-border);margin-bottom:24px;}
+.ai-tab{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;font-size:15px;font-weight:600;color:var(--c-text2);cursor:pointer;border:none;background:none;border-bottom:3px solid transparent;margin-bottom:-2px;transition:.15s;}
+.ai-tab:hover{color:var(--c-accent);}
+.ai-tab.active{color:var(--c-side);border-bottom-color:var(--c-accent);}
+.ai-tabpane{display:none;}
+.ai-tabpane.active{display:block;}
+/* 查库样式 */
+.q-wrap{display:grid;grid-template-columns:1fr;gap:20px;}
+.q-wrap>.ai-panel{min-width:0;max-width:100%;overflow:hidden;}
+.q-input{width:100%;min-height:110px;padding:14px 16px;border:1px solid var(--c-border);border-radius:10px;background:#f1e7d3;font-size:15px;line-height:1.7;outline:none;resize:vertical;color:var(--c-text);font-family:inherit;}
+.q-input:focus{border-color:var(--c-accent);background:#fff;}
+.q-samples{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;}
+.q-sample{padding:7px 12px;border-radius:20px;background:var(--c-card-dark);border:1px solid var(--c-border);font-size:13px;color:var(--c-text2);cursor:pointer;transition:.15s;}
+.q-sample:hover{background:var(--c-accent);color:#fff;border-color:var(--c-accent);}
+.q-status{font-size:12px;color:var(--c-muted);margin-top:10px;display:flex;align-items:center;gap:8px;}
+.q-dot{width:8px;height:8px;border-radius:50%;background:#9a7955;display:inline-block;}
+.q-dot.on{background:#5a9e5a;}
+.q-summary{font-size:14px;color:var(--c-text);background:var(--c-card-dark);border:1px solid var(--c-border);border-radius:10px;padding:12px 16px;line-height:1.7;}
+.q-table-wrap{overflow:auto;max-width:100%;max-height:520px;border:1px solid var(--c-border);border-radius:10px;}
+.q-table{border-collapse:collapse;width:100%;min-width:max-content;font-size:13px;}
+.q-table th,.q-table td{padding:9px 14px;border-bottom:1px solid var(--c-border);text-align:left;white-space:nowrap;}
+.q-table th{background:var(--c-card-dark);color:var(--c-side);font-weight:700;position:sticky;top:0;z-index:1;}
+.q-table tr:hover td{background:#fdf5e3;}
+.q-meta{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--c-muted);margin-bottom:12px;}
+.q-err{background:#fbe9e0;border:1px solid #e0b49a;color:#8a3f22;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.7;}
 </style>
+<link rel="stylesheet" href="lib/nav-group.css">
 </head>
 <body>
 <div class="nc-layout">
@@ -84,12 +111,16 @@ a{text-decoration:none;color:inherit;}
       <script>try{if(localStorage.getItem('nanchenCurrentRole')==='4'){document.getElementById('nav-approval').style.display='none';}}catch(e){}</script>
 
       <details class="nc-nav-group" id="nav-report" style="border-radius:8px;display:none;">
-        <summary style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;color:var(--c-side-text);cursor:pointer;list-style:none;"><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</summary>
-        <a href="trench-report" style="display:block;padding:9px 16px 9px 46px;border-radius:8px;color:var(--c-side-muted);font-size:13px;">探方基本数据</a>
+        <summary><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</summary>
+        <a href="trench-report" class="nc-nav-sub">探方基本数据</a>
       </details>
       <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-report').style.display='';}}catch(e){}</script>
-      <a id="nav-student" href="student-management" style="display:none;"><iconify-icon icon="lucide:users"></iconify-icon>人员管理</a>
-      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-student').style.display='';}}catch(e){}</script>
+      <details class="nc-nav-group" id="nav-student-group" style="border-radius:8px;display:none;">
+        <summary><iconify-icon icon="lucide:users"></iconify-icon>人员管理</summary>
+        <a href="student-management" class="nc-nav-sub">人员列表</a>
+        <a href="user-org" class="nc-nav-sub">人员架构</a>
+      </details>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-student-group').style.display='';}}catch(e){}</script>
     </nav>
     <div class="nc-side-foot">南城遗址 · 发掘项目</div>
   </aside>
@@ -102,162 +133,173 @@ a{text-decoration:none;color:inherit;}
       <div class="nc-page-head">
         <div>
           <div class="nc-title">AI 工作台</div>
-          <div class="nc-desc">发掘日记智能辅助 · 本地规则引擎（离线可用，不上传数据）</div>
-        </div>
-        <div class="ai-actions">
-          <button class="nc-btn nc-btn-primary" onclick="runAnalysis()"><iconify-icon icon="lucide:sparkles"></iconify-icon>AI 智能分析</button>
-          <button class="nc-btn nc-btn-default" onclick="fillSample()"><iconify-icon icon="lucide:file-text"></iconify-icon>示例填入</button>
-          <button class="nc-btn nc-btn-default" onclick="clearAll()"><iconify-icon icon="lucide:eraser"></iconify-icon>清空</button>
+          <div class="nc-desc">自然语言查库（大模型生成 SQL + 安全校验 + 数据权限过滤）</div>
         </div>
       </div>
-      <div class="ai-wrap">
-        <div class="ai-panel">
-          <div class="ai-panel-head"><span class="ai-ic"><iconify-icon icon="lucide:pencil"></iconify-icon></span>原始日记录入</div>
-          <div class="ai-panel-body">
-            <textarea id="ai-input" class="ai-textarea" placeholder="在此粘贴或输入田野发掘日记原始记录，例如：&#10;2026-09-12 晴 T03 探方第3层 今天清理灰坑H01，出土陶片若干、兽骨一块，参加人员李雪、王晨。下午完成RTK测绘。"></textarea>
-            <div class="ai-actions">
-              <button class="nc-btn nc-btn-primary" onclick="runAnalysis()"><iconify-icon icon="lucide:sparkles"></iconify-icon>AI 智能分析</button>
-              <button class="nc-btn nc-btn-default" onclick="fillSample()"><iconify-icon icon="lucide:file-text"></iconify-icon>示例填入</button>
-              <button class="nc-btn nc-btn-default" onclick="clearAll()"><iconify-icon icon="lucide:eraser"></iconify-icon>清空</button>
+
+      <!-- 自然语言查库 -->
+      <div class="ai-tabpane active" id="tabpane-query">
+        <div class="q-wrap">
+          <div class="ai-panel">
+            <div class="ai-panel-head"><span class="ai-ic"><iconify-icon icon="lucide:database"></iconify-icon></span>用自然语言查询数据</div>
+            <div class="ai-panel-body">
+              <textarea id="q-input" class="q-input" placeholder="输入你想查询的问题，例如：统计各探方的登记项数量、列出某个遗迹的出土器物、查询陶片重量统计表的数据……"></textarea>
+              <div class="q-samples" id="q-samples">
+                <span class="q-sample" onclick="askSample(this)">统计所有探方的数量</span>
+                <span class="q-sample" onclick="askSample(this)">列出已通过审批的遗迹</span>
+                <span class="q-sample" onclick="askSample(this)">查询各登记类型的登记项数量</span>
+                <span class="q-sample" onclick="askSample(this)">显示最近的发掘日记</span>
+              </div>
+              <div class="ai-actions">
+                <button class="nc-btn nc-btn-primary" id="q-ask-btn" onclick="askQuery()"><iconify-icon icon="lucide:search"></iconify-icon>查询</button>
+                <button class="nc-btn nc-btn-default" onclick="clearQuery()"><iconify-icon icon="lucide:eraser"></iconify-icon>清空结果</button>
+              </div>
+              <div class="q-status"><span class="q-dot" id="q-dot"></span><span id="q-status-text">正在检测模型状态…</span></div>
             </div>
           </div>
-        </div>
-        <div class="ai-panel">
-          <div class="ai-panel-head"><span class="ai-ic"><iconify-icon icon="lucide:bot"></iconify-icon></span>智能分析结果</div>
-          <div class="ai-panel-body">
-            <div class="ai-field">
-              <div class="ai-field-label"><iconify-icon icon="lucide:heading"></iconify-icon>建议标题</div>
-              <div class="ai-suggest-title" id="ai-title"><span class="ai-empty">等待分析…</span></div>
-            </div>
-            <div class="ai-field">
-              <div class="ai-field-label"><iconify-icon icon="lucide:tags"></iconify-icon>结构化信息</div>
-              <div class="ai-chips" id="ai-chips"><span class="ai-empty">等待分析…</span></div>
-            </div>
-            <div class="ai-field">
-              <div class="ai-field-label"><iconify-icon icon="lucide:list"></iconify-icon>要点摘要</div>
-              <ul class="ai-summary" id="ai-summary"><li class="ai-empty">等待分析…</li></ul>
-            </div>
-            <div class="ai-field">
-              <div class="ai-field-label"><iconify-icon icon="lucide:wand"></iconify-icon>润色正文</div>
-              <div class="ai-polished" id="ai-polished">等待分析…</div>
+          <div class="ai-panel" id="q-result-panel" style="display:none;">
+            <div class="ai-panel-head"><span class="ai-ic"><iconify-icon icon="lucide:table-2"></iconify-icon></span>查询结果</div>
+            <div class="ai-panel-body">
+              <div class="q-meta"><span id="q-meta-count"></span><span id="q-meta-cost"></span><button class="nc-btn nc-btn-primary" style="margin-left:auto;padding:5px 12px;" onclick="exportQueryExcel()"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>导出 Excel</button></div>
+              <div class="q-summary" id="q-summary" style="margin-bottom:16px;"></div>
+              <div class="ai-field">
+                <div class="ai-field-label"><iconify-icon icon="lucide:rows-3"></iconify-icon>数据</div>
+                <div class="q-table-wrap" id="q-table-wrap"></div>
+              </div>
             </div>
           </div>
+          <div class="ai-panel" id="q-error-panel" style="display:none;">
+            <div class="ai-panel-body"><div class="q-err" id="q-error"></div></div>
+          </div>
         </div>
-      </div>
-      <div class="ai-note">说明：本工作台为<strong>本地规则引擎</strong>辅助工具，所有分析均在浏览器端完成，不会上传任何日记内容。它可帮助规范化记录、提取关键信息并生成要点，最终记录请以考古队规范为准。</div>
+        <div class="ai-note">说明：系统会用大模型把你输入的问题转换为数据库查询语句，经<strong>安全校验</strong>与<strong>数据权限过滤</strong>后，返回数据库真实结果。仅支持查询，禁止任何修改操作；数字均来自数据库，不做编造。</div>
+      </div><!-- /tabpane-query -->
     </div>
   </div>
 </div>
 <script src="lib/layui.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const AI_SAMPLE = "2026-09-12 晴\nT03 探方第3层\n今天继续清理灰坑 H01，出土陶片若干、兽骨一块，另见炭屑。参加人员：李雪、王晨。下午完成 RTK 测绘与绘图，对出土陶片进行编号。";
-
-function fillSample(){ $('ai-input').value = AI_SAMPLE; runAnalysis(); }
-function clearAll(){ $('ai-input').value = ''; resetOutput(); }
-
-function resetOutput(){
-  $('ai-title').innerHTML = '<span class="ai-empty">等待分析…</span>';
-  $('ai-chips').innerHTML = '<span class="ai-empty">等待分析…</span>';
-  $('ai-summary').innerHTML = '<li class="ai-empty">等待分析…</li>';
-  $('ai-polished').textContent = '等待分析…';
+/* ==================== 自然语言查库 ==================== */
+function loadQueryStatus(){
+  fetch('/ncyz/ai-query/status', {credentials:'include'})
+    .then(r => r.json())
+    .then(j => {
+      if(j.code==='00000' && j.data){
+        $('q-dot').classList.add('on');
+        $('q-status-text').textContent = '模型：'+j.data.provider+' · 可查询 '+j.data.allowedTables+' 张业务表';
+      }else{
+        $('q-status-text').textContent = '模型状态未知';
+      }
+    })
+    .catch(e => { $('q-status-text').textContent = '无法连接查询服务'; });
 }
 
-function normText(t){
-  return t.replace(/\r\n?/g,'\n').replace(/[ \t]+/g,' ').replace(/\n{2,}/g,'\n').replace(/[ \t]+\n/g,'\n').trim();
+function askSample(el){ $('q-input').value = el.textContent.trim(); askQuery(); }
+
+let lastQueryResult = null;
+
+function clearQuery(){
+  $('q-input').value='';
+  $('q-result-panel').style.display='none';
+  $('q-error-panel').style.display='none';
+  lastQueryResult = null;
 }
 
-function fmtDate(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-
-function extractDate(t){
-  const m = t.match(/(\d{4})[-./年](\d{1,2})[-./月](\d{1,2})日?/);
-  if(m){ return m[1]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[3]).padStart(2,'0'); }
-  const today = new Date();
-  if(/今\s*日|今\s*天/.test(t)){ return fmtDate(today); }
-  if(/昨\s*日|昨\s*天/.test(t)){ const d = new Date(today.getTime()-86400000); return fmtDate(d); }
-  return '';
-}
-
-function extractTrench(t){
-  const m = t.match(/[探方]?\s*([Tt]\s?\d{1,3})/);
-  if(m){ return 'T' + m[1].replace(/[^0-9Tt]/g,'').replace(/[Tt]/,''); }
-  return '';
-}
-
-function extractLayer(t){
-  const m = t.match(/第\s*[一二三四五六七八九十\d]+\s*层/);
-  if(m){ return m[0]; }
-  const m2 = t.match(/层位[：:]\s*([^\s，。\n]+)/);
-  if(m2){ return m2[1]; }
-  return '';
-}
-
-const WEATHERS = ['晴','多云','阴','小雨','中雨','大雨','雷阵雨','雪','大风','雾','沙尘'];
-function extractWeather(t){ for(const w of WEATHERS){ if(t.indexOf(w)>=0) return w; } return ''; }
-
-const WORK_TYPES = ['清理','刮面','测绘','RTK','采样','浮选','绘图','发掘','布方','照相','加固','编号','记录','勘探'];
-function extractWorkTypes(t){ return WORK_TYPES.filter(w => t.indexOf(w)>=0); }
-
-const ARTIFACTS = ['陶片','陶器','石器','石制品','石核','石片','人骨','兽骨','骨器','灰坑','夯土','房址','墓葬','炭屑','炭粒','植物种子','种子','标本','铜器','铁器','玉器','瓷片'];
-function extractArtifacts(t){ return ARTIFACTS.filter(a => t.indexOf(a)>=0); }
-
-function extractPeople(t){
-  const names = [];
-  const m = t.match(/(?:参加人员|人员|参加)[：:、 ]*([\u4e00-\u9fa5]{2,4}(?:[、，,][\u4e00-\u9fa5]{2,4})*)/);
-  if(m){ m[1].split(/[、，,]/).forEach(n => { if(n.length>=2 && n.length<=4) names.push(n); }); }
-  ['李雪','王晨','陈思远','赵明','周宁','刘洋'].forEach(n => { if(t.indexOf(n)>=0 && names.indexOf(n)<0) names.push(n); });
-  return names;
-}
-
-function buildSummary(t){
-  return t.split(/[。！？!?\n]/).map(s => s.trim()).filter(s => s.length>=6).slice(0,5);
-}
-
-function escapeHtml(s){ return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
-
-function runAnalysis(){
-  const raw = $('ai-input').value || '';
-  if(!raw.trim()){ resetOutput(); return; }
-  const text = normText(raw);
-  const date = extractDate(text);
-  const trench = extractTrench(text);
-  const layer = extractLayer(text);
-  const weather = extractWeather(text);
-  const works = extractWorkTypes(text);
-  const arts = extractArtifacts(text);
-  const people = extractPeople(text);
-
-  let title = '发掘日记';
-  if(date) title = date + ' ' + title;
-  if(trench) title += ' · ' + trench;
-  if(layer) title += ' ' + layer;
-  $('ai-title').textContent = title;
-
-  const chips = [];
-  if(date) chips.push(['日期', date]);
-  if(trench) chips.push(['探方', trench]);
-  if(layer) chips.push(['层位', layer]);
-  if(weather) chips.push(['天气', weather]);
-  if(works.length) chips.push(['工作', works.join('/')]);
-  if(arts.length) chips.push(['出土物', arts.join('/')]);
-  if(people.length) chips.push(['人员', people.join('、')]);
-  if(chips.length){
-    $('ai-chips').innerHTML = chips.map(c => '<span class="ai-chip"><b>'+c[0]+'</b>'+escapeHtml(c[1])+'</span>').join('');
-  } else {
-    $('ai-chips').innerHTML = '<span class="ai-empty">未识别到结构化信息，请补充日期、探方、层位等关键词。</span>';
+function exportQueryExcel(){
+  if(!lastQueryResult || !lastQueryResult.columns || !lastQueryResult.columns.length){
+    showQueryError('没有可导出的查询结果，请先查询'); return;
   }
+  fetch('/ncyz/ai-query/exportExcel', {
+    method:'POST', credentials:'include',
+    headers:{'Content-Type':'application/json;charset=UTF-8'},
+    body: JSON.stringify({
+      question: ($('q-input').value||'').trim(),
+      columns: lastQueryResult.columns,
+      columnLabels: lastQueryResult.columnLabels || [],
+      rows: lastQueryResult.rows || []
+    })
+  })
+  .then(r => r.headers.get('Content-Type').indexOf('application/json')>=0 ? r.json().then(j => {throw new Error(j.message||'导出失败');}) : r.blob())
+  .then(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '查询结果.xlsx';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  })
+  .catch(e => showQueryError('导出失败：'+e.message));
+}
 
-  const sum = buildSummary(text);
-  if(sum.length){
-    $('ai-summary').innerHTML = sum.map(s => '<li>'+escapeHtml(s)+'。</li>').join('');
-  } else {
-    $('ai-summary').innerHTML = '<li class="ai-empty">未提取到足够要点。</li>';
+function escHtml(s){ return String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function cellText(v){
+  if(v===null||v===undefined) return '';
+  const s = String(v);
+  return s.length > 20 ? s.slice(0,20)+'...' : s;
+}
+
+function askQuery(){
+  const question = ($('q-input').value||'').trim();
+  if(!question){ alert('请输入要查询的问题'); return; }
+  const btn = $('q-ask-btn');
+  btn.disabled=true; btn.textContent='查询中…';
+  $('q-error-panel').style.display='none';
+  $('q-result-panel').style.display='none';
+  fetch('/ncyz/ai-query/ask', {
+    method:'POST', credentials:'include',
+    headers:{'Content-Type':'application/json;charset=UTF-8'},
+    body: JSON.stringify({question: question})
+  })
+  .then(r => r.json())
+  .then(j => {
+    btn.disabled=false; btn.innerHTML='<iconify-icon icon="lucide:search"></iconify-icon>查询';
+    if(j.code!=='00000'){
+      showQueryError(j.message || '查询失败');
+      return;
+    }
+    renderQueryResult(j.data);
+  })
+  .catch(e => {
+    btn.disabled=false; btn.innerHTML='<iconify-icon icon="lucide:search"></iconify-icon>查询';
+    showQueryError('请求失败：'+e.message);
+  });
+}
+
+function showQueryError(msg){
+  $('q-error').textContent = msg;
+  $('q-error-panel').style.display='block';
+}
+
+function renderQueryResult(d){
+  if(!d){ showQueryError('无返回结果'); return; }
+  lastQueryResult = d;
+  $('q-summary').textContent = d.summary || '';
+  $('q-meta-count').textContent = '返回 '+(d.rowCount||0)+' 条'+(d.truncated?'（已截断）':'');
+  $('q-meta-cost').textContent = '耗时 '+(d.costMs||0)+' ms';
+  const cols = d.columns||[], labels = d.columnLabels||[], rows = d.rows||[];
+  let html = '<table class="q-table"><thead><tr>';
+  cols.forEach((c,i) => { html += '<th>'+escHtml(labels[i] || c)+'</th>'; });
+  html += '</tr></thead><tbody>';
+  if(rows.length===0){
+    html += '<tr><td colspan="'+Math.max(cols.length,1)+'" style="color:#9a7955;">无数据</td></tr>';
+  }else{
+    rows.forEach(row => {
+      html += '<tr>';
+      cols.forEach(c => {
+        const full = row[c]===null||row[c]===undefined ? '' : String(row[c]);
+        html += '<td title="'+escHtml(full)+'">'+escHtml(cellText(row[c]))+'</td>';
+      });
+      html += '</tr>';
+    });
   }
-
-  $('ai-polished').textContent = text;
+  html += '</tbody></table>';
+  $('q-table-wrap').innerHTML = html;
+  $('q-result-panel').style.display='block';
 }
 
 try{ $('current-user').textContent = localStorage.getItem('nanchenCurrentUser') || 'nanchen-team'; }catch(e){}
+loadQueryStatus();
 </script>
 <script src="lib/nav-badge.js"></script>
 </body>

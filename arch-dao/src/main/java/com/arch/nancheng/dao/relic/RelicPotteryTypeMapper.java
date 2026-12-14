@@ -1,0 +1,67 @@
+package com.arch.nancheng.dao.relic;
+
+import com.arch.nancheng.domain.relic.RelicPotteryTypeDO;
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
+
+/**
+ * 陶片器型统计表 Mapper
+ */
+@Mapper
+public interface RelicPotteryTypeMapper extends BaseMapper<RelicPotteryTypeDO> {
+
+    /**
+     * 按遗迹编号查询全部未删除的数量统计记录
+     *
+     * @param relicCode 遗迹编号，如 H06
+     * @return 数量统计记录列表
+     */
+    List<RelicPotteryTypeDO> selectByRelicCode(@Param("relicCode") String relicCode);
+
+    /**
+     * 按遗迹编号与层位查询未删除的数量统计记录
+     *
+     * @param relicCode 遗迹编号
+     * @param layerName 层位，空字符串表示未分层
+     * @return 数量统计记录列表
+     */
+    List<RelicPotteryTypeDO> selectByRelicCodeAndLayer(@Param("relicCode") String relicCode,
+                                                          @Param("layerName") String layerName);
+
+    /**
+     * 逻辑删除某遗迹某层位下的全部数量统计记录
+     * <p>用于批量导入的 replace 模式：先清空再写入。</p>
+     *
+     * @param relicCode 遗迹编号
+     * @param layerName 层位，空字符串表示未分层
+     * @return 受影响行数
+     */
+    int deleteByRelicCodeAndLayer(@Param("relicCode") String relicCode,
+                                   @Param("layerName") String layerName);
+
+    /**
+     * 按遗迹编号删除其全部器型统计记录（跨层位，整表清空）
+     * <p>用于批量导入的 replace 模式：导入新文件前先把该遗迹此表的旧数据全部删除，
+     * 只保留最终那一份，不做历史保留。</p>
+     *
+     * @param relicCode 遗迹编号
+     * @return 受影响行数
+     */
+    int deleteByRelicCode(@Param("relicCode") String relicCode);
+
+    /**
+     * 按遗迹编号与器形名称删除该器形的全部数量记录（跨层位）
+     * <p>用于「删除器形行」：行清单删除后，其残留数据也须一并清掉，
+     * 否则该器形会因「数据中存在但行清单中没有」被重新补回矩阵。</p>
+     *
+     * @param relicCode   遗迹编号
+     * @param patternName 器形名称
+     * @return 受影响行数
+     */
+    int deleteByRelicCodeAndPattern(@Param("relicCode") String relicCode,
+                                     @Param("patternName") String patternName);
+
+}

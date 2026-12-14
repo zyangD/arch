@@ -53,6 +53,15 @@
           AND LAYER_NAME = #{layerName}
     </delete>
 
+    <!-- 按遗迹编号删除全部重量统计记录（跨层位，整表清空）
+         ★ 批量导入 replace 模式：导入新文件前把该遗迹此表的旧数据全部删掉，只保留最终那一份。
+         ★ 用物理删除而非逻辑删除：唯一索引 uk_relic_layer_texture_color_pattern 不含 DELETE_FLAG，
+           若仅置 DELETE_FLAG=1，被删行仍占用唯一键，后续写入同格数据会撞唯一键。 -->
+    <delete id="deleteByRelicCode">
+        DELETE FROM relic_pottery_weight
+        WHERE RELIC_CODE = #{relicCode}
+    </delete>
+
     <!-- 按遗迹编号与纹饰名称删除该纹饰的全部重量记录（跨层位）
          ★ 物理删除：唯一索引 uk_relic_layer_texture_color_pattern 不含 DELETE_FLAG，
            若仅置 DELETE_FLAG=1，被删行仍占用唯一键，后续写入同格数据会撞唯一键。 -->

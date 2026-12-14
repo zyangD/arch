@@ -20,6 +20,16 @@
         <result column="DIARY_DATE" property="diaryDate"/>
         <result column="DIARY_CONTENT" property="content"/>
         <result column="DIARY_WEATHER" property="weather"/>
+        <result column="EXCAVATION_PROGRESS" property="excavationProgress"/>
+        <result column="STRATIGRAPHY_ANALYSIS" property="stratigraphyAnalysis"/>
+        <result column="RELIC_CLEARANCE" property="relicClearance"/>
+        <result column="SAMPLE_COLLECTION" property="sampleCollection"/>
+        <result column="RECORD_COMPLETION" property="recordCompletion"/>
+        <result column="LABOR_STATUS" property="laborStatus"/>
+        <result column="OTHER_REMARKS" property="otherRemarks"/>
+        <result column="IMAGE_1" property="image1"/>
+        <result column="IMAGE_2" property="image2"/>
+        <result column="IMAGE_3" property="image3"/>
         <result column="STATUS" property="status"/>
     </resultMap>
 
@@ -84,6 +94,16 @@
                DATE_FORMAT(d.DIARY_DATE, '%Y-%m-%d')  AS DIARY_DATE,
                d.DIARY_CONTENT                        AS DIARY_CONTENT,
                d.DIARY_WEATHER                        AS DIARY_WEATHER,
+               d.EXCAVATION_PROGRESS                  AS EXCAVATION_PROGRESS,
+               d.STRATIGRAPHY_ANALYSIS                AS STRATIGRAPHY_ANALYSIS,
+               d.RELIC_CLEARANCE                     AS RELIC_CLEARANCE,
+               d.SAMPLE_COLLECTION                   AS SAMPLE_COLLECTION,
+               d.RECORD_COMPLETION                   AS RECORD_COMPLETION,
+               d.LABOR_STATUS                        AS LABOR_STATUS,
+               d.OTHER_REMARKS                       AS OTHER_REMARKS,
+               d.IMAGE_1                             AS IMAGE_1,
+               d.IMAGE_2                             AS IMAGE_2,
+               d.IMAGE_3                             AS IMAGE_3,
                d.STATUS                              AS STATUS
         FROM diary_info d
         LEFT JOIN user_info u ON d.USER_CODE = u.USER_CODE AND u.DELETE_FLAG = 0
@@ -100,6 +120,16 @@
                DATE_FORMAT(d.DIARY_DATE, '%Y-%m-%d')  AS DIARY_DATE,
                d.DIARY_CONTENT                        AS DIARY_CONTENT,
                d.DIARY_WEATHER                        AS DIARY_WEATHER,
+               d.EXCAVATION_PROGRESS                  AS EXCAVATION_PROGRESS,
+               d.STRATIGRAPHY_ANALYSIS                AS STRATIGRAPHY_ANALYSIS,
+               d.RELIC_CLEARANCE                     AS RELIC_CLEARANCE,
+               d.SAMPLE_COLLECTION                   AS SAMPLE_COLLECTION,
+               d.RECORD_COMPLETION                   AS RECORD_COMPLETION,
+               d.LABOR_STATUS                        AS LABOR_STATUS,
+               d.OTHER_REMARKS                       AS OTHER_REMARKS,
+               d.IMAGE_1                             AS IMAGE_1,
+               d.IMAGE_2                             AS IMAGE_2,
+               d.IMAGE_3                             AS IMAGE_3,
                d.STATUS                              AS STATUS
         FROM diary_info d
         LEFT JOIN user_info u ON d.USER_CODE = u.USER_CODE AND u.DELETE_FLAG = 0
@@ -125,6 +155,16 @@
                DATE_FORMAT(d.DIARY_DATE, '%Y-%m-%d')  AS DIARY_DATE,
                d.DIARY_CONTENT                        AS DIARY_CONTENT,
                d.DIARY_WEATHER                        AS DIARY_WEATHER,
+               d.EXCAVATION_PROGRESS                  AS EXCAVATION_PROGRESS,
+               d.STRATIGRAPHY_ANALYSIS                AS STRATIGRAPHY_ANALYSIS,
+               d.RELIC_CLEARANCE                     AS RELIC_CLEARANCE,
+               d.SAMPLE_COLLECTION                   AS SAMPLE_COLLECTION,
+               d.RECORD_COMPLETION                   AS RECORD_COMPLETION,
+               d.LABOR_STATUS                        AS LABOR_STATUS,
+               d.OTHER_REMARKS                       AS OTHER_REMARKS,
+               d.IMAGE_1                             AS IMAGE_1,
+               d.IMAGE_2                             AS IMAGE_2,
+               d.IMAGE_3                             AS IMAGE_3,
                d.STATUS                              AS STATUS
         FROM diary_info d
         LEFT JOIN user_info u ON d.USER_CODE = u.USER_CODE AND u.DELETE_FLAG = 0

@@ -129,6 +129,7 @@ body .layui-layer-btn a{border-radius:8px;font-weight:600;}
 body .layui-layer-btn .layui-layer-btn0{background:var(--c-side);border-color:var(--c-side);color:#fff3d2;}
 body .layui-layer-btn .layui-layer-btn1{background:#fff;border-color:#c7ae86;color:var(--c-text2);}
 </style>
+<link rel="stylesheet" href="lib/nav-group.css">
 </head>
 <body>
 <div class="nc-layout">
@@ -139,8 +140,12 @@ body .layui-layer-btn .layui-layer-btn1{background:#fff;border-color:#c7ae86;col
       <a id="nav-excavation" href="javascript:;" onclick="go('excavation')"><iconify-icon icon="lucide:layers-3"></iconify-icon>探方数据管理</a>
       <a id="nav-artifacts" href="javascript:;" onclick="go('artifacts')"><iconify-icon icon="lucide:archive"></iconify-icon>遗迹数据管理</a>
       <a id="nav-field" href="javascript:;" onclick="go('field')"><iconify-icon icon="lucide:notebook-pen"></iconify-icon>发掘日记管理</a>
-      <a id="nav-student" href="student-management" style="display:none;"><iconify-icon icon="lucide:users"></iconify-icon>人员管理</a>
-      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-student').style.display='';}}catch(e){}</script>
+      <details class="nc-nav-group" id="nav-student-group" style="border-radius:8px;display:none;">
+        <summary><iconify-icon icon="lucide:users"></iconify-icon>人员管理</summary>
+        <a href="student-management" class="nc-nav-sub">人员列表</a>
+        <a href="user-org" class="nc-nav-sub">人员架构</a>
+      </details>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-student-group').style.display='';}}catch(e){}</script>
     </nav>
     <div class="nc-side-foot">南城遗址 · 发掘项目</div>
   </aside>
@@ -186,7 +191,7 @@ body .layui-layer-btn .layui-layer-btn1{background:#fff;border-color:#c7ae86;col
           <div id="diary-actions" style="display:none;gap:10px;"><button class="nc-btn nc-btn-default" onclick="exportDiaries()"><iconify-icon icon="lucide:download"></iconify-icon>导出</button><button class="nc-btn nc-btn-link" onclick="showDiaryModules()">返回日记管理</button></div>
         </div>
         <div id="diary-modules" class="nc-row">
-          <div class="nc-col-6"><div class="nc-module" onclick="openDiaryEntryModal()"><div class="nc-mod-icon" style="background:#4b2a18;color:#e9bf67;"><iconify-icon icon="lucide:pen-line"></iconify-icon></div><h3>录入领队日记</h3><p>记录今日现场工作、发现与安排</p><span class="more">新增记录 <iconify-icon icon="lucide:arrow-right"></iconify-icon></span></div></div>
+          <div class="nc-col-6"><div class="nc-module" onclick="location.href='diary-create'"><div class="nc-mod-icon" style="background:#4b2a18;color:#e9bf67;"><iconify-icon icon="lucide:pen-line"></iconify-icon></div><h3>新增日记</h3><p>记录今日现场工作、发现与安排</p><span class="more">新增记录 <iconify-icon icon="lucide:arrow-right"></iconify-icon></span></div></div>
           <div class="nc-col-6"><div class="nc-module" onclick="renderDiaryDirectory('square')"><div class="nc-mod-icon" style="background:#ead7b2;color:#633718;"><iconify-icon icon="lucide:layers-3"></iconify-icon></div><h3>查看探方日记</h3><p>按探方和负责人查看日记归档</p><span class="more">进入列表 <iconify-icon icon="lucide:arrow-right"></iconify-icon></span></div></div>
           <div class="nc-col-6"><div class="nc-module" onclick="renderDiaryDirectory('leader')"><div class="nc-mod-icon" style="background:#f0e1bd;color:#633718;"><iconify-icon icon="lucide:book-open-text"></iconify-icon></div><h3>查看领队日记</h3><p>按日期查看领队现场工作记录</p><span class="more">进入列表 <iconify-icon icon="lucide:arrow-right"></iconify-icon></span></div></div>
         </div>

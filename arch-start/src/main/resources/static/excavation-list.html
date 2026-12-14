@@ -67,6 +67,7 @@ a{text-decoration:none;color:inherit;}
 .nc-filter-select{appearance:none;-webkit-appearance:none;-moz-appearance:none;padding-right:28px;background-color:#fffdf7;background-image:linear-gradient(45deg,transparent 50%,var(--c-text2) 50%),linear-gradient(135deg,var(--c-text2) 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 9px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;cursor:pointer;}
 .nc-filter-actions{display:flex;align-items:center;gap:10px;margin-left:auto;}
 </style>
+<link rel="stylesheet" href="lib/nav-group.css">
 </head>
 <body>
 <div class="nc-layout">
@@ -82,12 +83,16 @@ a{text-decoration:none;color:inherit;}
       <script>try{if(localStorage.getItem('nanchenCurrentRole')==='4'){document.getElementById('nav-approval').style.display='none';}}catch(e){}</script>
 
       <details class="nc-nav-group" id="nav-report" style="border-radius:8px;display:none;">
-        <summary style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;color:var(--c-side-text);cursor:pointer;list-style:none;"><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</summary>
-        <a href="trench-report" style="display:block;padding:9px 16px 9px 46px;border-radius:8px;color:var(--c-side-muted);font-size:13px;">探方基本数据</a>
+        <summary><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</summary>
+        <a href="trench-report" class="nc-nav-sub">探方基本数据</a>
       </details>
       <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-report').style.display='';}}catch(e){}</script>
-      <a id="nav-student" href="student-management" style="display:none;"><iconify-icon icon="lucide:users"></iconify-icon>人员管理</a>
-      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-student').style.display='';}}catch(e){}</script>
+      <details class="nc-nav-group" id="nav-student-group" style="border-radius:8px;display:none;">
+        <summary><iconify-icon icon="lucide:users"></iconify-icon>人员管理</summary>
+        <a href="student-management" class="nc-nav-sub">人员列表</a>
+        <a href="user-org" class="nc-nav-sub">人员架构</a>
+      </details>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-student-group').style.display='';}}catch(e){}</script>
     </nav>
     <div class="nc-side-foot">南城遗址 · 发掘项目</div>
   </aside>

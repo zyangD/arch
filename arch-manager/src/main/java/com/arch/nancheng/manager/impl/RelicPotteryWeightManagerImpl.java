@@ -152,6 +152,16 @@ public class RelicPotteryWeightManagerImpl implements RelicPotteryWeightManager 
     }
 
     @Override
+    public int deleteByRelicCode(String relicCode) {
+        if (relicCode == null || relicCode.trim().isEmpty()) {
+            return 0;
+        }
+        // ★ 物理删除而非逻辑删除：唯一索引不含 DELETE_FLAG，
+        //   仅置 DELETE_FLAG=1 会让被删行继续占用唯一键，日后重新录入同格会撞唯一键
+        return relicPotteryWeightMapper.deleteByRelicCode(relicCode.trim());
+    }
+
+    @Override
     public int deleteByDbId(String dbId) {
         if (dbId == null || dbId.trim().isEmpty()) {
             return 0;

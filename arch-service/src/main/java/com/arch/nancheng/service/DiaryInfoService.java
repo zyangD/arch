@@ -5,6 +5,8 @@ import com.arch.nancheng.domain.diary.DiaryInfoRequestVO;
 import com.arch.nancheng.domain.diary.DiaryInfoVO;
 import com.arch.nancheng.domain.diary.UserDiarySummaryVO;
 
+import org.springframework.web.multipart.MultipartFile;
+
 import java.io.OutputStream;
 import java.util.List;
 
@@ -30,6 +32,28 @@ public interface DiaryInfoService {
      * @return 新写入的日记主键（DB_ID）
      */
     String submitDiaryForApproval(DiaryInfoRequestVO requestVO, com.arch.nancheng.domain.user.UserInfoDO currentUser);
+
+    /**
+     * 新增页（跳转页）保存日记：7 个模块文本 + 最多 3 张图片附件。
+     * <p>各模块完整内容写入独立列；DIARY_CONTENT 写入拼接摘要以兼容既有列表/导出。
+     * submit=true 时在落库后发起审批流。</p>
+     *
+     * @param requestVO  含 7 个模块字段的日记请求
+     * @param images     最多 3 张图片（可为空）
+     * @param currentUser 当前登录用户
+     * @param submit     是否提交审批（false=仅保存）
+     * @return 新写入的日记主键（DB_ID）
+     */
+    String saveDiaryDetailed(DiaryInfoRequestVO requestVO, List<MultipartFile> images,
+                             com.arch.nancheng.domain.user.UserInfoDO currentUser, boolean submit);
+
+    /**
+     * 读取日记图片附件字节，供在线预览接口使用。
+     *
+     * @param fileName 存储文件名（仅允许简单文件名，拒绝路径穿越）
+     * @return 文件字节数组
+     */
+    byte[] loadDiaryImage(String fileName);
 
     /**
      * 根据主键查询单篇日记详情（含 userName），用于日记审核详情页。

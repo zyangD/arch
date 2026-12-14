@@ -140,9 +140,10 @@ public class RelicPotteryWeightServiceImpl implements RelicPotteryWeightService 
         String layerName = requestVO.getLayerName() == null ? "" : requestVO.getLayerName().trim();
         String mode = requestVO.getMode() == null ? "cover" : requestVO.getMode().trim();
 
-        // replace 模式：先清空该遗迹该层位的全部数据
+        // replace 模式：导入新文件前，先把该遗迹此表的旧数据整表清空
+        // ★ 只保留最终那一份，不做历史保留（跨层位一并清掉）
         if ("replace".equalsIgnoreCase(mode)) {
-            relicPotteryWeightManager.deleteByRelicCodeAndLayer(relicCode, layerName);
+            relicPotteryWeightManager.deleteByRelicCode(relicCode);
         }
 
         List<RelicPotteryWeightDO> list = new ArrayList<>();
@@ -224,15 +225,9 @@ public class RelicPotteryWeightServiceImpl implements RelicPotteryWeightService 
                     rowOrder.add(existing);
                 }
             }
-        } else {
-            // replace 模式：本层位数据已清空，但其它层位可能仍有该纹饰，
-            // 仍需保留这些行，否则别的层位数据会变成「无行可挂」
-            for (String existing : listPatternRows(relicCode)) {
-                if (!rowOrder.contains(existing) && hasDataOfPattern(relicCode, existing)) {
-                    rowOrder.add(existing);
-                }
-            }
         }
+        // ★ replace 模式：旧数据已整表清空，行清单完全由本次导入的纹饰决定，
+        //   不再补回历史纹饰行 ——「导入即覆盖，只保留最终那一份」
         try {
             patternManager.rebuildByPatternNames(relicCode, rowOrder);
         } catch (Exception e) {
@@ -240,22 +235,6 @@ public class RelicPotteryWeightServiceImpl implements RelicPotteryWeightService 
             //   重量数据照常入库，仅行序退化为「按数据出现顺序」
         }
         return n;
-    }
-
-    /**
-     * 判断某遗迹下是否存在该纹饰的重量数据（跨层位）
-     */
-    private boolean hasDataOfPattern(String relicCode, String patternName) {
-        List<RelicPotteryWeightVO> rows = relicPotteryWeightManager.selectByRelicCode(relicCode.trim());
-        if (rows == null) {
-            return false;
-        }
-        for (RelicPotteryWeightVO r : rows) {
-            if (r.getPatternName() != null && r.getPatternName().trim().equals(patternName.trim())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     @Override

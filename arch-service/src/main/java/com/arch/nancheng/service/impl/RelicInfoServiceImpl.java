@@ -291,6 +291,47 @@ public class RelicInfoServiceImpl implements RelicInfoService {
     }
 
     /**
+     * 覆盖存档遗迹附件（导入统计表/登记表时使用）
+     * <p>★ 语义：<b>同一遗迹 + 同一文件类型只保留最终那一份</b>。
+     * 流程：先把该遗迹该类型已有的附件全部清理掉（磁盘文件重命名加"已删除"标记 + 记录逻辑删除），
+     * 再按普通上传流程落盘保存新件，避免同一位置堆积多份历史版本。</p>
+     * <p>注意：照片（fileType=9）、绘图（fileType=10）等允许多份的影像资料不走本方法，仍走普通上传。</p>
+     *
+     * @param relicCode 遗迹编号，如 H01
+     * @param fileType  文件类型（1~12，见 RelicAttachmentTypeEnum）
+     * @param file      上传的文件
+     */
+    @Override
+    public void replaceAttachment(String relicCode, Integer fileType, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("上传文件不能为空");
+        }
+        if (relicCode == null || relicCode.trim().isEmpty()) {
+            throw new IllegalArgumentException("遗迹编号不能为空");
+        }
+        if (fileType == null) {
+            throw new IllegalArgumentException("文件类型不能为空");
+        }
+
+        // 1. 清理该遗迹该文件类型下的历史附件（磁盘文件标记删除 + 记录逻辑删除）
+        List<RelicAttachmentDO> oldAttachments = relicInfoManager.selectAttachmentsByRelicCode(relicCode);
+        if (oldAttachments != null && !oldAttachments.isEmpty()) {
+            for (RelicAttachmentDO old : oldAttachments) {
+                if (old == null || !fileType.equals(old.getFileType())) {
+                    continue;
+                }
+                // 磁盘文件：重命名加"已删除"标记（保留文件本体，便于追溯）
+                renameDeletedFile(old.getFileUrl());
+                // 数据库记录：逻辑删除
+                relicInfoManager.deleteRelicAttachment(old.getDbId());
+            }
+        }
+
+        // 2. 保存新件（复用普通上传流程，落盘 + 记录）
+        uploadAttachment(relicCode, fileType, null, file);
+    }
+
+    /**
      * 删除遗迹附件
      * <p>根据附件主键：先定位磁盘文件并将其文件名后缀加上"已删除"标记，再将附件记录逻辑删除（删除标志位置为 1）。</p>
      *

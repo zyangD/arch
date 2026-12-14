@@ -65,6 +65,17 @@ public interface UserInfoManager {
     void saveUser(UserInfoDO dto);
 
     /**
+     * 更新用户上级（人员架构拖拽调整专用）
+     * <p>仅更新 MANAGER_CODE 一列；会校验 userCode 存在，并防止把某个用户挂到其自身后代之下形成环。
+     * managerCode 传 null 或空串表示设为顶级（无上级）。</p>
+     *
+     * @param userCode   被调整的用户编号
+     * @param managerCode 新的上级用户编号（null/空串表示顶级）
+     * @throws IllegalArgumentException 用户不存在，或新上级是其自身/后代（成环）
+     */
+    void updateManagerCode(String userCode, String managerCode);
+
+    /**
      * 重置用户密码并清除首次登录标记
      * <p>将明文新密码经 MD5 单向散列后覆盖存储，并将 FIRST_LOGIN 置为 0（已重置）。
      * 仅更新密码与首登标记两列，其余字段保持不变。</p>

@@ -75,6 +75,14 @@ public interface UserInfoService {
     void saveUser(UserInfoDO dto);
 
     /**
+     * 更新用户上级（人员架构拖拽调整），含防环校验
+     *
+     * @param userCode    被调整的用户编号
+     * @param managerCode 新的上级用户编号（null/空串表示设为顶级）
+     */
+    void updateManagerCode(String userCode, String managerCode);
+
+    /**
      * 重置用户密码并清除首次登录标记
      *
      * @param userCode    用户编号

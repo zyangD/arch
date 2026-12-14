@@ -117,6 +117,18 @@ public interface RelicInfoService {
     void uploadAttachment(String relicCode, Integer fileType, Integer subType, MultipartFile file);
 
     /**
+     * 覆盖存档遗迹附件（导入统计表/登记表时使用）
+     * <p>★ 语义：<b>同一遗迹 + 同一文件类型只保留最终那一份</b>。
+     * 导入新文件前，先把该遗迹该类型已有的附件全部清掉（磁盘文件物理删除 + 记录逻辑删除），
+     * 再保存新件，避免同一位置堆积多份历史版本。</p>
+     *
+     * @param relicCode 遗迹编号，如 H01
+     * @param fileType  文件类型（1~12，见 RelicAttachmentTypeEnum）
+     * @param file      上传的文件
+     */
+    void replaceAttachment(String relicCode, Integer fileType, MultipartFile file);
+
+    /**
      * 删除遗迹附件
      * <p>根据附件主键：先定位磁盘文件并将其文件名后缀加上"已删除"标记，再将附件记录逻辑删除。</p>
      *

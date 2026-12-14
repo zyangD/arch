@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>南城遗址数据汇总系统｜新增日记</title>
+<link rel="stylesheet" href="lib/layui.css">
+<link rel="stylesheet" href="lib/nav-group.css">
+<script src="lib/iconify-icons.js"></script>
+<script src="lib/iconify-icon.min.js"></script>
+<style>
+:root{
+  --c-bg:#eee4d0; --c-bg2:#fbf6e9; --c-card:#fff9e9; --c-card-dark:#f3ead8;
+  --c-side:#3c2417; --c-side-text:#ead9b7; --c-side-muted:#bd9a67; --c-side-hover:#593a24; --c-side-border:rgba(141,100,53,.5);
+  --c-text:#392419; --c-text2:#76583d; --c-muted:#9a7955; --c-accent:#95622d; --c-accent2:#b78336;
+  --c-border:#d8c4a2; --c-danger:#a85b35;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--c-bg);color:var(--c-text);font-size:14px;}
+a{text-decoration:none;color:inherit;}
+.nc-layout{display:flex;min-height:100vh;}
+.nc-side{width:256px;flex-shrink:0;background:var(--c-side);color:var(--c-side-text);display:flex;flex-direction:column;}
+.nc-brand{display:flex;align-items:center;gap:12px;padding:24px;border-bottom:1px solid var(--c-side-border);}
+.nc-brand:hover{background:var(--c-side-hover);}
+.nc-brand-icon{width:40px;height:40px;border-radius:50%;border:1px solid var(--c-accent2);display:flex;align-items:center;justify-content:center;color:var(--c-accent2);font-size:20px;}
+.nc-brand-name{display:block;font-weight:700;letter-spacing:.05em;}
+.nc-brand-sub{display:block;font-size:10px;color:var(--c-side-muted);margin-top:2px;}
+.nc-nav{padding:16px;display:flex;flex-direction:column;gap:8px;}
+.nc-nav a{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:8px;font-size:14px;color:var(--c-side-text);}
+.nc-nav a:hover{background:var(--c-side-hover);}
+.nc-nav a.active{background:var(--c-side-hover);color:#f4d58e;}
+.nc-side-foot{padding:20px;border-top:1px solid var(--c-side-border);font-size:12px;color:var(--c-side-muted);text-align:center;margin-top:auto;}
+.nc-main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.nc-header{height:80px;background:var(--c-bg2);border-bottom:1px solid var(--c-border);padding:0 36px;display:flex;align-items:center;justify-content:space-between;}
+.nc-header-sub{font-size:12px;color:var(--c-muted);margin-bottom:2px;}
+.nc-header-title{font-size:22px;font-weight:700;}
+.nc-header-right{display:flex;align-items:center;gap:20px;}
+.nc-user{font-size:14px;font-weight:600;color:var(--c-text2);}
+.nc-link{font-size:14px;color:var(--c-text2);}
+.nc-link:hover{color:var(--c-accent);}
+.nc-body{padding:36px;width:100%;}
+.nc-page-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px;gap:16px;flex-wrap:wrap;}
+.nc-title{font-size:22px;font-weight:700;}
+.nc-desc{font-size:13px;color:var(--c-muted);margin-top:4px;}
+.nc-card{background:var(--c-card);border:1px solid var(--c-border);border-radius:12px;box-shadow:0 1px 3px rgba(76,40,14,.08);padding:28px;}
+.nc-btn{display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:.15s;background:none;}
+.nc-btn-primary{background:var(--c-side);color:#fff3d2;}
+.nc-btn-primary:hover{background:#4f2b13;}
+.nc-btn-default{background:#fff;border:1px solid #c7ae86;color:var(--c-text2);}
+.nc-btn-default:hover{background:var(--c-card-dark);}
+.nc-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px;}
+.nc-form-grid .full{grid-column:1 / -1;}
+.nc-label{display:block;font-size:13px;font-weight:600;margin-bottom:7px;color:var(--c-text);}
+.nc-label .req{color:var(--c-danger);margin-left:2px;}
+.nc-input,.nc-textarea{width:100%;padding:10px 12px;border:1px solid var(--c-border);border-radius:8px;background:#f1e7d3;font-size:14px;outline:none;color:var(--c-text);font-family:inherit;}
+.nc-input:focus,.nc-textarea:focus{border-color:var(--c-accent);background:#fff;}
+.nc-textarea{min-height:116px;resize:vertical;line-height:1.7;}
+.nc-field-error{border-color:var(--c-danger)!important;background:#fff8f6!important;}
+.nc-section-title{font-size:15px;font-weight:700;color:var(--c-side);margin:6px 0 14px;padding-left:10px;border-left:4px solid var(--c-accent2);}
+.nc-upload-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:6px;}
+.nc-upload{border:1px dashed var(--c-border);border-radius:10px;background:#f7eedb;padding:12px;text-align:center;}
+.nc-upload:hover{border-color:var(--c-accent2);background:var(--c-card-dark);}
+.nc-upload input[type=file]{display:none;}
+.nc-upload-label{display:block;cursor:pointer;font-size:13px;color:var(--c-text2);font-weight:600;}
+.nc-upload img{width:100%;height:130px;object-fit:cover;border-radius:8px;margin-bottom:8px;background:#eee2cc;}
+.nc-upload .ph{height:130px;border-radius:8px;background:#eee2cc;display:flex;align-items:center;justify-content:center;color:var(--c-muted);font-size:12px;margin-bottom:8px;}
+.nc-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:26px;padding-top:18px;border-top:1px solid var(--c-border);}
+.nc-tip{font-size:12px;color:var(--c-muted);margin-top:10px;}
+@media(max-width:900px){.nc-form-grid{grid-template-columns:1fr;}.nc-upload-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="nc-layout">
+  <aside class="nc-side">
+    <a class="nc-brand" href="index"><span class="nc-brand-icon"><iconify-icon icon="lucide:landmark"></iconify-icon></span><span><span class="nc-brand-name">南城遗址</span><span class="nc-brand-sub">数据管理平台</span></span></a>
+    <nav class="nc-nav">
+      <a href="index"><iconify-icon icon="lucide:house"></iconify-icon>数据总览</a>
+      <a href="excavation-list"><iconify-icon icon="lucide:layers-3"></iconify-icon>探方数据管理</a>
+      <a href="relic-list"><iconify-icon icon="lucide:archive"></iconify-icon>遗迹数据管理</a>
+      <a class="active" href="diary-management"><iconify-icon icon="lucide:notebook-pen"></iconify-icon>发掘日记管理</a>
+      <a href="ai-workbench"><iconify-icon icon="lucide:bot"></iconify-icon>AI工作台</a>
+      <a id="nav-approval" href="message-center"><iconify-icon icon="lucide:clipboard-check"></iconify-icon>审批中心<span class="nc-nav-badge" id="nav-pending-count" style="display:none"></span></a>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='4'){document.getElementById('nav-approval').style.display='none';}}catch(e){}</script>
+
+      <details class="nc-nav-group" id="nav-report" style="border-radius:8px;display:none;">
+        <summary><iconify-icon icon="lucide:file-bar-chart-2"></iconify-icon>数据报表</summary>
+        <a href="trench-report" class="nc-nav-sub">探方基本数据</a>
+      </details>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-report').style.display='';}}catch(e){}</script>
+      <details class="nc-nav-group" id="nav-student-group" style="border-radius:8px;display:none;">
+        <summary><iconify-icon icon="lucide:users"></iconify-icon>人员管理</summary>
+        <a href="student-management" class="nc-nav-sub">人员列表</a>
+        <a href="user-org" class="nc-nav-sub">人员架构</a>
+      </details>
+      <script>try{if(localStorage.getItem('nanchenCurrentRole')==='1'){document.getElementById('nav-student-group').style.display='';}}catch(e){}</script>
+    </nav>
+    <div class="nc-side-foot">南城遗址 · 发掘项目</div>
+  </aside>
+  <div class="nc-main">
+    <header class="nc-header">
+      <div><div class="nc-header-sub">南城遗址 · 发掘项目</div><div class="nc-header-title">郑州大学考古文化遗产学院</div></div>
+      <div class="nc-header-right"><span class="nc-user" id="current-user">nanchen-team</span><a class="nc-link" href="/ncyz/user/logout" onclick="localStorage.removeItem('nanchenCurrentUser')">退出</a></div>
+    </header>
+    <div class="nc-body">
+      <div class="nc-page-head">
+        <div><div class="nc-title">新增日记</div><div class="nc-desc">按模块记录当日田野工作，最多可附加 3 张现场照片</div></div>
+        <button class="nc-btn nc-btn-default" onclick="location.href='diary-management'"><iconify-icon icon="lucide:arrow-left"></iconify-icon>返回日记管理</button>
+      </div>
+      <form id="diary-create-form" class="nc-card" onsubmit="return false;">
+        <div class="nc-form-grid">
+          <div><label class="nc-label">日记日期<span class="req">*</span></label><input class="nc-input" name="diaryDate" type="date" required></div>
+          <div><label class="nc-label">天气<span class="req">*</span></label><select class="nc-input" name="weather">
+            <option value="">请选择天气</option><option>晴</option><option>多云</option><option>阴</option><option>小雨</option><option>中雨</option><option>大雨</option><option>雷阵雨</option><option>雪</option><option>雾</option><option>霾</option><option>沙尘</option><option>其他</option>
+          </select></div>
+        </div>
+
+        <div class="nc-section-title" style="margin-top:26px;">工作记录</div>
+        <div class="nc-form-grid">
+          <div><label class="nc-label">探方发掘进度</label><textarea class="nc-textarea" name="excavationProgress" placeholder="记录各探方当日发掘推进情况"></textarea></div>
+          <div><label class="nc-label">层位关系及现象分析</label><textarea class="nc-textarea" name="stratigraphyAnalysis" placeholder="记录层位关系、遗迹现象及初步判断"></textarea></div>
+          <div><label class="nc-label">遗迹清理情况</label><textarea class="nc-textarea" name="relicClearance" placeholder="记录遗迹清理范围、方法与结果"></textarea></div>
+          <div><label class="nc-label">样品采集情况</label><textarea class="nc-textarea" name="sampleCollection" placeholder="记录采集样品编号、位置与数量"></textarea></div>
+          <div><label class="nc-label">记录完成情况</label><textarea class="nc-textarea" name="recordCompletion" placeholder="记录绘图、拍照、文字等资料完成情况"></textarea></div>
+          <div><label class="nc-label">用工状况</label><textarea class="nc-textarea" name="laborStatus" placeholder="记录当日人员分工与用工情况"></textarea></div>
+          <div class="full"><label class="nc-label">其他说明</label><textarea class="nc-textarea" name="otherRemarks" placeholder="其他需要补充说明的事项"></textarea></div>
+        </div>
+
+        <div class="nc-section-title" style="margin-top:26px;">图片附件</div>
+        <div class="nc-upload-grid">
+          <div class="nc-upload"><div class="ph">图片 1</div><img id="preview1" style="display:none;" alt="图片1预览"><label class="nc-upload-label" for="image1">选择图片 1</label><input id="image1" name="image1" type="file" accept="image/*" data-index="1"></div>
+          <div class="nc-upload"><div class="ph">图片 2</div><img id="preview2" style="display:none;" alt="图片2预览"><label class="nc-upload-label" for="image2">选择图片 2</label><input id="image2" name="image2" type="file" accept="image/*" data-index="2"></div>
+          <div class="nc-upload"><div class="ph">图片 3</div><img id="preview3" style="display:none;" alt="图片3预览"><label class="nc-upload-label" for="image3">选择图片 3</label><input id="image3" name="image3" type="file" accept="image/*" data-index="3"></div>
+        </div>
+        <div class="nc-tip">支持 JPG / PNG / GIF / WEBP，单张不超过 20MB；至少填写一个模块内容方可保存。</div>
+
+        <div class="nc-actions">
+          <button type="button" class="nc-btn nc-btn-default" onclick="location.href='diary-management'">取消</button>
+          <button type="button" class="nc-btn nc-btn-default" onclick="submitDiary(false)"><iconify-icon icon="lucide:save"></iconify-icon>保存</button>
+          <button type="button" class="nc-btn nc-btn-primary" onclick="submitDiary(true)"><iconify-icon icon="lucide:send"></iconify-icon>提交并审核</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<script src="lib/layui.js"></script>
+<script src="lib/nav-badge.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let layer=null;
+layui.use(['layer'],function(){
+  layer=layui.layer;
+  try{const u=JSON.parse(localStorage.getItem('nanchenCurrentUser')||'{}');$('current-user').textContent=u.userName||'nanchen-team';}catch(e){}
+  const d=new Date().toISOString().slice(0,10);
+  document.querySelector('#diary-create-form [name=diaryDate]').value=d;
+});
+const MODULES=['excavationProgress','stratigraphyAnalysis','relicClearance','sampleCollection','recordCompletion','laborStatus','otherRemarks'];
+document.querySelectorAll('.nc-upload input[type=file]').forEach(function(input){
+  input.addEventListener('change',function(){
+    const i=input.getAttribute('data-index');
+    const img=$('preview'+i), ph=img.previousElementSibling;
+    if(!input.files||!input.files[0]){img.style.display='none';ph.style.display='flex';return;}
+    if(input.files[0].size>20*1024*1024){
+      input.value='';img.style.display='none';ph.style.display='flex';
+      if(layer)layer.msg('单张图片不能超过 20MB',{icon:2});
+      return;
+    }
+    const url=URL.createObjectURL(input.files[0]);
+    img.src=url;img.style.display='block';ph.style.display='none';
+  });
+});
+function submitDiary(submitFlag){
+  const form=$('diary-create-form');
+  const dateEl=form.elements.diaryDate, weatherEl=form.elements.weather;
+  dateEl.classList.remove('nc-field-error');weatherEl.classList.remove('nc-field-error');
+  MODULES.forEach(function(n){form.elements[n].classList.remove('nc-field-error');});
+  if(!dateEl.value){dateEl.classList.add('nc-field-error');if(layer)layer.msg('请选择日记日期',{icon:2});dateEl.focus();return;}
+  if(!weatherEl.value){weatherEl.classList.add('nc-field-error');if(layer)layer.msg('请选择天气',{icon:2});weatherEl.focus();return;}
+  let filled=false;
+  MODULES.forEach(function(n){const el=form.elements[n];if(el.value.trim())filled=true;});
+  if(!filled){form.elements.excavationProgress.classList.add('nc-field-error');if(layer)layer.msg('请至少填写一个模块内容',{icon:2});form.elements.excavationProgress.focus();return;}
+  const fd=new FormData(form);
+  fd.set('submit',submitFlag?'true':'false');
+  const loading=layer?layer.load(1,{shade:0.2}):null;
+  fetch('/ncyz/diary/addDiaryDetailed',{method:'POST',credentials:'include',body:fd})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(res){
+      if(loading)layer.close(loading);
+      if(res&&res.code==='00000'){
+        if(layer)layer.msg(submitFlag?'日记已提交并送审':'日记已保存',{icon:1});
+        setTimeout(function(){location.href='diary-management';},600);
+      }else{if(layer)layer.msg((res&&res.message)||'保存失败',{icon:2});}
+    })
+    .catch(function(err){if(loading)layer.close(loading);if(layer)layer.msg('保存失败：'+err.message,{icon:2});});
+}
+</script>
+</body>
+</html>
