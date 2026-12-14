@@ -150,7 +150,7 @@ const $=id=>document.getElementById(id);
 let layer=null;
 layui.use(['layer'],function(){
   layer=layui.layer;
-  try{const u=JSON.parse(localStorage.getItem('nanchenCurrentUser')||'{}');$('current-user').textContent=u.userName||'nanchen-team';}catch(e){}
+  try{$('current-user').textContent=localStorage.getItem('nanchenCurrentUser')||'nanchen-team';}catch(e){}
   const d=new Date().toISOString().slice(0,10);
   document.querySelector('#diary-create-form [name=diaryDate]').value=d;
 });
