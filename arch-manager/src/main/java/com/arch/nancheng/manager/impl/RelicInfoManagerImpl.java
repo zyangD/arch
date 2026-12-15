@@ -462,6 +462,26 @@ public class RelicInfoManagerImpl implements RelicInfoManager {
     }
 
     /**
+     * 从原始文件名中提取扩展名（含点）；缺失或异常时默认返回 ".docx"（统计表均为 Word 文档）。
+     *
+     * @param fileName 原始文件名（可为 null）
+     * @return 形如 ".docx"/".xlsx" 的扩展名后缀
+     */
+    private static String statsTableExtension(String fileName) {
+        if (fileName != null) {
+            String name = fileName.trim();
+            int dot = name.lastIndexOf('.');
+            if (dot > 0 && dot < name.length() - 1) {
+                String ext = name.substring(dot).toLowerCase();
+                if (ext.matches("\\.[a-z0-9]{1,10}")) {
+                    return ext;
+                }
+            }
+        }
+        return ".docx";
+    }
+
+    /**
      * 将遗迹附件按"遗迹编号 / 附件类型"两级目录写入 ZIP 输出流。
      * <p>条目路径形如 {@code 遗迹编号/附件类型中文名/文件名}；文件名使用原始文件名（同名冲突时追加序号）。
      * 附件文件从磁盘按 fileUrl 末段解析后流式写入，避免整包加载进内存。磁盘缺失的文件自动跳过。</p>
@@ -528,6 +548,13 @@ public class RelicInfoManagerImpl implements RelicInfoManager {
                 String rawName = (att.getFileName() == null || att.getFileName().trim().isEmpty())
                         ? (att.getDbId() != null ? att.getDbId() : "file")
                         : att.getFileName().trim();
+                // 3.1 统计表附件（陶片数量/陶片重量/器型统计表）：重命名为「遗迹编号+统计表名」，
+                //     避免原始文件名携带其他探方/遗迹标识造成误导（如导出 H398 压缩包内却是 M25xxx.docx）
+                if (typeEnum == RelicAttachmentTypeEnum.POTTERY_COUNT
+                        || typeEnum == RelicAttachmentTypeEnum.POTTERY_WEIGHT
+                        || typeEnum == RelicAttachmentTypeEnum.POTTERY_TYPE_STATISTICS) {
+                    rawName = relicCode + typeName + "表" + statsTableExtension(att.getFileName());
+                }
                 String entryName = uniqueEntryName(usedEntries,
                         dirBuilder + "/" + sanitizeZipName(rawName));
                 // 4. 解析磁盘文件

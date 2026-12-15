@@ -187,6 +187,29 @@ public class DataPermissionService {
     }
 
     /**
+     * 校验当前用户是否可查看指定探方的数据（统计表下载等只读操作）。
+     * <p>只做可见性判定，不做编辑权限与审批状态锁判定，因此只读角色也能导出其可见范围内的数据。</p>
+     *
+     * @param session    会话（含当前登录用户）
+     * @param trenchCode 探方编号
+     */
+    public void assertCanViewTrench(HttpSession session, String trenchCode) {
+        UserInfoDO user = currentUser(session);
+        if (user == null) {
+            throw new ClientException("未登录或会话已失效");
+        }
+        String leaderCode = trenchInfoManager.getLeaderCodeByTrenchCode(trenchCode);
+        if (leaderCode == null || leaderCode.trim().isEmpty()) {
+            // 无归属信息（历史数据）：不做限制，交由业务层处理
+            return;
+        }
+        List<String> visibleCodes = getVisibleUserCodes(session);
+        if (!visibleCodes.contains(leaderCode.trim())) {
+            throw new ClientException("无权查看该探方的数据");
+        }
+    }
+
+    /**
      * 校验当前用户是否可编辑指定遗迹（按所属探方编号解析归属人）。
      *
      * @param session    会话（含当前登录用户）
