@@ -9,6 +9,7 @@ import com.arch.nancheng.domain.relic.RelicInfoVO;
 
 import java.io.OutputStream;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.zip.ZipOutputStream;
 
@@ -238,6 +239,20 @@ public interface RelicInfoManager {
      * @return 实际成功写入 ZIP 的附件条目数（Excel 不计入；磁盘缺失被跳过的条目不计入）
      */
     int exportCombinedZip(List<RelicInfoVO> relics, List<RelicAttachmentDO> attachments, OutputStream out);
+
+    /**
+     * 组合导出（含动态生成的采集资料统计表文档）：与 {@link #exportCombinedZip(List, List, OutputStream)} 一致，
+     * 但统计表文档由 service 层从数据库实时生成后以 {@code entryName -> 字节} 形式传入，
+     * 写入 {@code 遗迹编号/统计表/} 目录，取代原上传的原始统计表附件。
+     *
+     * @param relics      遗迹 VO 列表
+     * @param attachments 附件记录列表
+     * @param statDocs    动态生成的统计表文档（key=ZIP 内相对路径，value=文件字节），可为空
+     * @param out         目标输出流
+     * @return 实际成功写入 ZIP 的附件条目数（统计表文档与顶层 Excel 不计入）
+     */
+    int exportCombinedZip(List<RelicInfoVO> relics, List<RelicAttachmentDO> attachments,
+                          Map<String, byte[]> statDocs, OutputStream out);
 
     /**
      * 按年代（ERA）分组统计未删除遗迹的数量构成

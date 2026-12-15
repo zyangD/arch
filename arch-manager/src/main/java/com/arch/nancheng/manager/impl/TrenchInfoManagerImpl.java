@@ -380,7 +380,9 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
     }
 
     // ============ 影像资料导出文件夹命名（与前端 square-edit.html 的 mediaFileTypes / photoSubTypes / drawingSubTypes 保持一致） ============
-    /** 影像资料父文件夹名：fileType → 文件夹名（照片/绘图 复用 UI tab 标签；视频/三维建模沿用原类型名） */
+    /** 影像类附件在 ZIP 中的统一父文件夹名（照片/绘图/视频/三维建模都归入其下） */
+    private static final String MEDIA_ROOT_NAME = "影像资料";
+    /** 影像资料子文件夹名：fileType → 文件夹名（照片/绘图 复用 UI tab 标签；视频/三维建模沿用原类型名） */
     private static final Map<Integer, String> MEDIA_PARENT_NAME = new HashMap<>();
     static {
         MEDIA_PARENT_NAME.put(6, "照片");
@@ -426,10 +428,11 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
 
     /**
      * 计算单个探方附件在 ZIP 中的条目路径。
-     * <p>结构：{@code 探方编号 / 父文件夹 / [子分类] / 文件名}。
-     * 其中：照片(fileType=6)、绘图(fileType=7) 以"照片/绘图"为父文件夹，并额外按子分类（四壁照/电子版等）建子文件夹；
-     * 视频(fileType=8)、三维建模(fileType=9) 以类型名为父文件夹、无子分类；
-     * 其余（发掘记录等文档类型）沿用附件类型中文名为父文件夹。子分类未知时归入"其他"。</p>
+     * <p>结构：{@code 探方编号 / [影像资料] / 父文件夹 / [子分类] / 文件名}。
+     * 影像类（照片6/绘图7/视频8/三维建模9）统一置于"影像资料"文件夹下：
+     * 照片、绘图以"照片/绘图"为父文件夹并额外按子分类（四壁照/电子版等）建子文件夹；
+     * 视频、三维建模以类型名为父文件夹、无子分类；
+     * 其余（发掘记录等文档类型）不使用"影像资料"层级，直接以附件类型中文名为父文件夹。子分类未知时归入"其他"。</p>
      *
      * @param att         附件记录（需含 trenchCode / fileType / subType / fileName / dbId）
      * @param usedEntries 已占用条目名集合（用于文件名冲突去重）
@@ -444,7 +447,8 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
         String parent;
         String sub = null;
         boolean hasSub = false;
-        if (MEDIA_PARENT_NAME.containsKey(fileType)) {
+        boolean isMedia = MEDIA_PARENT_NAME.containsKey(fileType);
+        if (isMedia) {
             parent = MEDIA_PARENT_NAME.get(fileType);
             if (fileType == 6) {            // 照片：按 photoSubTypes 建子文件夹
                 hasSub = true;
@@ -471,8 +475,12 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
                 || fileType == AttachmentTypeEnum.ARTIFACT_STATISTICS.getCode()) {
             rawName = trenchCode + parent + statsTableExtension(att.getFileName());
         }
-        StringBuilder path = new StringBuilder(sanitizeZipName(trenchCode))
-                .append("/").append(sanitizeZipName(parent));
+        StringBuilder path = new StringBuilder(sanitizeZipName(trenchCode));
+        // 影像类统一置于"影像资料"文件夹下
+        if (isMedia) {
+            path.append("/").append(sanitizeZipName(MEDIA_ROOT_NAME));
+        }
+        path.append("/").append(sanitizeZipName(parent));
         if (hasSub) {
             path.append("/").append(sanitizeZipName(sub));
         }
@@ -482,8 +490,8 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
 
     /**
      * 将探方附件按"探方编号 / 父文件夹 / [子分类]"目录写入 ZIP 输出流。
-     * <p>条目路径形如 {@code 探方编号/照片/四壁照/文件名}（照片、绘图带子分类）或 {@code 探方编号/视频影像资料/文件名}（视频、三维建模无子分类）；
-     * 文件名使用原始文件名（同名冲突时追加序号）。
+     * <p>影像类条目路径形如 {@code 探方编号/影像资料/照片/四壁照/文件名}（照片、绘图带子分类）或 {@code 探方编号/影像资料/视频影像资料/文件名}（视频、三维建模无子分类）；
+     * 其余文档类条目路径形如 {@code 探方编号/发掘记录/文件名}。文件名使用原始文件名（同名冲突时追加序号）。
      * 附件文件从磁盘按 fileUrl 末段解析后流式写入，避免整包加载进内存。磁盘缺失的文件自动跳过。</p>
      *
      * @param attachments 探方附件记录列表
@@ -543,8 +551,8 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
 
     /**
      * 将探方附件条目追加写入【已打开】的 ZIP 输出流（不创建、不 finish/close ZOS，由调用方控制）。
-     * <p>条目路径形如 {@code 探方编号/照片/四壁照/文件名}（照片、绘图带子分类）或 {@code 探方编号/视频影像资料/文件名}（视频、三维建模无子分类）；
-     * 文件名使用原始文件名（同名冲突时追加序号）。
+     * <p>影像类条目路径形如 {@code 探方编号/影像资料/照片/四壁照/文件名}（照片、绘图带子分类）或 {@code 探方编号/影像资料/视频影像资料/文件名}（视频、三维建模无子分类）；
+     * 其余文档类条目路径形如 {@code 探方编号/发掘记录/文件名}。文件名使用原始文件名（同名冲突时追加序号）。
      * 附件文件从磁盘按 fileUrl 末段解析后流式写入；磁盘缺失的文件自动跳过。</p>
      *
      * @param attachments 探方附件记录列表
@@ -600,17 +608,301 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
     }
 
     /**
-     * 组合导出：将探方基本信息 Excel（多 sheet）与各探方附件打包为单个 ZIP。
-     * <p>ZIP 顶层固定写入 Excel 文件「探方数据_YYYYMMDD.xls」（即原"导出"按钮产出的探方基本信息表）；
-     * 随后将各探方附件按 {@code 探方编号/父文件夹/[子分类]/文件名} 目录追加进同一压缩包（照片、绘图带子分类，视频、三维建模无子分类）。</p>
+     * 行式登记模块（9 个）名称，按前端 square-edit.html 的 modules 顺序，不含 4 个文档型统计表模块。
+     */
+    private static final String[] REG_MODULE_NAMES = {
+            "小件登记", "陶片、石块登记", "人骨登记", "兽骨登记", "土样、植硅石登记",
+            "炭样登记", "绘图登记", "摄影登记", "RTK数据"
+    };
+
+    /**
+     * 组合导出时，将行式登记模块（9 个）按探方生成 SpreadsheetML Excel，写入 {@code 探方编号/登记模块/模块名.xls}。
+     * <p>仅对存在数据的模块生成文件，避免产出大量空表。数据口径与前端「导出数据项」一致：
+     * 小件/绘图/摄影/RTK 取各自独立列表；陶片石块(1,2)/人骨(3)/兽骨(4)/土样植硅石(5,7)/炭样(6) 从通用登记按 regType 过滤。</p>
      *
-     * @param details     探方详情 VO 列表（用于生成顶层 Excel，可为空——此时 Excel 仅含表头）
+     * @param details     探方详情列表（含各登记数据）
+     * @param zos         已打开的 ZipOutputStream
+     * @param usedEntries 已占用条目名集合（共享去重）
+     * @return 实际写入的登记模块 Excel 文件数（非附件，不计入附件 skipped 统计）
+     */
+    private int appendRegisterModuleEntries(List<TrenchInfoDetailVO> details, ZipOutputStream zos, Set<String> usedEntries)
+            throws IOException {
+        if (details == null || details.isEmpty()) {
+            return 0;
+        }
+        int written = 0;
+        for (TrenchInfoDetailVO d : details) {
+            if (d == null) {
+                continue;
+            }
+            TrenchInfoVO t = d.getTrenchInfo();
+            String tc = (t != null && t.getTrenchCode() != null && !t.getTrenchCode().trim().isEmpty())
+                    ? t.getTrenchCode().trim() : "未知探方";
+            for (String module : REG_MODULE_NAMES) {
+                List<String[]> rows = buildRegisterModuleRows(d, module);
+                if (rows.isEmpty()) {
+                    continue;
+                }
+                String[] headers = regModuleHeaders(module);
+                String xml = buildSingleSheetExcel(module, headers, rows);
+                String entryName = uniqueEntryName(usedEntries,
+                        sanitizeZipName(tc) + "/登记模块/" + sanitizeZipName(module) + ".xls");
+                zos.putNextEntry(new ZipEntry(entryName));
+                zos.write(xml.getBytes(StandardCharsets.UTF_8));
+                zos.closeEntry();
+                written++;
+            }
+        }
+        return written;
+    }
+
+    /**
+     * 生成单个登记模块的数据行（列顺序与 {@link #regModuleHeaders(String)} 一一对应）。
+     */
+    private List<String[]> buildRegisterModuleRows(TrenchInfoDetailVO d, String module) {
+        List<String[]> rows = new ArrayList<>();
+        switch (module) {
+            case "小件登记": {
+                if (d.getSmallFindRegisters() != null) {
+                    for (TrenchSmallFindRegisterVO r : d.getSmallFindRegisters()) {
+                        rows.add(new String[]{
+                                val(r.getFindCode()), val(r.getArtifactName()),
+                                TEXTURE_MAP.getOrDefault(r.getTexture(), val(r.getTexture())),
+                                val(r.getQuantity()), val(r.getRtkCode()),
+                                val(r.getCoordWest()), val(r.getCoordSouth()), val(r.getCoordDepth()),
+                                val(r.getRecordDate()), val(r.getRemark())
+                        });
+                    }
+                }
+                break;
+            }
+            case "陶片、石块登记": {
+                rows.addAll(regModuleRows(d.getRegisters(), new int[]{1, 2},
+                        new String[]{"regCode", "sampleUnit", "sampleName", "quantity", "collector", "startDate", "endDate", "remark"}));
+                break;
+            }
+            case "人骨登记": {
+                rows.addAll(regModuleRows(d.getRegisters(), new int[]{3},
+                        new String[]{"regCode", "sampleUnit", "quantity", "collector", "startDate", "remark"}));
+                break;
+            }
+            case "兽骨登记": {
+                rows.addAll(regModuleRows(d.getRegisters(), new int[]{4},
+                        new String[]{"regCode", "sampleUnit", "quantity", "collector", "startDate", "endDate", "remark"}));
+                break;
+            }
+            case "土样、植硅石登记": {
+                rows.addAll(regModuleRows(d.getRegisters(), new int[]{5, 7},
+                        new String[]{"regCode", "sampleUnit", "sampleName", "quantity", "collector", "startDate", "remark"}));
+                break;
+            }
+            case "炭样登记": {
+                rows.addAll(regModuleRows(d.getRegisters(), new int[]{6},
+                        new String[]{"regCode", "sampleUnit", "sampleName", "quantity", "collector", "startDate", "remark"}));
+                break;
+            }
+            case "绘图登记": {
+                if (d.getDrawingRegisters() != null) {
+                    for (TrenchDrawingRegisterVO r : d.getDrawingRegisters()) {
+                        rows.add(new String[]{
+                                val(r.getDrawingType()), val(r.getDrawingCode()), val(r.getDrawingName()),
+                                val(r.getScale()), val(r.getDrawingTime()), val(r.getDrawingMethod()),
+                                val(r.getDraftsman()), val(r.getRemark())
+                        });
+                    }
+                }
+                break;
+            }
+            case "摄影登记": {
+                if (d.getPhotographRegisters() != null) {
+                    for (TrenchPhotographRegisterVO r : d.getPhotographRegisters()) {
+                        rows.add(new String[]{
+                                val(r.getPhotoContent()), val(r.getCameraType()), val(r.getPhotoCode()),
+                                val(r.getPhotoDir()), val(r.getWeather()), val(r.getShootTime()),
+                                val(r.getPhotographer()), val(r.getRemark())
+                        });
+                    }
+                }
+                break;
+            }
+            case "RTK数据": {
+                if (d.getRtkRegisters() != null) {
+                    for (TrenchRtkRegisterVO r : d.getRtkRegisters()) {
+                        rows.add(new String[]{
+                                val(r.getRelatedCode()), val(r.getOpenLayer()), val(r.getCoord()),
+                                val(r.getPointName()), val(r.getRecordTime()), val(r.getRemark())
+                        });
+                    }
+                }
+                break;
+            }
+            default:
+                break;
+        }
+        return rows;
+    }
+
+    /**
+     * 从通用登记列表按 regType 过滤并抽取指定字段（供陶片石块/人骨/兽骨/土样植硅石/炭样模块复用）。
+     */
+    private List<String[]> regModuleRows(List<TrenchRegisterVO> registers, int[] regTypes, String[] fields) {
+        List<String[]> rows = new ArrayList<>();
+        if (registers == null) {
+            return rows;
+        }
+        for (TrenchRegisterVO r : registers) {
+            if (r == null || r.getRegType() == null) {
+                continue;
+            }
+            boolean matched = false;
+            for (int type : regTypes) {
+                if (r.getRegType() == type) {
+                    matched = true;
+                    break;
+                }
+            }
+            if (!matched) {
+                continue;
+            }
+            String[] row = new String[fields.length];
+            for (int i = 0; i < fields.length; i++) {
+                row[i] = regFieldValue(r, fields[i]);
+            }
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    private String regFieldValue(TrenchRegisterVO r, String field) {
+        switch (field) {
+            case "regCode": return val(r.getRegCode());
+            case "sampleUnit": return val(r.getSampleUnit());
+            case "sampleName": return val(r.getSampleName());
+            case "quantity": return val(r.getQuantity());
+            case "collector": return val(r.getCollector());
+            case "startDate": return val(r.getStartDate());
+            case "endDate": return val(r.getEndDate());
+            case "remark": return val(r.getRemark());
+            default: return "";
+        }
+    }
+
+    /**
+     * 登记模块表头（与前端 square-edit.html 的 headers 去掉「序号/操作」后一致）。
+     */
+    private String[] regModuleHeaders(String module) {
+        switch (module) {
+            case "小件登记":
+                return new String[]{"出土编号", "器物名称", "质地", "数量", "RTK", "坐标西(米)", "坐标南(米)", "坐标深(米)", "日期", "备注"};
+            case "陶片、石块登记":
+                return new String[]{"编号", "出土单位（位置）", "名称", "数量", "采集者", "起始时间", "结束时间", "备注"};
+            case "人骨登记":
+                return new String[]{"编号", "取样单位（位置）", "数量", "采集者", "日期", "备注"};
+            case "兽骨登记":
+                return new String[]{"编号", "取样单位（位置）", "数量", "采集者", "起始时间", "结束时间", "备注"};
+            case "土样、植硅石登记":
+                return new String[]{"编号", "取样单位（位置）", "名称", "数量", "采集者", "日期", "备注"};
+            case "炭样登记":
+                return new String[]{"编号", "取样单位（位置）", "样本名称", "数量", "采集者", "日期", "备注"};
+            case "绘图登记":
+                return new String[]{"类型", "绘图号", "图名", "比例", "绘图时间", "绘图方式", "绘图人", "备注"};
+            case "摄影登记":
+                return new String[]{"拍摄内容", "相机类型", "摄影号", "拍摄方向", "天气", "时间", "摄影者", "备注"};
+            case "RTK数据":
+                return new String[]{"遗迹号/小件号", "开口层位", "坐标", "名称/修改点位信息", "时间", "备注"};
+            default:
+                return new String[0];
+        }
+    }
+
+    /**
+     * 生成只含一个 Worksheet 的 SpreadsheetML Excel（供登记模块单独导出使用）。
+     */
+    private String buildSingleSheetExcel(String sheetName, String[] headers, List<String[]> rows) {
+        String sheets = sheetXml(sheetName, headers, rows);
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<?mso-application progid=\"Excel.Sheet\"?>\n"
+                + "<Workbook xmlns=\"urn:schemas-microsoft-com:office:spreadsheet\" xmlns:ss=\"urn:schemas-microsoft-com:office:spreadsheet\">"
+                + sheets + "</Workbook>";
+    }
+
+    /**
+     * 组合导出时，将统计表文档（探方附件 fileType=2~5：发掘出土器物登记表/陶片数量统计表/陶片重量统计表/器型统计表）
+     * 写入 {@code 探方编号/统计表/原始文件名}。磁盘缺失的附件自动跳过。
+     *
+     * @return 实际成功写入的统计表附件数
+     */
+    private int appendStatDocEntries(List<TrenchAttachmentDO> attachments, ZipOutputStream zos, Set<String> usedEntries)
+            throws IOException {
+        if (attachments == null || attachments.isEmpty()) {
+            return 0;
+        }
+        int written = 0;
+        for (TrenchAttachmentDO att : attachments) {
+            if (att == null || att.getFileType() == null) {
+                continue;
+            }
+            int fileType = att.getFileType();
+            if (fileType < 2 || fileType > 5) {
+                continue;
+            }
+            String storedName = att.getFileUrl();
+            if (storedName != null) {
+                int slash = storedName.lastIndexOf('/');
+                if (slash >= 0) {
+                    storedName = storedName.substring(slash + 1);
+                }
+            }
+            if (storedName == null || storedName.trim().isEmpty()) {
+                continue;
+            }
+            Path filePath = Paths.get(attachmentUploadPath).resolve(storedName);
+            if (!Files.exists(filePath) || !Files.isRegularFile(filePath)) {
+                continue;
+            }
+            String tc = (att.getTrenchCode() == null || att.getTrenchCode().trim().isEmpty())
+                    ? "未知探方" : att.getTrenchCode().trim();
+            String rawName = (att.getFileName() == null || att.getFileName().trim().isEmpty())
+                    ? (att.getDbId() != null ? att.getDbId() : "file") : att.getFileName().trim();
+            String entryName = uniqueEntryName(usedEntries,
+                    sanitizeZipName(tc) + "/统计表/" + sanitizeZipName(rawName));
+            zos.putNextEntry(new ZipEntry(entryName));
+            try (InputStream in = new BufferedInputStream(Files.newInputStream(filePath))) {
+                byte[] buffer = new byte[8192];
+                int len;
+                while ((len = in.read(buffer)) != -1) {
+                    zos.write(buffer, 0, len);
+                }
+            }
+            zos.closeEntry();
+            written++;
+        }
+        return written;
+    }
+
+    /**
+     * 组合导出：将探方基本信息 Excel（多 sheet）、每个探方的登记模块/统计表文档、以及各探方附件打包为单个 ZIP。
+     * <p>ZIP 结构：
+     * <pre>
+     * 探方数据_YYYYMMDD.xls              顶层汇总表
+     * 探方编号/登记模块/模块名.xls                  该探方 9 个行式登记模块（仅有数据的模块）
+     * 探方编号/统计表/原始文件名                    该探方上传的 4 个统计表文档（ft=2~5）
+     * 探方编号/影像资料/照片/[子分类]/文件名        照片(ft=6)、绘图(ft=7)、视频(ft=8)、三维建模(ft=9)
+     * 探方编号/父文件夹/[子分类]/文件名             其余文档附件（发掘记录等）
+     * </pre>
+     *
+     * @param details     探方详情 VO 列表（用于生成顶层 Excel 与登记模块 Excel，可为空）
      * @param attachments 附件记录列表（可为空）
      * @param out         目标输出流（调用方负责 flush/close）
-     * @return 实际成功写入 ZIP 的附件条目数（Excel 不计入；磁盘缺失被跳过的条目不计入）
+     * @return 实际成功写入 ZIP 的附件条目数（登记模块 Excel 与顶层 Excel 不计入；磁盘缺失被跳过的条目不计入）
      */
     @Override
     public int exportCombinedZip(List<TrenchInfoDetailVO> details, List<TrenchAttachmentDO> attachments, OutputStream out) {
+        return exportCombinedZip(details, attachments, null, out);
+    }
+
+    @Override
+    public int exportCombinedZip(List<TrenchInfoDetailVO> details, List<TrenchAttachmentDO> attachments,
+                                 Map<String, byte[]> statDocs, OutputStream out) {
         Set<String> usedEntries = new HashSet<>();
         ZipOutputStream zos = new ZipOutputStream(out, StandardCharsets.UTF_8);
         try {
@@ -620,14 +912,60 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
             zos.putNextEntry(new ZipEntry(excelEntry));
             zos.write(buildTrenchExcelXml(details).getBytes(StandardCharsets.UTF_8));
             zos.closeEntry();
-            // 2. 各探方附件（沿用"探方编号/父文件夹/[子分类]/文件名"结构，追加到同一压缩包）
-            int written = appendTrenchAttachmentEntries(attachments, zos, usedEntries);
+            // 2. 每个探方的登记模块 Excel（探方编号/登记模块/模块名.xls）
+            appendRegisterModuleEntries(details, zos, usedEntries);
+            // 3. 统计表文档：优先写 service 层动态生成的最新数据；无动态文档时回退为上传的原始附件
+            int statWritten;
+            if (statDocs != null && !statDocs.isEmpty()) {
+                statWritten = writeGeneratedStatDocs(statDocs, zos, usedEntries);
+            } else {
+                statWritten = appendStatDocEntries(attachments, zos, usedEntries);
+            }
+            // 4. 其余附件（排除已归入"统计表"的 ft=2~5，避免重复）
+            List<TrenchAttachmentDO> otherAttachments = new ArrayList<>();
+            if (attachments != null) {
+                for (TrenchAttachmentDO att : attachments) {
+                    if (att == null || att.getFileType() == null) {
+                        continue;
+                    }
+                    int ft = att.getFileType();
+                    if (ft >= 2 && ft <= 5) {
+                        continue;
+                    }
+                    otherAttachments.add(att);
+                }
+            }
+            int otherWritten = appendTrenchAttachmentEntries(otherAttachments, zos, usedEntries);
             zos.finish();
             zos.flush();
-            return written;
+            return statWritten + otherWritten;
         } catch (IOException e) {
             throw new RuntimeException("生成探方组合导出压缩包失败", e);
         }
+    }
+
+    /**
+     * 将 service 层动态生成的统计表文档写入 ZIP（entryName 已含完整相对路径）。
+     *
+     * @param statDocs    entryName -> 文件字节
+     * @param zos         已打开的 ZipOutputStream
+     * @param usedEntries 已占用条目名集合（共享去重）
+     * @return 写入条目数
+     */
+    private int writeGeneratedStatDocs(Map<String, byte[]> statDocs, ZipOutputStream zos, Set<String> usedEntries)
+            throws IOException {
+        int written = 0;
+        for (Map.Entry<String, byte[]> e : statDocs.entrySet()) {
+            if (e.getKey() == null || e.getValue() == null) {
+                continue;
+            }
+            String entryName = uniqueEntryName(usedEntries, e.getKey());
+            zos.putNextEntry(new ZipEntry(entryName));
+            zos.write(e.getValue());
+            zos.closeEntry();
+            written++;
+        }
+        return written;
     }
 
     /**

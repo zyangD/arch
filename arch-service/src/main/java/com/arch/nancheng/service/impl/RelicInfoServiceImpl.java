@@ -11,6 +11,12 @@ import com.arch.nancheng.common.enums.RelicPhotoPhaseEnum;
 import com.arch.nancheng.manager.RelicInfoManager;
 import com.arch.nancheng.service.RelicInfoService;
 import com.arch.nancheng.service.UserInfoService;
+import com.arch.nancheng.service.RelicArtifactCardService;
+import com.arch.nancheng.service.RelicArtifactService;
+import com.arch.nancheng.service.RelicBoneAppraisalService;
+import com.arch.nancheng.service.RelicPotteryCountService;
+import com.arch.nancheng.service.RelicPotteryTypeService;
+import com.arch.nancheng.service.RelicPotteryWeightService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -23,7 +29,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -50,6 +58,19 @@ public class RelicInfoServiceImpl implements RelicInfoService {
 
     @Autowired
     private UserInfoService userService;
+
+    @Autowired
+    private RelicPotteryWeightService relicPotteryWeightService;
+    @Autowired
+    private RelicPotteryCountService relicPotteryCountService;
+    @Autowired
+    private RelicPotteryTypeService relicPotteryTypeService;
+    @Autowired
+    private RelicArtifactService relicArtifactService;
+    @Autowired
+    private RelicBoneAppraisalService relicBoneAppraisalService;
+    @Autowired
+    private RelicArtifactCardService relicArtifactCardService;
 
     /**
      * 分页查询所有遗迹数据
@@ -136,7 +157,69 @@ public class RelicInfoServiceImpl implements RelicInfoService {
      */
     @Override
     public int exportCombinedZip(List<RelicInfoVO> relics, List<RelicAttachmentDO> attachments, OutputStream out) {
-        return relicInfoManager.exportCombinedZip(relics, attachments, out);
+        // 从数据库实时生成每个遗迹的采集资料统计表文档（文件名统一用"遗迹号+表名"，内容为最新数据）
+        Map<String, byte[]> statDocs = new LinkedHashMap<>();
+        if (relics != null) {
+            for (RelicInfoVO relic : relics) {
+                if (relic == null || relic.getRelicCode() == null || relic.getRelicCode().trim().isEmpty()) {
+                    continue;
+                }
+                String code = relic.getRelicCode().trim();
+                String dir = code + "/统计表/";
+                // 陶片重量统计表（无数据跳过，不生成空文件）
+                putStatDoc(statDocs, dir + code + "陶片重量统计表.docx",
+                        () -> notEmpty(relicPotteryWeightService.listByRelicCode(code)),
+                        () -> relicPotteryWeightService.exportStatDocx(code, ""));
+                // 陶片数量统计表（无数据跳过，不生成空文件）
+                putStatDoc(statDocs, dir + code + "陶片数量统计表.docx",
+                        () -> notEmpty(relicPotteryCountService.listByRelicCode(code)),
+                        () -> relicPotteryCountService.exportStatDocx(code, ""));
+                // 器型统计表（无数据跳过，不生成空文件）
+                putStatDoc(statDocs, dir + code + "器型统计表.docx",
+                        () -> notEmpty(relicPotteryTypeService.listByRelicCode(code)),
+                        () -> relicPotteryTypeService.exportStatDocx(code, ""));
+                // 出土器物登记表（无数据跳过，不生成空文件）
+                putStatDoc(statDocs, dir + code + "出土器物登记表.docx",
+                        () -> notEmpty(relicArtifactService.listAll(code)),
+                        () -> relicArtifactService.exportStatDocx(code, "", "", ""));
+                // 器物卡片（无数据跳过，不生成空文件）
+                putStatDoc(statDocs, dir + code + "器物卡片.docx",
+                        () -> notEmpty(relicArtifactCardService.listAll(code)),
+                        () -> relicArtifactCardService.exportStatDocx(code));
+                // 兽骨鉴定表（无数据跳过，不生成空文件）
+                putStatDoc(statDocs, dir + code + "兽骨鉴定表.xlsx",
+                        () -> notEmpty(relicBoneAppraisalService.listAll(code)),
+                        () -> relicBoneAppraisalService.exportStatXlsx(code));
+            }
+        }
+        return relicInfoManager.exportCombinedZip(relics, attachments, statDocs, out);
+    }
+
+    /**
+     * 尝试生成单个统计表文档并放入集合。
+     * <p>先通过 {@code hasData} 判断该遗迹是否存在对应统计数据：无数据则直接跳过，
+     * 从根源上避免导出只有表头、没有数据行的空文件；有数据但生成过程抛异常时同样跳过，
+     * 不影响整体导出。</p>
+     */
+    private void putStatDoc(Map<String, byte[]> statDocs, String entryName,
+                            java.util.function.BooleanSupplier hasData,
+                            java.util.function.Supplier<byte[]> supplier) {
+        try {
+            if (!hasData.getAsBoolean()) {
+                return;
+            }
+            byte[] bytes = supplier.get();
+            if (bytes != null && bytes.length > 0) {
+                statDocs.put(entryName, bytes);
+            }
+        } catch (Exception ignore) {
+            // 该遗迹暂无此类统计数据或生成失败，跳过该文档（与逐条下载时的"暂无数据"表现一致）
+        }
+    }
+
+    /** 集合非空判断（null 或空均视为无数据）。 */
+    private static boolean notEmpty(java.util.Collection<?> c) {
+        return c != null && !c.isEmpty();
     }
 
     /**
@@ -368,6 +451,40 @@ public class RelicInfoServiceImpl implements RelicInfoService {
             throw new IllegalArgumentException("附件主键不能为空");
         }
         return relicInfoManager.getRelicAttachmentById(dbId);
+    }
+
+    @Override
+    public String getLatestAttachmentFileNameByType(String relicCode, Integer fileType) {
+        if (relicCode == null || relicCode.trim().isEmpty() || fileType == null) {
+            return null;
+        }
+        List<RelicAttachmentDO> all = relicInfoManager.selectAttachmentsByRelicCode(relicCode.trim());
+        if (all == null || all.isEmpty()) {
+            return null;
+        }
+        RelicAttachmentDO latest = null;
+        long latestTime = Long.MIN_VALUE;
+        for (RelicAttachmentDO att : all) {
+            if (att == null || !fileType.equals(att.getFileType())) {
+                continue;
+            }
+            // 跳过逻辑删除的记录
+            if (att.getDeleteFlag() != null && att.getDeleteFlag()) {
+                continue;
+            }
+            String name = att.getFileName();
+            if (name == null || name.trim().isEmpty()) {
+                continue;
+            }
+            long t = att.getUploadTime() != null
+                    ? att.getUploadTime().atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                    : (att.getCreateTime() != null ? att.getCreateTime().getTime() : 0L);
+            if (t >= latestTime) {
+                latestTime = t;
+                latest = att;
+            }
+        }
+        return latest != null ? latest.getFileName().trim() : null;
     }
 
     /**

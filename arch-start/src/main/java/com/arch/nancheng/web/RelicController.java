@@ -497,7 +497,8 @@ public class RelicController {
         byte[] bytes = relicPotteryWeightService.exportStatDocx(relicCode, currentUserName());
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "陶片重量统计表.docx"));
+        String dlName = resolveStatDownloadName(relicCode, RelicAttachmentTypeEnum.POTTERY_WEIGHT.getCode(), relicCode + "陶片重量统计表.docx");
+        headers.setContentDispositionFormData("attachment", encodeFileName(dlName));
         headers.setContentLength(bytes.length);
         return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
     }
@@ -595,7 +596,8 @@ public class RelicController {
         byte[] bytes = relicPotteryCountService.exportStatDocx(relicCode, currentUserName());
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "陶片数量统计表.docx"));
+        String dlName = resolveStatDownloadName(relicCode, RelicAttachmentTypeEnum.POTTERY_COUNT.getCode(), relicCode + "陶片数量统计表.docx");
+        headers.setContentDispositionFormData("attachment", encodeFileName(dlName));
         headers.setContentLength(bytes.length);
         return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
     }
@@ -684,7 +686,8 @@ public class RelicController {
         byte[] bytes = relicPotteryTypeService.exportStatDocx(relicCode, currentUserName());
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "陶片器形统计表.docx"));
+        String dlName = resolveStatDownloadName(relicCode, RelicAttachmentTypeEnum.POTTERY_TYPE_STATISTICS.getCode(), relicCode + "陶片器形统计表.docx");
+        headers.setContentDispositionFormData("attachment", encodeFileName(dlName));
         headers.setContentLength(bytes.length);
         return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
     }
@@ -758,7 +761,8 @@ public class RelicController {
         byte[] bytes = relicArtifactService.exportStatDocx(relicCode, location, excavator, excavDate);
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "出土器物登记表.docx"));
+        String dlName = resolveStatDownloadName(relicCode, RelicAttachmentTypeEnum.ARTIFACT_REGISTER.getCode(), relicCode + "出土器物登记表.docx");
+        headers.setContentDispositionFormData("attachment", encodeFileName(dlName));
         headers.setContentLength(bytes.length);
         return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
     }
@@ -848,7 +852,8 @@ public class RelicController {
         byte[] bytes = relicBoneAppraisalService.exportStatXlsx(relicCode);
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "兽骨鉴定表.xlsx"));
+        String dlName = resolveStatDownloadName(relicCode, RelicAttachmentTypeEnum.ANIMAL_BONE_APPRAISAL.getCode(), relicCode + "兽骨鉴定表.xlsx");
+        headers.setContentDispositionFormData("attachment", encodeFileName(dlName));
         headers.setContentLength(bytes.length);
         return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
     }
@@ -919,7 +924,8 @@ public class RelicController {
         byte[] bytes = relicArtifactCardService.exportStatDocx(relicCode);
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-        headers.setContentDispositionFormData("attachment", encodeFileName(relicCode + "器物卡片.docx"));
+        String dlName = resolveStatDownloadName(relicCode, RelicAttachmentTypeEnum.ARTIFACT_CARD.getCode(), relicCode + "器物卡片.docx");
+        headers.setContentDispositionFormData("attachment", encodeFileName(dlName));
         headers.setContentLength(bytes.length);
         return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
     }
@@ -1076,6 +1082,20 @@ public class RelicController {
             return MediaType.APPLICATION_PDF;
         }
         return MediaType.APPLICATION_OCTET_STREAM;
+    }
+
+    /**
+     * 统计表/登记表等下载时的文件名：统一使用「遗迹编号 + 表名」。
+     * <p>下载内容由数据库实时生成，故文件名以当前遗迹号命名，不沿用上传时的原始文件名，
+     * 避免原始文件名携带其他遗迹标识造成误导。</p>
+     *
+     * @param relicCode    遗迹编号
+     * @param fileType     附件类型编码（保留参数以兼容调用点）
+     * @param defaultName  文件名（遗迹编号 + 固定表名）
+     * @return 下载展示用文件名
+     */
+    private String resolveStatDownloadName(String relicCode, Integer fileType, String defaultName) {
+        return defaultName;
     }
 
     /**

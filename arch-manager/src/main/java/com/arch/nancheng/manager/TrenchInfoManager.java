@@ -187,16 +187,30 @@ public interface TrenchInfoManager {
     int appendTrenchAttachmentEntries(List<TrenchAttachmentDO> attachments, ZipOutputStream zos, Set<String> usedEntries);
 
     /**
-     * 组合导出：将探方基本信息 Excel（多 sheet）与各探方附件打包为单个 ZIP。
-     * <p>ZIP 顶层固定写入 Excel 文件「探方数据_YYYYMMDD.xls」（即原"导出"按钮产出的探方基本信息表）；
-     * 随后将各探方附件按 {@code 探方编号/附件类型中文名/文件名} 两级目录追加进同一压缩包。</p>
+     * 组合导出：将探方基本信息 Excel（多 sheet）、每个探方的登记模块/统计表文档与各探方附件打包为单个 ZIP。
+     * <p>ZIP 结构：顶层「探方数据_YYYYMMDD.xls」；每探方 {@code 探方编号/登记模块/模块名.xls}（行式登记模块，仅有数据者）、
+     * {@code 探方编号/统计表/原始文件名}（上传的统计表文档 ft=2~5）；其余附件按 {@code 探方编号/父文件夹/[子分类]/文件名} 追加。</p>
      *
-     * @param details     探方详情 VO 列表（用于生成顶层 Excel，可为空——此时 Excel 仅含表头）
+     * @param details     探方详情 VO 列表（用于生成顶层 Excel 与登记模块 Excel，可为空）
      * @param attachments 附件记录列表（可为空）
      * @param out         目标输出流（调用方负责 flush/close）
-     * @return 实际成功写入 ZIP 的附件条目数（Excel 不计入；磁盘缺失被跳过的条目不计入）
+     * @return 实际成功写入 ZIP 的附件条目数（登记模块 Excel 与顶层 Excel 不计入；磁盘缺失被跳过的条目不计入）
      */
     int exportCombinedZip(List<TrenchInfoDetailVO> details, List<TrenchAttachmentDO> attachments, OutputStream out);
+
+    /**
+     * 组合导出（含动态生成的统计表文档）：与 {@link #exportCombinedZip(List, List, OutputStream)} 一致，
+     * 但统计表文档由 service 层从数据库实时生成后以 {@code entryName -> 字节} 形式传入，
+     * 写入 {@code 探方编号/统计表/} 目录，取代原上传的原始统计表附件（避免"非最新数据"与重复）。
+     *
+     * @param details     探方详情 VO 列表
+     * @param attachments 附件记录列表
+     * @param statDocs    动态生成的统计表文档（key=ZIP 内相对路径，value=文件字节），可为空
+     * @param out         目标输出流
+     * @return 实际成功写入 ZIP 的附件条目数（统计表文档、登记模块 Excel、顶层 Excel 不计入）
+     */
+    int exportCombinedZip(List<TrenchInfoDetailVO> details, List<TrenchAttachmentDO> attachments,
+                          Map<String, byte[]> statDocs, OutputStream out);
 
     /**
      * 逻辑删除探方附件记录（将删除标志位置为 1）

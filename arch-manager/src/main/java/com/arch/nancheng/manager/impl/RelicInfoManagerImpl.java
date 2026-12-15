@@ -27,9 +27,12 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
@@ -68,6 +71,11 @@ public class RelicInfoManagerImpl implements RelicInfoManager {
      */
     @Value("${relic.attachment.upload-path}")
     private String attachmentUploadPath;
+
+    /**
+     * 影像类附件在 ZIP 导出中的统一父文件夹名（照片/绘图影像/三维影像/视频影像都归入其下）
+     */
+    private static final String MEDIA_ROOT_NAME = "影像资料";
 
     /**
      * 分页查询所有遗迹数据
@@ -511,8 +519,9 @@ public class RelicInfoManagerImpl implements RelicInfoManager {
 
     /**
      * 将遗迹附件条目追加写入【已打开】的 ZIP 输出流（不创建、不 finish/close ZOS，由调用方控制）。
-     * <p>条目路径形如 {@code 遗迹编号/附件类型中文名/文件名}；文件名使用原始文件名（同名冲突时追加序号）。
-     * 附件文件从磁盘按 fileUrl 末段解析后流式写入。磁盘缺失的文件自动跳过。</p>
+     * <p>文档类条目路径形如 {@code 遗迹编号/附件类型中文名/文件名}；影像类（照片/绘图影像/三维影像/视频影像）
+     * 统一置于 {@code 遗迹编号/影像资料/类型中文名/[阶段]/文件名} 下（照片带发掘阶段子目录）。
+     * 文件名使用原始文件名（同名冲突时追加序号）。附件文件从磁盘按 fileUrl 末段解析后流式写入。磁盘缺失的文件自动跳过。</p>
      *
      * @param attachments 遗迹附件记录列表
      * @param zos         已打开的 ZipOutputStream
@@ -536,9 +545,14 @@ public class RelicInfoManagerImpl implements RelicInfoManager {
                 // 2. 二级目录：附件类型中文名（映射失败时使用"其他"）
                 RelicAttachmentTypeEnum typeEnum = RelicAttachmentTypeEnum.getByCode(att.getFileType());
                 String typeName = typeEnum != null ? typeEnum.getTypeName() : "其他";
-                StringBuilder dirBuilder = new StringBuilder(sanitizeZipName(relicCode))
-                        .append("/").append(sanitizeZipName(typeName));
-                // 2.1 照片（FILE_TYPE=9）按发掘阶段追加三级目录：遗迹编号/照片/阶段/文件名；
+                StringBuilder dirBuilder = new StringBuilder(sanitizeZipName(relicCode));
+                // 2.0 影像类（FILE_TYPE 9~12：照片/绘图影像/三维影像/视频影像）统一置于"影像资料"文件夹下
+                boolean isMedia = typeEnum != null && typeEnum.getCode() != null && typeEnum.getCode() >= 9;
+                if (isMedia) {
+                    dirBuilder.append("/").append(sanitizeZipName(MEDIA_ROOT_NAME));
+                }
+                dirBuilder.append("/").append(sanitizeZipName(typeName));
+                // 2.1 照片（FILE_TYPE=9）按发掘阶段追加子目录：.../影像资料/照片/阶段/文件名；
                 //     阶段缺失（历史数据）时归入"未分类"
                 if (typeEnum == RelicAttachmentTypeEnum.IMAGE_MATERIAL && att.getSubType() != null) {
                     RelicPhotoPhaseEnum phase = RelicPhotoPhaseEnum.getByCode(att.getSubType());
@@ -603,6 +617,12 @@ public class RelicInfoManagerImpl implements RelicInfoManager {
      */
     @Override
     public int exportCombinedZip(List<RelicInfoVO> relics, List<RelicAttachmentDO> attachments, OutputStream out) {
+        return exportCombinedZip(relics, attachments, null, out);
+    }
+
+    @Override
+    public int exportCombinedZip(List<RelicInfoVO> relics, List<RelicAttachmentDO> attachments,
+                                 Map<String, byte[]> statDocs, OutputStream out) {
         Set<String> usedEntries = new HashSet<>();
         ZipOutputStream zos = new ZipOutputStream(out, StandardCharsets.UTF_8);
         try {
@@ -612,11 +632,37 @@ public class RelicInfoManagerImpl implements RelicInfoManager {
             zos.putNextEntry(new ZipEntry(excelEntry));
             zos.write(buildRelicExcelXml(relics).getBytes(StandardCharsets.UTF_8));
             zos.closeEntry();
-            // 2. 各遗迹附件（沿用"遗迹编号/附件类型/文件名"结构，追加到同一压缩包）
-            int written = appendRelicAttachmentEntries(attachments, zos, usedEntries);
+            // 2. 采集资料中的统计表文档：service 层从数据库实时生成，写入"遗迹编号/统计表/文件名"
+            int statWritten = 0;
+            if (statDocs != null && !statDocs.isEmpty()) {
+                for (Map.Entry<String, byte[]> e : statDocs.entrySet()) {
+                    if (e.getKey() == null || e.getValue() == null) {
+                        continue;
+                    }
+                    String entryName = uniqueEntryName(usedEntries, e.getKey());
+                    zos.putNextEntry(new ZipEntry(entryName));
+                    zos.write(e.getValue());
+                    zos.closeEntry();
+                    statWritten++;
+                }
+            }
+            // 3. 其余附件：排除已被动态文档取代的统计表类原始附件（ft=3~8），避免"非最新数据"与重复
+            List<RelicAttachmentDO> restAttachments = new ArrayList<>();
+            if (attachments != null) {
+                for (RelicAttachmentDO att : attachments) {
+                    if (att == null || att.getFileType() == null) {
+                        continue;
+                    }
+                    if (att.getFileType() >= 3 && att.getFileType() <= 8) {
+                        continue;
+                    }
+                    restAttachments.add(att);
+                }
+            }
+            int written = appendRelicAttachmentEntries(restAttachments, zos, usedEntries);
             zos.finish();
             zos.flush();
-            return written;
+            return statWritten + written;
         } catch (IOException e) {
             throw new RuntimeException("生成遗迹组合导出压缩包失败", e);
         }

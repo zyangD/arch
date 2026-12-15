@@ -145,6 +145,17 @@ public interface RelicInfoService {
     RelicAttachmentDO getAttachmentById(String dbId);
 
     /**
+     * 查询指定遗迹、指定附件类型最近一份有效附件的原始上传文件名
+     * <p>用于统计表/登记表等下载时，以下载时展示的文件名优先使用用户上传时的原始文件名，
+     * 而非「遗迹编号 + 固定表名」。找不到有效附件时返回 null，由调用方回退默认名。</p>
+     *
+     * @param relicCode 遗迹编号
+     * @param fileType  附件类型编码（见 RelicAttachmentTypeEnum）
+     * @return 原始上传文件名；无有效附件时返回 null
+     */
+    String getLatestAttachmentFileNameByType(String relicCode, Integer fileType);
+
+    /**
      * 下载遗迹附件
      * <p>根据附件主键查询附件记录，定位磁盘文件并读取内容返回，供 controller 写出下载响应。</p>
      *

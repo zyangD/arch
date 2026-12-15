@@ -143,12 +143,12 @@ public interface TrenchInfoService {
     int exportAttachmentsZip(List<TrenchAttachmentDO> attachments, OutputStream out);
 
     /**
-     * 组合导出：将探方基本信息 Excel（多 sheet）与各探方附件打包为单个 ZIP（供导出下载）。
+     * 组合导出：将探方基本信息 Excel（多 sheet）、每探方登记模块/统计表文档与各探方附件打包为单个 ZIP（供导出下载）。
      *
-     * @param details     探方详情 VO 列表（用于生成顶层 Excel）
+     * @param details     探方详情 VO 列表（用于生成顶层 Excel 与登记模块 Excel）
      * @param attachments 探方附件记录列表
      * @param out         目标输出流（通常为 HttpServletResponse 的输出流）
-     * @return 实际成功写入 ZIP 的附件条目数（Excel 不计入）
+     * @return 实际成功写入 ZIP 的附件条目数（登记模块 Excel 与顶层 Excel 不计入）
      */
     int exportCombinedZip(List<TrenchInfoDetailVO> details, List<TrenchAttachmentDO> attachments, OutputStream out);
 

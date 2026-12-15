@@ -6,6 +6,10 @@ import com.arch.nancheng.common.enums.AttachmentTypeEnum;
 import com.arch.nancheng.manager.TrenchInfoManager;
 import com.arch.nancheng.service.TrenchInfoService;
 import com.arch.nancheng.service.UserInfoService;
+import com.arch.nancheng.service.TrenchArtifactService;
+import com.arch.nancheng.service.TrenchPotteryCountService;
+import com.arch.nancheng.service.TrenchPotteryTypeService;
+import com.arch.nancheng.service.TrenchPotteryWeightService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -19,7 +23,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -46,6 +52,15 @@ public class TrenchInfoServiceImpl implements TrenchInfoService {
 
     @Autowired
     private UserInfoService userService;
+
+    @Autowired
+    private TrenchPotteryWeightService trenchPotteryWeightService;
+    @Autowired
+    private TrenchPotteryCountService trenchPotteryCountService;
+    @Autowired
+    private TrenchPotteryTypeService trenchPotteryTypeService;
+    @Autowired
+    private TrenchArtifactService trenchArtifactService;
 
     /**
      * 查询探方数据（用于新增遗迹等下拉框填充）
@@ -298,7 +313,65 @@ public class TrenchInfoServiceImpl implements TrenchInfoService {
      */
     @Override
     public int exportCombinedZip(List<TrenchInfoDetailVO> details, List<TrenchAttachmentDO> attachments, OutputStream out) {
-        return trenchInfoManager.exportCombinedZip(details, attachments, out);
+        // 从数据库实时生成每个探方的四个统计表文档（文件名统一用"探方号+表名"，内容为最新数据）
+        Map<String, byte[]> statDocs = new LinkedHashMap<>();
+        if (details != null) {
+            for (TrenchInfoDetailVO detail : details) {
+                if (detail == null || detail.getTrenchInfo() == null) {
+                    continue;
+                }
+                String rawCode = detail.getTrenchInfo().getTrenchCode();
+                if (rawCode == null || rawCode.trim().isEmpty()) {
+                    continue;
+                }
+                final String code = rawCode.trim();
+                String dir = code + "/统计表/";
+                // 陶片数量统计表（无数据跳过，不生成空文件）
+                putStatDoc(statDocs, dir + code + "陶片数量统计表.docx",
+                        () -> notEmpty(trenchPotteryCountService.listByTrenchCode(code)),
+                        () -> trenchPotteryCountService.exportStatDocx(code, ""));
+                // 陶片重量统计表（无数据跳过，不生成空文件）
+                putStatDoc(statDocs, dir + code + "陶片重量统计表.docx",
+                        () -> notEmpty(trenchPotteryWeightService.listByTrenchCode(code)),
+                        () -> trenchPotteryWeightService.exportStatDocx(code, ""));
+                // 器型统计表（无数据跳过，不生成空文件）
+                putStatDoc(statDocs, dir + code + "器型统计表.docx",
+                        () -> notEmpty(trenchPotteryTypeService.listByTrenchCode(code)),
+                        () -> trenchPotteryTypeService.exportStatDocx(code, ""));
+                // 发掘出土器物登记表（无数据跳过，不生成空文件）
+                putStatDoc(statDocs, dir + code + "出土器物登记表.docx",
+                        () -> notEmpty(trenchArtifactService.listAll(code)),
+                        () -> trenchArtifactService.exportStatDocx(code, "", "", ""));
+            }
+        }
+        return trenchInfoManager.exportCombinedZip(details, attachments, statDocs, out);
+    }
+
+    /**
+     * 尝试生成单个统计表文档并放入集合。
+     * <p>先通过 {@code hasData} 判断该探方是否存在对应统计数据：无数据则直接跳过，
+     * 从根源上避免导出只有表头、没有数据行的空文件；有数据但生成过程抛异常时同样跳过，
+     * 不影响整体导出。</p>
+     */
+    private void putStatDoc(Map<String, byte[]> statDocs, String entryName,
+                            java.util.function.BooleanSupplier hasData,
+                            java.util.function.Supplier<byte[]> supplier) {
+        try {
+            if (!hasData.getAsBoolean()) {
+                return;
+            }
+            byte[] bytes = supplier.get();
+            if (bytes != null && bytes.length > 0) {
+                statDocs.put(entryName, bytes);
+            }
+        } catch (Exception ignore) {
+            // 该探方暂无此类统计数据或生成失败，跳过该文档
+        }
+    }
+
+    /** 集合非空判断（null 或空均视为无数据）。 */
+    private static boolean notEmpty(java.util.Collection<?> c) {
+        return c != null && !c.isEmpty();
     }
 
     /**

@@ -56,6 +56,8 @@ public class UserInfoManagerImpl implements UserInfoManager {
     public List<UserInfoDO> listUsers(Integer status) {
         QueryWrapper<UserInfoDO> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq("DELETE_FLAG", 0);
+        // 系统内置 admin 账号不参与人员列表/人员架构展示（也不作为上级候选、不导出）
+        queryWrapper.ne("USER_CODE", "admin").ne("USER_NAME", "admin");
         if (status != null) {
             queryWrapper.eq("STATUS", status);
         }

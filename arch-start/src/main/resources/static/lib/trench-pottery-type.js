@@ -100,7 +100,7 @@
   }
   function fmtSumPct(v) {
     var s = fmtPct(v);
-    return s === '0.00%' ? '' : s;
+    return (s === '0%' || s === '0.00%') ? '' : s;
   }
 
   /**
@@ -394,8 +394,8 @@
             + (state.canEdit ? '' : ' readonly') + '></td>';
         });
       });
-      html += '<td class="pt-total">' + esc(fmtNum(rowSum[p])) + '</td>';
-      html += '<td class="pt-pct">' + (grand ? fmtPct(rowSum[p] / grand) : '') + '</td></tr>';
+      html += '<td class="pt-total">' + esc(fmtSum(rowSum[p])) + '</td>';
+      html += '<td class="pt-pct">' + (grand ? fmtSumPct(rowSum[p] / grand) : '') + '</td></tr>';
     });
 
     // 小计行：各陶色列小计 + 合计列总计（0 显示为空，与 Word 模板一致）
@@ -407,7 +407,7 @@
     });
     html += '<td class="pt-total">' + esc(fmtSum(grand)) + '</td><td class="pt-pct"></td></tr>';
 
-    // 百分比行（口径：占总计的比例，与源表一致；模板的合计列此处仍写总计）
+    // 百分比行（口径：占总计的比例，与源表一致；合计列留空，与导出文档一致）
     html += '<tr class="pt-sum"><td class="pt-sum-label" colspan="2">百分比（%）</td>';
     TEXTURE_GROUPS.forEach(function (tg) {
       COLOR_ITEMS.forEach(function (ci) {
@@ -415,23 +415,23 @@
         html += '<td>' + esc(grand ? fmtSumPct(c / grand) : '') + '</td>';
       });
     });
-    html += '<td class="pt-total">' + esc(fmtSum(grand)) + '</td><td class="pt-pct"></td></tr>';
+    html += '<td class="pt-total"></td><td class="pt-pct"></td></tr>';
 
-    // 合计行：按陶质分组跨列合并，合计列写总计（与源表一致）
+    // 合计行：按陶质分组跨列合并，合计列留空（与导出文档一致）
     html += '<tr class="pt-sum pt-sum-grand"><td class="pt-sum-label" colspan="2">合　计</td>';
     TEXTURE_GROUPS.forEach(function (tg) {
       html += '<td colspan="' + COLOR_ITEMS.length + '" class="pt-grand-' + tg.code + '">'
         + esc(fmtSum(texSum[tg.code])) + '</td>';
     });
-    html += '<td class="pt-total">' + esc(fmtSum(grand)) + '</td><td class="pt-pct"></td></tr>';
+    html += '<td class="pt-total"></td><td class="pt-pct"></td></tr>';
 
-    // 陶质分组百分比行：按陶质分组跨列合并，「合计」列写 100（与 Word 模板一致）
+    // 陶质分组百分比行：按陶质分组跨列合并，100 写最右百分比列（与导出文档一致）
     html += '<tr class="pt-sum pt-sum-grand"><td class="pt-sum-label" colspan="2">百分比（%）</td>';
     TEXTURE_GROUPS.forEach(function (tg) {
       html += '<td colspan="' + COLOR_ITEMS.length + '" class="pt-grand-' + tg.code + '">'
         + esc(grand ? fmtSumPct(texSum[tg.code] / grand) : '') + '</td>';
     });
-    html += '<td class="pt-total">' + (grand ? '100' : '') + '</td><td class="pt-pct"></td></tr>';
+    html += '<td class="pt-total"></td><td class="pt-pct">' + (grand ? '100' : '') + '</td></tr>';
 
     html += '</tbody></table></div>';
     host.innerHTML = html;
@@ -441,10 +441,10 @@
     if (foot) {
       foot.style.display = 'flex';
       var texParts = TEXTURE_GROUPS.map(function (tg) {
-        return esc(tg.name) + ' <b>' + esc(fmtNum(texSum[tg.code])) + '</b> 件'
-          + (grand ? '（' + fmtPct(texSum[tg.code] / grand) + '）' : '');
+        return esc(tg.name) + ' <b>' + esc(fmtSum(texSum[tg.code])) + '</b> 件'
+          + (grand ? (fmtSumPct(texSum[tg.code] / grand) ? '（' + fmtSumPct(texSum[tg.code] / grand) + '）' : '') : '');
       });
-      foot.innerHTML = '<span>合计 <b>' + esc(fmtNum(grand)) + '</b> 件</span>'
+      foot.innerHTML = '<span>合计 <b>' + esc(fmtSum(grand)) + '</b> 件</span>'
         + '<span>' + texParts.join('</span><span>　') + '</span>'
         + '<span style="color:var(--c-muted);font-size:12px;">百分比口径：占总计的比例</span>';
     }
@@ -952,7 +952,9 @@
     }
     // 切换到预览态
     setDialogMode('preview');
-    if (btn) btn.disabled = false;
+    // ★ 每次进入预览态都把「确认导入」按钮复位为可用态，避免上一次导入成功后
+    //   残留的「导入中…」文案 + disabled 让本次无法确认导入
+    if (btn) { btn.disabled = false; btn.innerHTML = '<iconify-icon icon="lucide:check"></iconify-icon>确认导入'; }
     // 预览矩阵高度与数据态不同，需按新内容重算弹层尺寸
     fitDialogSize();
   }
@@ -1008,6 +1010,10 @@
           throw new Error(msg || '导入失败');
         }
         if (global.layer) global.layer.msg('导入成功', { icon: 1 });
+        // ★ 复位提交态：否则下次点击「确认导入」会被 if (state.submitting) 拦截而不执行，
+        //   且按钮会一直停留在「导入中…」
+        state.submitting = false;
+        if (btn) { btn.disabled = false; btn.innerHTML = '<iconify-icon icon="lucide:check"></iconify-icon>确认导入'; }
         // 导入后回到矩阵视图（不关闭弹窗），用户可立即查看/继续编辑
         state.parsed = null;
         var errBox2 = q('pt-import-errors');

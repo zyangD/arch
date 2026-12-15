@@ -420,26 +420,26 @@ public class TrenchPotteryTypeServiceImpl implements TrenchPotteryTypeService {
                     fill.colorValues[col] = formatPieceCount(v);
                 }
             }
-            fill.rowTotal = formatPieceCount(rowTotal);
+            fill.rowTotal = formatSum(rowTotal);
             rowTotals.add(rowTotal);
             patch.patternFills.add(fill);
         }
 
         // 总计已确定，再逐行计算行百分比（口径：占总计的比例，与网页端一致）
         for (int i = 0; i < patch.patternFills.size(); i++) {
-            patch.patternFills.get(i).rowPct = formatPercent(rowTotals.get(i), grand);
+            patch.patternFills.get(i).rowPct = formatSumPercent(rowTotals.get(i), grand);
         }
 
         // 汇总区：列小计 / 列百分比 / 陶质分组小计 / 陶质分组百分比 / 总计
         for (int i = 0; i < 10; i++) {
-            patch.columnSubtotals[i] = formatPieceCount(columnSum[i]);
-            patch.columnPcts[i] = formatPercent(columnSum[i], grand);
+            patch.columnSubtotals[i] = formatSum(columnSum[i]);
+            patch.columnPcts[i] = formatSumPercent(columnSum[i], grand);
         }
-        patch.groupTotal1 = formatPieceCount(textureSum[0]);
-        patch.groupTotal2 = formatPieceCount(textureSum[1]);
-        patch.groupPct1 = formatPercent(textureSum[0], grand);
-        patch.groupPct2 = formatPercent(textureSum[1], grand);
-        patch.grandTotal = formatPieceCount(grand);
+        patch.groupTotal1 = formatSum(textureSum[0]);
+        patch.groupTotal2 = formatSum(textureSum[1]);
+        patch.groupPct1 = formatSumPercent(textureSum[0], grand);
+        patch.groupPct2 = formatSumPercent(textureSum[1], grand);
+        patch.grandTotal = formatSum(grand);
         // ★ 与网页端弹窗完全一致：汇总区最右列（百分比）显示 100（不带 % 号）
         patch.grandPct = grand.compareTo(BigDecimal.ZERO) == 0 ? "" : "100";
 
@@ -504,6 +504,25 @@ public class TrenchPotteryTypeServiceImpl implements TrenchPotteryTypeService {
             return pct.toBigInteger().toString() + "%";
         }
         return pct.toPlainString() + "%";
+    }
+
+    /**
+     * 汇总格数值格式化：值为 0 时显示空白（与网页端汇总行/列一致），非 0 交给 formatPieceCount。
+     * <p>仅用于小计/合计/分组小计等汇总单元格；普通数据格的 0 由 formatPieceCount 正常显示。</p>
+     */
+    private String formatSum(BigDecimal v) {
+        String text = formatPieceCount(v);
+        return "0".equals(text) ? "" : text;
+    }
+
+    /**
+     * 汇总格百分比格式化：分子为 0（即 0%）时显示空白，其余交给 formatPercent。
+     */
+    private String formatSumPercent(BigDecimal part, BigDecimal total) {
+        if (part == null || part.compareTo(BigDecimal.ZERO) == 0) {
+            return "";
+        }
+        return formatPercent(part, total);
     }
 
     private String nullToEmpty(String s) {

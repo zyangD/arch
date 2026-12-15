@@ -146,10 +146,12 @@ public class TrenchController {
     }
 
     /**
-     * 组合导出（探方基本信息 + 附件）
-     * <p>将"原导出按钮的探方基本信息 Excel（多 sheet）"与"各探方附件"合并为单个 ZIP 下载：
-     * 压缩包顶层为 Excel 文件「探方数据_YYYYMMDD.xls」（沿用原"导出"按钮的文件名与 Sheet 结构）；
-     * 其下为各探方附件，目录结构沿用单独导出附件的 {@code 探方编号/父文件夹/[子分类]/文件名} 目录（照片、绘图带子分类，视频、三维建模无子分类）。</p>
+     * 组合导出（探方基本信息 + 每探方登记模块/统计表文档 + 附件）
+     * <p>压缩包顶层为 Excel 文件「探方数据_YYYYMMDD.xls」（沿用原"导出"按钮的文件名与 Sheet 结构）；
+     * 每个探方以探方编号为一级目录，其下：
+     * {@code 登记模块/模块名.xls}（9 个行式登记模块，仅有数据者）、
+     * {@code 统计表/原始文件名}（上传的 4 个统计表文档 ft=2~5）、
+     * 其余附件按 {@code 父文件夹/[子分类]/文件名} 目录（照片、绘图带子分类，视频、三维建模无子分类）。</p>
      * <p>返回 {@link ResponseEntity}{@code <byte[]>}：若探方数据与附件均为空，返回 JSON 提示而非空包；
      * 若部分附件磁盘文件缺失被跳过，附 {@code X-Export-Skipped} 头。采用 ResponseEntity 而非直接写响应，
      * 以避免 {@code @RestController} 下全局响应切面把 {@code void} 返回二次包装成 {@code Result} 时与 {@code application/zip} 冲突。</p>

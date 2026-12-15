@@ -73,6 +73,9 @@
     state.parsed = null;
     var box = q('[data-bone-errors]');
     if (box) box.innerHTML = '';
+    // ★ 复位「确认导入」按钮，避免上一次导入成功后残留「导入中…」+disabled
+    var submit = q('[data-bone-submit]');
+    if (submit) { submit.disabled = false; submit.textContent = '确认导入'; }
     setDialogMode(state.total ? 'data' : 'empty');
   }
   function dataMap(v) {

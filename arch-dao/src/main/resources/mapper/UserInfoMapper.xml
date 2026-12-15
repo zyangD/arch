@@ -18,12 +18,19 @@
         DB_ID, USER_CODE, USER_NAME, USER_PASSWORD, ROLE, MANAGER_CODE, STATUS, FIRST_LOGIN
     </sql>
 
-    <!-- 分页查询用户数据（排除已删除，按用户编号升序）；status 非空时仅返回该状态下的用户 -->
+    <!-- 系统内置 admin 账号不参与人员列表/人员架构展示；列表查询与总数统计必须共用此条件，保证分页 total 一致 -->
+    <sql id="Exclude_Admin">
+        AND USER_CODE != 'admin'
+        AND USER_NAME != 'admin'
+    </sql>
+
+    <!-- 分页查询用户数据（排除已删除、排除 admin，按用户编号升序）；status 非空时仅返回该状态下的用户 -->
     <select id="selectAllPaged" resultMap="BaseResultMap">
         SELECT
         <include refid="Base_Column_List"/>
         FROM user_info
         WHERE DELETE_FLAG = 0
+        <include refid="Exclude_Admin"/>
         <if test="status != null">
             AND STATUS = #{status}
         </if>
@@ -31,11 +38,12 @@
         LIMIT #{offset}, #{size}
     </select>
 
-    <!-- 统计未删除用户总条数；status 非空时仅统计该状态下的用户 -->
+    <!-- 统计未删除、非 admin 用户总条数；status 非空时仅统计该状态下的用户 -->
     <select id="countAll" resultType="java.lang.Long">
         SELECT COUNT(*)
         FROM user_info
         WHERE DELETE_FLAG = 0
+        <include refid="Exclude_Admin"/>
         <if test="status != null">
             AND STATUS = #{status}
         </if>

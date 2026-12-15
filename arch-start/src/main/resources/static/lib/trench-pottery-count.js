@@ -91,6 +91,16 @@
     return (Math.round(v * 10000) / 100) + '%';
   }
 
+  /* 汇总格专用：Word 模板中「0」/「0%」显示为空（普通数据格的 0 保持显示） */
+  function fmtSum(n) {
+    var s = fmtNum(n);
+    return s === '0' ? '' : s;
+  }
+  function fmtSumPct(v) {
+    var s = fmtPct(v);
+    return (s === '0%' || s === '0.00%') ? '' : s;
+  }
+
   /**
    * 键：唯一标识一个交叉单元
    */
@@ -382,25 +392,25 @@
             + (state.canEdit ? '' : ' readonly') + '></td>';
         });
       });
-      html += '<td class="pc-total">' + esc(fmtNum(rowSum[p])) + '</td>';
-      html += '<td class="pc-pct">' + (grand ? fmtPct(rowSum[p] / grand) : '') + '</td></tr>';
+      html += '<td class="pc-total">' + esc(fmtSum(rowSum[p])) + '</td>';
+      html += '<td class="pc-pct">' + (grand ? fmtSumPct(rowSum[p] / grand) : '') + '</td></tr>';
     });
 
     // 小计行：各陶色列小计 + 合计列总计
     html += '<tr class="pc-sum"><td class="pc-sum-label" colspan="2">小　计</td>';
     TEXTURE_GROUPS.forEach(function (tg) {
       COLOR_ITEMS.forEach(function (ci) {
-        html += '<td>' + esc(fmtNum(colSum[colKey(tg.code, ci.code, ci.bodyColor || '')])) + '</td>';
+        html += '<td>' + esc(fmtSum(colSum[colKey(tg.code, ci.code, ci.bodyColor || '')])) + '</td>';
       });
     });
-    html += '<td class="pc-total">' + esc(fmtNum(grand)) + '</td><td class="pc-pct"></td></tr>';
+    html += '<td class="pc-total">' + esc(fmtSum(grand)) + '</td><td class="pc-pct"></td></tr>';
 
     // 百分比行（口径：占总计的比例，与源表一致）
     html += '<tr class="pc-sum"><td class="pc-sum-label" colspan="2">百分比（%）</td>';
     TEXTURE_GROUPS.forEach(function (tg) {
       COLOR_ITEMS.forEach(function (ci) {
         var c = colSum[colKey(tg.code, ci.code, ci.bodyColor || '')];
-        html += '<td>' + esc(grand ? fmtPct(c / grand) : '') + '</td>';
+        html += '<td>' + esc(grand ? fmtSumPct(c / grand) : '') + '</td>';
       });
     });
     html += '<td class="pc-total"></td><td class="pc-pct"></td></tr>';
@@ -409,7 +419,7 @@
     html += '<tr class="pc-sum pc-sum-grand"><td class="pc-sum-label" colspan="2">合　计</td>';
     TEXTURE_GROUPS.forEach(function (tg) {
       html += '<td colspan="' + COLOR_ITEMS.length + '" class="pc-grand-' + tg.code + '">'
-        + esc(fmtNum(texSum[tg.code])) + '</td>';
+        + esc(fmtSum(texSum[tg.code])) + '</td>';
     });
     html += '<td class="pc-total"></td><td class="pc-pct"></td></tr>';
 
@@ -417,7 +427,7 @@
     html += '<tr class="pc-sum pc-sum-grand"><td class="pc-sum-label" colspan="2">百分比（%）</td>';
     TEXTURE_GROUPS.forEach(function (tg) {
       html += '<td colspan="' + COLOR_ITEMS.length + '" class="pc-grand-' + tg.code + '">'
-        + (grand ? fmtPct(texSum[tg.code] / grand) : '') + '</td>';
+        + (grand ? fmtSumPct(texSum[tg.code] / grand) : '') + '</td>';
     });
     html += '<td class="pc-total"></td><td class="pc-pct">' + (grand ? '100' : '') + '</td></tr>';
 
@@ -429,10 +439,10 @@
     if (foot) {
       foot.style.display = 'flex';
       var texParts = TEXTURE_GROUPS.map(function (tg) {
-        return esc(tg.name) + ' <b>' + esc(fmtNum(texSum[tg.code])) + '</b> 件'
-          + (grand ? '（' + fmtPct(texSum[tg.code] / grand) + '）' : '');
+        return esc(tg.name) + ' <b>' + esc(fmtSum(texSum[tg.code])) + '</b> 件'
+          + (grand ? (fmtSumPct(texSum[tg.code] / grand) ? '（' + fmtSumPct(texSum[tg.code] / grand) + '）' : '') : '');
       });
-      foot.innerHTML = '<span>合计 <b>' + esc(fmtNum(grand)) + '</b> 件</span>'
+      foot.innerHTML = '<span>合计 <b>' + esc(fmtSum(grand)) + '</b> 件</span>'
         + '<span>' + texParts.join('</span><span>　') + '</span>'
         + '<span style="color:var(--c-muted);font-size:12px;">百分比口径：占总计的比例</span>';
     }
@@ -940,7 +950,9 @@
     }
     // 切换到预览态
     setDialogMode('preview');
-    if (btn) btn.disabled = false;
+    // ★ 每次进入预览态都把「确认导入」按钮复位为可用态，避免上一次导入成功后
+    //   残留的「导入中…」文案 + disabled 让本次无法确认导入
+    if (btn) { btn.disabled = false; btn.innerHTML = '<iconify-icon icon="lucide:check"></iconify-icon>确认导入'; }
     // 预览矩阵高度与数据态不同，需按新内容重算弹层尺寸
     fitDialogSize();
   }
@@ -996,6 +1008,10 @@
           throw new Error(msg || '导入失败');
         }
         if (global.layer) global.layer.msg('导入成功', { icon: 1 });
+        // ★ 复位提交态：否则下次点击「确认导入」会被 if (state.submitting) 拦截而不执行，
+        //   且按钮会一直停留在「导入中…」
+        state.submitting = false;
+        if (btn) { btn.disabled = false; btn.innerHTML = '<iconify-icon icon="lucide:check"></iconify-icon>确认导入'; }
         // 导入后回到矩阵视图（不关闭弹窗），用户可立即查看/继续编辑
         state.parsed = null;
         var errBox2 = q('pc-import-errors');
