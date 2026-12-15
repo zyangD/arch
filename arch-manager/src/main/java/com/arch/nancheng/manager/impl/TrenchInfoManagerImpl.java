@@ -405,6 +405,26 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
     }
 
     /**
+     * 从原始文件名中提取扩展名（含点）；缺失或异常时默认返回 ".docx"（统计表均为 Word 文档）。
+     *
+     * @param fileName 原始文件名（可为 null）
+     * @return 形如 ".docx"/".xlsx" 的扩展名后缀
+     */
+    private static String statsTableExtension(String fileName) {
+        if (fileName != null) {
+            String name = fileName.trim();
+            int dot = name.lastIndexOf('.');
+            if (dot > 0 && dot < name.length() - 1) {
+                String ext = name.substring(dot).toLowerCase();
+                if (ext.matches("\\.[a-z0-9]{1,10}")) {
+                    return ext;
+                }
+            }
+        }
+        return ".docx";
+    }
+
+    /**
      * 计算单个探方附件在 ZIP 中的条目路径。
      * <p>结构：{@code 探方编号 / 父文件夹 / [子分类] / 文件名}。
      * 其中：照片(fileType=6)、绘图(fileType=7) 以"照片/绘图"为父文件夹，并额外按子分类（四壁照/电子版等）建子文件夹；
@@ -444,6 +464,13 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
         String rawName = (att.getFileName() == null || att.getFileName().trim().isEmpty())
                 ? (att.getDbId() != null ? att.getDbId() : "file")
                 : att.getFileName().trim();
+        // 3.1 统计表附件（陶片数量/陶片重量/器物统计表）：重命名为「探方编号+统计表名」，
+        //     避免原始文件名携带其他探方/遗迹标识造成误导（如导出 T0101 压缩包内却是 H398xxx.docx）
+        if (fileType == AttachmentTypeEnum.POTTERY_COUNT.getCode()
+                || fileType == AttachmentTypeEnum.POTTERY_WEIGHT.getCode()
+                || fileType == AttachmentTypeEnum.ARTIFACT_STATISTICS.getCode()) {
+            rawName = trenchCode + parent + statsTableExtension(att.getFileName());
+        }
         StringBuilder path = new StringBuilder(sanitizeZipName(trenchCode))
                 .append("/").append(sanitizeZipName(parent));
         if (hasSub) {
@@ -642,21 +669,39 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
     }
 
     /**
-     * 根据探方详情 VO 列表生成探方基本信息 Excel（SpreadsheetML XML，与前端原"导出"按钮保持一致：
-     * 6 个 Sheet——探方基本信息 / 通用登记 / 小件登记 / 绘图登记 / 摄影登记 / RTK 数据）。
+     * 根据探方详情 VO 列表生成探方基本信息 Excel（SpreadsheetML XML）。
+     * <p>共 10 个 Sheet，顺序与探方编辑页「登记模块」一致：
+     * 探方基本信息 / 小件登记 / 陶片、石块登记 / 人骨登记 / 兽骨登记 /
+     * 土样、植硅石登记 / 炭样登记 / 绘图登记 / 摄影登记 / RTK数据。</p>
+     * <p>登记类 Sheet 按前端模块的 regType 归并（陶片石块=1/2、人骨=3、兽骨=4、
+     * 土样植硅石=5/7、炭样=6），列结构与页面模块的表头一一对应，
+     * 各 Sheet 首列统一为「探方编号」（合并导出含多个探方）。</p>
      *
      * @param details 探方详情 VO 列表（可为空）
      * @return Excel XML 字符串（UTF-8）
      */
     private String buildTrenchExcelXml(List<TrenchInfoDetailVO> details) {
         final String[] basicHeaders = {"探方编号", "发掘区号", "探方负责人姓名", "年度", "发掘经过"};
-        final String[] regHeaders = {"探方编号", "登记类型", "登记编号", "取样单位", "样本名称", "数量", "采集者", "起始时间", "结束时间", "备注"};
+        // 陶片、石块登记（regType 1/2）：含类别列与起止时间
+        final String[] potHeaders = {"探方编号", "类别", "编号", "出土单位（位置）", "名称", "数量", "采集者", "起始时间", "结束时间", "备注"};
+        // 人骨登记（regType 3）：仅单个日期
+        final String[] humanHeaders = {"探方编号", "编号", "取样单位（位置）", "数量", "采集者", "日期", "备注"};
+        // 兽骨登记（regType 4）：起始/结束时间两列
+        final String[] animalHeaders = {"探方编号", "编号", "取样单位（位置）", "数量", "采集者", "起始时间", "结束时间", "备注"};
+        // 土样、植硅石登记（regType 5/7）：含类别列与单个日期
+        final String[] soilHeaders = {"探方编号", "类别", "编号", "取样单位（位置）", "名称", "数量", "采集者", "日期", "备注"};
+        // 炭样登记（regType 6）：样本名称 + 单个日期
+        final String[] charHeaders = {"探方编号", "编号", "取样单位（位置）", "样本名称", "数量", "采集者", "日期", "备注"};
         final String[] drawHeaders = {"探方编号", "类型", "绘图号", "图名", "比例", "绘图时间", "绘图方式", "绘图人", "备注"};
         final String[] photoHeaders = {"探方编号", "类型", "拍摄内容", "相机类型", "摄影号", "摄影方向", "天气", "拍摄时间", "拍摄者", "备注"};
         final String[] rtkHeaders = {"探方编号", "遗迹号/小件号", "开口层位", "坐标", "点位名称", "是否修改点位", "是否二次打点", "是否补充点位", "记录时间", "备注"};
 
         List<String[]> basicRows = new ArrayList<>();
-        List<String[]> regRows = new ArrayList<>();
+        List<String[]> potRows = new ArrayList<>();
+        List<String[]> humanRows = new ArrayList<>();
+        List<String[]> animalRows = new ArrayList<>();
+        List<String[]> soilRows = new ArrayList<>();
+        List<String[]> charRows = new ArrayList<>();
         List<String[]> smallRows = new ArrayList<>();
         List<String[]> drawRows = new ArrayList<>();
         List<String[]> photoRows = new ArrayList<>();
@@ -674,15 +719,53 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
                         val(t == null ? null : t.getYear()),
                         val(t == null ? "" : t.getExcaProcess())
                 });
-                // Sheet2 通用登记
+                // 登记类 Sheet：按前端登记模块拆分（regType 1/2→陶片石块，3→人骨，4→兽骨，5/7→土样植硅石，6→炭样）
                 if (d.getRegisters() != null) {
                     for (TrenchRegisterVO r : d.getRegisters()) {
-                        regRows.add(new String[]{
-                                tc,
-                                REG_TYPE_MAP.getOrDefault(r.getRegType(), val(r.getRegType())),
-                                val(r.getRegCode()), val(r.getSampleUnit()), val(r.getSampleName()),
-                                val(r.getQuantity()), val(r.getCollector()), val(r.getStartDate()), val(r.getEndDate()), val(r.getRemark())
-                        });
+                        Integer rt = r.getRegType();
+                        if (rt == null) {
+                            continue;
+                        }
+                        if (rt == 1 || rt == 2) {
+                            // 陶片、石块登记：编号/出土单位（位置）/名称/数量/采集者/起始时间/结束时间/备注
+                            potRows.add(new String[]{
+                                    tc,
+                                    REG_TYPE_MAP.getOrDefault(rt, val(rt)),
+                                    val(r.getRegCode()), val(r.getSampleUnit()), val(r.getSampleName()),
+                                    val(r.getQuantity()), val(r.getCollector()),
+                                    val(r.getStartDate()), val(r.getEndDate()), val(r.getRemark())
+                            });
+                        } else if (rt == 3) {
+                            // 人骨登记：编号/取样单位（位置）/数量/采集者/日期/备注（结束时间在页面亦不展示）
+                            humanRows.add(new String[]{
+                                    tc,
+                                    val(r.getRegCode()), val(r.getSampleUnit()),
+                                    val(r.getQuantity()), val(r.getCollector()), val(r.getStartDate()), val(r.getRemark())
+                            });
+                        } else if (rt == 4) {
+                            // 兽骨登记：编号/取样单位（位置）/数量/采集者/起始时间/结束时间/备注
+                            animalRows.add(new String[]{
+                                    tc,
+                                    val(r.getRegCode()), val(r.getSampleUnit()),
+                                    val(r.getQuantity()), val(r.getCollector()),
+                                    val(r.getStartDate()), val(r.getEndDate()), val(r.getRemark())
+                            });
+                        } else if (rt == 5 || rt == 7) {
+                            // 土样、植硅石登记：类别/编号/取样单位（位置）/名称/数量/采集者/日期/备注
+                            soilRows.add(new String[]{
+                                    tc,
+                                    REG_TYPE_MAP.getOrDefault(rt, val(rt)),
+                                    val(r.getRegCode()), val(r.getSampleUnit()), val(r.getSampleName()),
+                                    val(r.getQuantity()), val(r.getCollector()), val(r.getStartDate()), val(r.getRemark())
+                            });
+                        } else if (rt == 6) {
+                            // 炭样登记：编号/取样单位（位置）/样本名称/数量/采集者/日期/备注
+                            charRows.add(new String[]{
+                                    tc,
+                                    val(r.getRegCode()), val(r.getSampleUnit()), val(r.getSampleName()),
+                                    val(r.getQuantity()), val(r.getCollector()), val(r.getStartDate()), val(r.getRemark())
+                            });
+                        }
                     }
                 }
                 // Sheet3 小件登记
@@ -735,8 +818,12 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
         }
 
         String sheets = sheetXml("探方基本信息", basicHeaders, basicRows)
-                + sheetXml("通用登记", regHeaders, regRows)
                 + sheetXmlSmall(smallRows)
+                + sheetXml("陶片、石块登记", potHeaders, potRows)
+                + sheetXml("人骨登记", humanHeaders, humanRows)
+                + sheetXml("兽骨登记", animalHeaders, animalRows)
+                + sheetXml("土样、植硅石登记", soilHeaders, soilRows)
+                + sheetXml("炭样登记", charHeaders, charRows)
                 + sheetXml("绘图登记", drawHeaders, drawRows)
                 + sheetXml("摄影登记", photoHeaders, photoRows)
                 + sheetXml("RTK数据", rtkHeaders, rtkRows);
@@ -1160,6 +1247,11 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
     private <T> long safeCount(com.baomidou.mybatisplus.core.mapper.BaseMapper<T> mapper) {
         Integer n = mapper.selectCount(new QueryWrapper<T>().eq("DELETE_FLAG", false));
         return n == null ? 0L : n.longValue();
+    }
+
+    @Override
+    public TrenchInfoDO selectByTrenchCode(String trenchCode) {
+        return trenchInfoMapper.selectByTrenchCode(trenchCode);
     }
 
     /**

@@ -222,6 +222,528 @@ body.nc-readonly .nc-chk-col{display:none !important;}
 .si-tag.skip{background:#eee8d5;color:#8a6d3b;}
 .si-dup{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--c-text2);margin:4px 0 2px;cursor:pointer;}
 .si-progress{font-size:13px;color:var(--c-accent);min-height:18px;margin-top:6px;}
+
+/* ===== 统计表可录入模块样式（对齐遗迹编辑页）===== */
+/* 可录入数据表格子（如陶片重量统计表）：用「查看/录入」入口代替上传组件 */
+.nc-doc-cell-data .nc-doc-data-wrap{display:flex;flex-direction:column;gap:8px;}
+.nc-doc-data-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 12px;
+  border:1px dashed var(--c-border);border-radius:10px;background:#f7f0e2;color:var(--c-text2);
+  font-size:14px;font-weight:600;cursor:pointer;transition:.15s;font-family:inherit;}
+.nc-doc-data-btn:hover{border-color:var(--c-accent);background:#f0e3c6;color:var(--c-accent);}
+.nc-doc-data-btn .ic{font-size:18px;color:var(--c-accent);}
+.nc-doc-data-btn.is-readonly{opacity:.75;}
+.nc-doc-data-btn.is-readonly:hover{border-color:var(--c-border);background:#f7f0e2;color:var(--c-text2);}
+.nc-doc-data-hint{font-size:12px;color:var(--c-muted);text-align:center;}
+@media(max-width:900px){
+  .nc-doc-data-btn{padding:12px 10px;font-size:13px;}
+}
+/* 弹窗底部按钮栏（与遗迹编辑页一致） */
+.nc-modal-foot{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid #eee2cc;flex-wrap:wrap;}
+.nc-file-add{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:8px 16px;border:none;border-radius:8px;background:var(--c-side);color:#fbf6e9;font-size:13px;cursor:pointer;}
+.nc-file-add:hover{background:var(--c-side-hover);}
+/* 只读模式（组长/指导老师）：隐藏上传/删除控件，保留查看 */
+body.nc-readonly .nc-doc-upload-wrap{display:none !important;}
+body.nc-readonly .nc-file-del{display:none !important;}
+body.nc-readonly .nc-file-add{display:none !important;}
+/* ===== 陶片重量统计表（交叉统计矩阵）=====
+   版式与 Word 模板（H398陶片重量统计表.docx）严格一致：
+   表头两行：
+     第1行：陶  质（跨「窄列+纹饰名列」两列）| 夹砂（跨5列）| 泥质（跨5列）| 合计 | 百分比（%）
+             ↑ 「陶质」与「夹砂/泥质」同一行、同高，三者齐平
+     第2行：斜线角标格（跨两列，左上→右下斜线，右上「陶色」、左下「纹饰」）| 红 灰 褐 黑 黑皮红褐胎 ×2组
+   表体：
+     左侧窄列（竖排「纹饰」）跨行覆盖「素面 … 附加堆纹+篮纹」全部纹饰行
+     其后为纹饰名称列、10 个陶色数据格、行合计、行百分比
+   + 底部 小计/百分比/合计/百分比 四行（合计按陶质分组跨列合并） */
+.nc-pw-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.nc-pw-head .t{margin-right:auto;font-size:15px;font-weight:600;color:var(--c-side);}
+.nc-pw-meta{font-size:13px;color:var(--c-text2);margin-right:auto;}
+.nc-pw-meta b{color:var(--c-accent);}
+/* 空态工具条：空态卡片本身已写明「暂无陶片重量统计数据」，隐藏重复的「尚未录入数据」提示，
+   并把 3 个工具按钮强制排在同一行居中（否则第三个按钮「上传原件存档」会换行，工具条高度翻倍）。
+   窄屏（<=560px）在下方媒体查询里回退为按键整行堆叠。 */
+.nc-pw-head.nc-pw-head--empty{flex-wrap:nowrap;justify-content:center;}
+.nc-pw-head.nc-pw-head--empty .nc-pw-meta{display:none;}
+/* 表格容器：高度不写死，由 JS 按内容自然高度与视口可用高度计算后动态设置
+   （见 static/lib/relic-pottery-weight.js 的 fitDialogHeight）。
+   ★ 这里不能用固定 max-height（如 62vh），否则表格会被压缩进内部滚动条、内容显示不全。
+   overflow-x:auto 保留，用于窄屏时横向滚动。 */
+.nc-pw-wrap{overflow-x:auto;overflow-y:hidden;border:1px solid var(--c-border);border-radius:10px;background:#fff;}
+.nc-pw-table{border-collapse:separate;border-spacing:0;width:100%;min-width:920px;table-layout:fixed;}
+.nc-pw-table th,.nc-pw-table td{border-right:1px solid var(--c-border);border-bottom:1px solid var(--c-border);
+  padding:0;text-align:center;background:#fff;}
+/* —— 表头 —— */
+.nc-pw-table thead th{background:var(--c-card-dark);color:var(--c-text);font-size:12px;font-weight:600;
+  padding:6px 4px;line-height:1.35;white-space:nowrap;}
+.nc-pw-table thead tr:first-child th{border-bottom:1px solid var(--c-border);}
+/* 一级表头（陶质分组）：深底色 */
+.nc-pw-table thead th.pw-grp-1,.nc-pw-table thead th.pw-grp-2{font-size:13px;letter-spacing:.3em;
+  padding:8px 4px;color:var(--c-side);background:#efe0c4;}
+/* 二级表头（陶色）：浅底色 */
+.nc-pw-table thead th.pw-col-1{background:#f7eedb;}
+.nc-pw-table thead th.pw-col-2{background:#f3e8d2;}
+.nc-pw-table thead th.pw-sub{font-weight:400;font-size:11px;color:var(--c-text2);}
+/* ===== 表头（与 Word 模板严格一致，2026-12-03 版式）=====
+   Word 模板（pottery-weight-template.docx）的表格拓扑：
+     第1行：陶  质(跨2列) | 夹    砂(跨5列) | 泥    质(跨5列) | 合  计 | 百分比（%）
+     第2行：角标格「陶色\纹饰」(跨2列，tl2br 斜线) | 红 灰 褐 黑 黑皮/红褐胎 ×2
+     数据行：纹饰(竖排窄列，跨所有纹饰行) | 素面… | 10 个数据格 | 合计 | 百分比
+   网页按同一拓扑还原：
+     · 左侧窄列（.pw-vlabel）竖排「纹饰」，rowspan 覆盖全部纹饰行
+     · 「陶质」独占表头第1行，与「夹砂」「泥质」同一行平齐
+     · 斜线角标格移到表头第2行，跨窄列+纹饰名列两列 */
+.nc-pw-table thead th.pw-tex{
+  background:#efe0c4;color:var(--c-side);font-size:13px;letter-spacing:.3em;
+  padding:8px 4px;text-align:center;}
+/* 斜线角标格：表头第2行，跨「窄列 + 纹饰名列」两列
+   Word 模板该格用的是 tl2br（左上→右下）斜线，文字「陶色」居上、「纹饰」居左下 */
+.nc-pw-table thead th.pw-corner{
+  position:relative;width:190px;min-width:190px;height:74px;padding:0;
+  background:var(--c-card-dark) no-repeat;
+  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' viewBox='0 0 190 74' preserveAspectRatio='none'%3E%3Cpath d='M 0 0 L 190 74' fill='none' stroke='%23d8c4a2' stroke-width='1.2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  background-size:100% 100%;}
+/* 「陶色」：斜线右上区域；「纹饰」：斜线左下区域 */
+.nc-pw-table thead th.pw-corner span{position:absolute;font-size:12px;color:var(--c-text);
+  font-weight:600;white-space:nowrap;line-height:1;transform:translateX(-50%);}
+.nc-pw-table thead th.pw-corner .pw-c-color{left:66%;top:22%;letter-spacing:2px;}
+.nc-pw-table thead th.pw-corner .pw-c-pat{left:30%;top:60%;letter-spacing:3px;}
+
+/* 合计 / 百分比 两列 */
+.nc-pw-table thead th.pw-col-total{min-width:76px;width:76px;background:#efe0c4;color:var(--c-side);}
+.nc-pw-table thead th.pw-col-pct{min-width:74px;width:74px;background:#efe0c4;color:var(--c-side);}
+/* —— 表体 —— */
+/* 左侧竖排「纹饰」窄列：rowspan 覆盖全部纹饰行 */
+.nc-pw-table td.pw-vlabel{width:30px;min-width:30px;background:#efe0c4;color:var(--c-side);
+  text-align:center;vertical-align:middle;font-size:12px;font-weight:600;padding:4px 0;
+  line-height:1.15;letter-spacing:1px;}
+/* 纹饰名列宽度须与斜线角标格内的纹饰名列对齐 */
+.nc-pw-table td.pw-pattern{min-width:160px;width:160px;padding:6px 8px;text-align:left;
+  font-size:13px;color:var(--c-text);background:#fffdf8;position:relative;}
+/* 纹饰行删除按钮：绝对定位于纹饰名单元格右上角，不占用列宽、不破坏 14 列同构 */
+.nc-pw-table td.pw-pattern .pw-row-del{position:absolute;right:2px;top:2px;width:18px;height:18px;
+  border:none;background:transparent;color:var(--c-muted);cursor:pointer;padding:0;
+  display:inline-flex;align-items:center;justify-content:center;border-radius:4px;line-height:1;}
+.nc-pw-table td.pw-pattern .pw-row-del:hover{background:#f7e0d8;color:#a85b35;}
+.nc-pw-table td.pw-pattern .pw-row-del iconify-icon{font-size:13px;}
+.nc-pw-table td.pw-cell{padding:0;background:#fff;}
+.nc-pw-table td.pw-cell input{width:100%;height:100%;border:none;background:transparent;padding:6px 6px;
+  font-size:13px;text-align:right;outline:none;color:var(--c-text);font-variant-numeric:tabular-nums;}
+.nc-pw-table td.pw-cell input:focus{background:#fff6e2;box-shadow:inset 0 0 0 2px var(--c-accent2);}
+.nc-pw-table td.pw-cell input[readonly]{color:var(--c-muted);background:#faf6ec;cursor:default;}
+.nc-pw-table td.pw-total{background:#f3ead8;font-weight:600;color:var(--c-side);font-variant-numeric:tabular-nums;padding:6px 4px;}
+.nc-pw-table td.pw-pct{background:#f3ead8;font-weight:600;color:var(--c-side);font-variant-numeric:tabular-nums;padding:6px 4px;}
+/* 汇总行：首格跨「窄列 + 纹饰名列」两列（与 Word 模板 gs=2 一致） */
+.nc-pw-table tr.pw-sum td{background:#f7f0e2;font-size:13px;font-weight:600;color:var(--c-text2);padding:6px 4px;
+  font-variant-numeric:tabular-nums;}
+.nc-pw-table tr.pw-sum td.pw-sum-label{background:#efe0c4;color:var(--c-text);text-align:center;font-weight:600;}
+.nc-pw-table tr.pw-sum td.pw-total,.nc-pw-table tr.pw-sum td.pw-pct{background:#efe0c4;color:var(--c-side);}
+/* 合计 / 分组百分比行：按陶质分组跨列合并 */
+.nc-pw-table tr.pw-sum-grand td{background:#efe0c4;color:var(--c-side);font-size:13px;}
+.nc-pw-table tr.pw-sum-grand td.pw-sum-label{background:#e6d3ae;color:var(--c-side);}
+.nc-pw-table tr.pw-sum-grand td.pw-grand-1{background:#f6ead2;}
+.nc-pw-table tr.pw-sum-grand td.pw-grand-2{background:#efe0c4;}
+.nc-pw-empty{padding:26px 0;text-align:center;color:var(--c-muted);font-size:14px;background:#f7f0e2;border:1px dashed var(--c-border);border-radius:10px;}
+.nc-pw-foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--c-text2);}
+.nc-pw-foot b{color:var(--c-accent);font-size:15px;}
+/* 粘贴预览弹窗：矩阵形态 */
+.pw-prev-wrap{max-height:340px;overflow:auto;border:1px solid var(--c-border);border-radius:8px;margin-top:10px;}
+.pw-prev-table{border-collapse:collapse;width:100%;font-size:12px;}
+.pw-prev-table th,.pw-prev-table td{border:1px solid #eee2cc;padding:5px 7px;text-align:right;white-space:nowrap;}
+.pw-prev-table th{background:var(--c-card-dark);position:sticky;top:0;z-index:1;}
+.pw-prev-table td.pw-new{background:#eaf3de;}
+.pw-prev-table td.pw-chg{background:#faeeda;}
+.pw-prev-table td.pw-same{background:#f7f0e2;color:var(--c-muted);}
+.pw-prev-table td.pw-none{background:#fff;color:var(--c-muted);}
+.pw-prev-table td.pw-rowhead{position:sticky;left:0;background:var(--c-card-dark);text-align:left;font-weight:600;z-index:1;}
+.pw-sum-line{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--c-text2);margin-top:8px;}
+.pw-sum-line b{color:var(--c-accent);}
+/* 窄屏自适应：矩阵表格保留横向滚动 + 首列吸附；工具栏按钮整行排列；弹窗宽度收缩 */
+@media(max-width:900px){
+  .nc-pw-head{gap:8px;}
+  .nc-pw-head .t,.nc-pw-meta{margin-right:0;width:100%;}
+  .nc-pw-head .nc-btn{flex:1 1 auto;justify-content:center;min-width:120px;padding:9px 12px;font-size:13px;}
+  .nc-pw-table{min-width:820px;}
+  .nc-pw-table td.pw-pattern{min-width:118px;width:118px;padding:5px 6px;font-size:12px;}
+  .nc-pw-table td.pw-vlabel{width:26px;min-width:26px;font-size:11px;}
+  .nc-pw-table thead th.pw-corner{width:144px;min-width:144px;height:62px;}
+  .nc-pw-table thead th.pw-corner span{font-size:11px;}
+  .nc-pw-table thead th.pw-corner .pw-c-pat{letter-spacing:2px;}
+  .nc-pw-table thead th.pw-col-total{min-width:66px;width:66px;}
+  .nc-pw-table thead th.pw-col-pct{min-width:64px;width:64px;}
+  .nc-pw-table td.pw-cell input{padding:5px 4px;font-size:12px;}
+  .nc-pw-foot{gap:8px;font-size:12px;}
+  .nc-pw-foot b{font-size:14px;}
+  .pw-prev-wrap{max-height:260px;}
+  .pw-prev-table th,.pw-prev-table td{padding:4px 5px;}
+  .pw-sum-line{gap:10px;font-size:12px;}
+}
+@media(max-width:560px){
+  .nc-body{padding:16px;}
+  .nc-section{padding:16px;border-radius:10px;}
+  .nc-pw-table{min-width:760px;}
+  .nc-pw-head .nc-btn{min-width:100%;}
+  .nc-pw-head.nc-pw-head--empty{flex-wrap:wrap;} /* 极窄屏回退：按钮整行堆叠，避免挤压 */
+}
+/* ===== 陶片数量统计表（交叉统计矩阵）=====
+   版式与 Word 模板（H398陶片数量统计表.docx）严格一致：
+   表头两行：
+     第1行：陶  质（跨「窄列+纹饰名列」两列）| 夹砂（跨5列）| 泥质（跨5列）| 合计 | 百分比（%）
+             ↑ 「陶质」与「夹砂/泥质」同一行、同高，三者齐平
+     第2行：斜线角标格（跨两列，左上→右下斜线，右上「陶色」、左下「纹饰」）| 红 灰 褐 黑 黑皮红褐胎 ×2组
+   表体：
+     左侧窄列（竖排「纹饰」）跨行覆盖「素面 … 附加堆纹+篮纹」全部纹饰行
+     其后为纹饰名称列、10 个陶色数据格、行合计、行百分比
+   + 底部 小计/百分比/合计/百分比 四行（合计按陶质分组跨列合并） */
+.nc-pc-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.nc-pc-head .t{margin-right:auto;font-size:15px;font-weight:600;color:var(--c-side);}
+.nc-pc-meta{font-size:13px;color:var(--c-text2);margin-right:auto;}
+.nc-pc-meta b{color:var(--c-accent);}
+/* 空态工具条：空态卡片本身已写明「暂无陶片数量统计数据」，隐藏重复的「尚未录入数据」提示，
+   并把 3 个工具按钮强制排在同一行居中（否则第三个按钮「上传原件存档」会换行，工具条高度翻倍）。
+   窄屏（<=560px）在下方媒体查询里回退为按键整行堆叠。 */
+.nc-pc-head.nc-pc-head--empty{flex-wrap:nowrap;justify-content:center;}
+.nc-pc-head.nc-pc-head--empty .nc-pc-meta{display:none;}
+/* 表格容器：高度不写死，由 JS 按内容自然高度与视口可用高度计算后动态设置
+   （见 static/lib/relic-pottery-weight.js 的 fitDialogHeight）。
+   ★ 这里不能用固定 max-height（如 62vh），否则表格会被压缩进内部滚动条、内容显示不全。
+   overflow-x:auto 保留，用于窄屏时横向滚动。 */
+.nc-pc-wrap{overflow-x:auto;overflow-y:hidden;border:1px solid var(--c-border);border-radius:10px;background:#fff;}
+.nc-pc-table{border-collapse:separate;border-spacing:0;width:100%;min-width:920px;table-layout:fixed;}
+.nc-pc-table th,.nc-pc-table td{border-right:1px solid var(--c-border);border-bottom:1px solid var(--c-border);
+  padding:0;text-align:center;background:#fff;}
+/* —— 表头 —— */
+.nc-pc-table thead th{background:var(--c-card-dark);color:var(--c-text);font-size:12px;font-weight:600;
+  padding:6px 4px;line-height:1.35;white-space:nowrap;}
+.nc-pc-table thead tr:first-child th{border-bottom:1px solid var(--c-border);}
+/* 一级表头（陶质分组）：深底色 */
+.nc-pc-table thead th.pc-grp-1,.nc-pc-table thead th.pc-grp-2{font-size:13px;letter-spacing:.3em;
+  padding:8px 4px;color:var(--c-side);background:#efe0c4;}
+/* 二级表头（陶色）：浅底色 */
+.nc-pc-table thead th.pc-col-1{background:#f7eedb;}
+.nc-pc-table thead th.pc-col-2{background:#f3e8d2;}
+.nc-pc-table thead th.pc-sub{font-weight:400;font-size:11px;color:var(--c-text2);}
+/* ===== 表头（与 Word 模板严格一致，2026-12-03 版式）=====
+   Word 模板（pottery-weight-template.docx）的表格拓扑：
+     第1行：陶  质(跨2列) | 夹    砂(跨5列) | 泥    质(跨5列) | 合  计 | 百分比（%）
+     第2行：角标格「陶色\纹饰」(跨2列，tl2br 斜线) | 红 灰 褐 黑 黑皮/红褐胎 ×2
+     数据行：纹饰(竖排窄列，跨所有纹饰行) | 素面… | 10 个数据格 | 合计 | 百分比
+   网页按同一拓扑还原：
+     · 左侧窄列（.pc-vlabel）竖排「纹饰」，rowspan 覆盖全部纹饰行
+     · 「陶质」独占表头第1行，与「夹砂」「泥质」同一行平齐
+     · 斜线角标格移到表头第2行，跨窄列+纹饰名列两列 */
+.nc-pc-table thead th.pc-tex{
+  background:#efe0c4;color:var(--c-side);font-size:13px;letter-spacing:.3em;
+  padding:8px 4px;text-align:center;}
+/* 斜线角标格：表头第2行，跨「窄列 + 纹饰名列」两列
+   Word 模板该格用的是 tl2br（左上→右下）斜线，文字「陶色」居上、「纹饰」居左下 */
+.nc-pc-table thead th.pc-corner{
+  position:relative;width:190px;min-width:190px;height:74px;padding:0;
+  background:var(--c-card-dark) no-repeat;
+  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' viewBox='0 0 190 74' preserveAspectRatio='none'%3E%3Cpath d='M 0 0 L 190 74' fill='none' stroke='%23d8c4a2' stroke-width='1.2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  background-size:100% 100%;}
+/* 「陶色」：斜线右上区域；「纹饰」：斜线左下区域 */
+.nc-pc-table thead th.pc-corner span{position:absolute;font-size:12px;color:var(--c-text);
+  font-weight:600;white-space:nowrap;line-height:1;transform:translateX(-50%);}
+.nc-pc-table thead th.pc-corner .pc-c-color{left:66%;top:22%;letter-spacing:2px;}
+.nc-pc-table thead th.pc-corner .pc-c-pat{left:30%;top:60%;letter-spacing:3px;}
+
+/* 合计 / 百分比 两列 */
+.nc-pc-table thead th.pc-col-total{min-width:76px;width:76px;background:#efe0c4;color:var(--c-side);}
+.nc-pc-table thead th.pc-col-pct{min-width:74px;width:74px;background:#efe0c4;color:var(--c-side);}
+/* —— 表体 —— */
+/* 左侧竖排「纹饰」窄列：rowspan 覆盖全部纹饰行 */
+.nc-pc-table td.pc-vlabel{width:30px;min-width:30px;background:#efe0c4;color:var(--c-side);
+  text-align:center;vertical-align:middle;font-size:12px;font-weight:600;padding:4px 0;
+  line-height:1.15;letter-spacing:1px;}
+/* 纹饰名列宽度须与斜线角标格内的纹饰名列对齐 */
+.nc-pc-table td.pc-pattern{min-width:160px;width:160px;padding:6px 8px;text-align:left;
+  font-size:13px;color:var(--c-text);background:#fffdf8;position:relative;}
+/* 纹饰行删除按钮：绝对定位于纹饰名单元格右上角，不占用列宽、不破坏 14 列同构 */
+.nc-pc-table td.pc-pattern .pc-row-del{position:absolute;right:2px;top:2px;width:18px;height:18px;
+  border:none;background:transparent;color:var(--c-muted);cursor:pointer;padding:0;
+  display:inline-flex;align-items:center;justify-content:center;border-radius:4px;line-height:1;}
+.nc-pc-table td.pc-pattern .pc-row-del:hover{background:#f7e0d8;color:#a85b35;}
+.nc-pc-table td.pc-pattern .pc-row-del iconify-icon{font-size:13px;}
+.nc-pc-table td.pc-cell{padding:0;background:#fff;}
+.nc-pc-table td.pc-cell input{width:100%;height:100%;border:none;background:transparent;padding:6px 6px;
+  font-size:13px;text-align:right;outline:none;color:var(--c-text);font-variant-numeric:tabular-nums;}
+.nc-pc-table td.pc-cell input:focus{background:#fff6e2;box-shadow:inset 0 0 0 2px var(--c-accent2);}
+.nc-pc-table td.pc-cell input[readonly]{color:var(--c-muted);background:#faf6ec;cursor:default;}
+.nc-pc-table td.pc-total{background:#f3ead8;font-weight:600;color:var(--c-side);font-variant-numeric:tabular-nums;padding:6px 4px;}
+.nc-pc-table td.pc-pct{background:#f3ead8;font-weight:600;color:var(--c-side);font-variant-numeric:tabular-nums;padding:6px 4px;}
+/* 汇总行：首格跨「窄列 + 纹饰名列」两列（与 Word 模板 gs=2 一致） */
+.nc-pc-table tr.pc-sum td{background:#f7f0e2;font-size:13px;font-weight:600;color:var(--c-text2);padding:6px 4px;
+  font-variant-numeric:tabular-nums;}
+.nc-pc-table tr.pc-sum td.pc-sum-label{background:#efe0c4;color:var(--c-text);text-align:center;font-weight:600;}
+.nc-pc-table tr.pc-sum td.pc-total,.nc-pc-table tr.pc-sum td.pc-pct{background:#efe0c4;color:var(--c-side);}
+/* 合计 / 分组百分比行：按陶质分组跨列合并 */
+.nc-pc-table tr.pc-sum-grand td{background:#efe0c4;color:var(--c-side);font-size:13px;}
+.nc-pc-table tr.pc-sum-grand td.pc-sum-label{background:#e6d3ae;color:var(--c-side);}
+.nc-pc-table tr.pc-sum-grand td.pc-grand-1{background:#f6ead2;}
+.nc-pc-table tr.pc-sum-grand td.pc-grand-2{background:#efe0c4;}
+.nc-pc-empty{padding:26px 0;text-align:center;color:var(--c-muted);font-size:14px;background:#f7f0e2;border:1px dashed var(--c-border);border-radius:10px;}
+.nc-pc-foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--c-text2);}
+.nc-pc-foot b{color:var(--c-accent);font-size:15px;}
+/* 粘贴预览弹窗：矩阵形态 */
+.pc-prev-wrap{max-height:340px;overflow:auto;border:1px solid var(--c-border);border-radius:8px;margin-top:10px;}
+.pc-prev-table{border-collapse:collapse;width:100%;font-size:12px;}
+.pc-prev-table th,.pc-prev-table td{border:1px solid #eee2cc;padding:5px 7px;text-align:right;white-space:nowrap;}
+.pc-prev-table th{background:var(--c-card-dark);position:sticky;top:0;z-index:1;}
+.pc-prev-table td.pc-new{background:#eaf3de;}
+.pc-prev-table td.pc-chg{background:#faeeda;}
+.pc-prev-table td.pc-same{background:#f7f0e2;color:var(--c-muted);}
+.pc-prev-table td.pc-none{background:#fff;color:var(--c-muted);}
+.pc-prev-table td.pc-rowhead{position:sticky;left:0;background:var(--c-card-dark);text-align:left;font-weight:600;z-index:1;}
+.pc-sum-line{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--c-text2);margin-top:8px;}
+.pc-sum-line b{color:var(--c-accent);}
+/* 窄屏自适应：矩阵表格保留横向滚动 + 首列吸附；工具栏按钮整行排列；弹窗宽度收缩 */
+@media(max-width:900px){
+  .nc-pc-head{gap:8px;}
+  .nc-pc-head .t,.nc-pc-meta{margin-right:0;width:100%;}
+  .nc-pc-head .nc-btn{flex:1 1 auto;justify-content:center;min-width:120px;padding:9px 12px;font-size:13px;}
+  .nc-pc-table{min-width:820px;}
+  .nc-pc-table td.pc-pattern{min-width:118px;width:118px;padding:5px 6px;font-size:12px;}
+  .nc-pc-table td.pc-vlabel{width:26px;min-width:26px;font-size:11px;}
+  .nc-pc-table thead th.pc-corner{width:144px;min-width:144px;height:62px;}
+  .nc-pc-table thead th.pc-corner span{font-size:11px;}
+  .nc-pc-table thead th.pc-corner .pc-c-pat{letter-spacing:2px;}
+  .nc-pc-table thead th.pc-col-total{min-width:66px;width:66px;}
+  .nc-pc-table thead th.pc-col-pct{min-width:64px;width:64px;}
+  .nc-pc-table td.pc-cell input{padding:5px 4px;font-size:12px;}
+  .nc-pc-foot{gap:8px;font-size:12px;}
+  .nc-pc-foot b{font-size:14px;}
+  .pc-prev-wrap{max-height:260px;}
+  .pc-prev-table th,.pc-prev-table td{padding:4px 5px;}
+  .pc-sum-line{gap:10px;font-size:12px;}
+}
+@media(max-width:560px){
+  .nc-body{padding:16px;}
+  .nc-section{padding:16px;border-radius:10px;}
+  .nc-pc-table{min-width:760px;}
+  .nc-pc-head .nc-btn{min-width:100%;}
+  .nc-pc-head.nc-pc-head--empty{flex-wrap:wrap;} /* 极窄屏回退：按钮整行堆叠，避免挤压 */
+}
+/* ===== 器型统计表（交叉统计矩阵）=====
+   版式与 Word 模板（H398器型统计表.docx）严格一致：
+   表头两行：
+     第1行：陶  质（跨「窄列+纹饰名列」两列）| 夹砂（跨5列）| 泥质（跨5列）| 合计 | 百分比（%）
+             ↑ 「陶质」与「夹砂/泥质」同一行、同高，三者齐平
+     第2行：斜线角标格（跨两列，左上→右下斜线，右上「陶色」、左下「纹饰」）| 红 灰 褐 黑 黑皮红褐胎 ×2组
+   表体：
+     左侧窄列（竖排「纹饰」）跨行覆盖「素面 … 附加堆纹+篮纹」全部纹饰行
+     其后为纹饰名称列、10 个陶色数据格、行合计、行百分比
+   + 底部 小计/百分比/合计/百分比 四行（合计按陶质分组跨列合并） */
+.nc-pt-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
+.nc-pt-head .t{margin-right:auto;font-size:15px;font-weight:600;color:var(--c-side);}
+.nc-pt-meta{font-size:13px;color:var(--c-text2);margin-right:auto;}
+.nc-pt-meta b{color:var(--c-accent);}
+/* 空态工具条：空态卡片本身已写明「暂无器型统计统计数据」，隐藏重复的「尚未录入数据」提示，
+   并把 3 个工具按钮强制排在同一行居中（否则第三个按钮「上传原件存档」会换行，工具条高度翻倍）。
+   窄屏（<=560px）在下方媒体查询里回退为按键整行堆叠。 */
+.nc-pt-head.nc-pt-head--empty{flex-wrap:nowrap;justify-content:center;}
+.nc-pt-head.nc-pt-head--empty .nc-pt-meta{display:none;}
+/* 表格容器：高度不写死，由 JS 按内容自然高度与视口可用高度计算后动态设置
+   （见 static/lib/relic-pottery-weight.js 的 fitDialogHeight）。
+   ★ 这里不能用固定 max-height（如 62vh），否则表格会被压缩进内部滚动条、内容显示不全。
+   overflow-x:auto 保留，用于窄屏时横向滚动。 */
+.nc-pt-wrap{overflow-x:auto;overflow-y:hidden;border:1px solid var(--c-border);border-radius:10px;background:#fff;}
+.nc-pt-table{border-collapse:separate;border-spacing:0;width:100%;min-width:920px;table-layout:fixed;}
+.nc-pt-table th,.nc-pt-table td{border-right:1px solid var(--c-border);border-bottom:1px solid var(--c-border);
+  padding:0;text-align:center;background:#fff;}
+/* —— 表头 —— */
+.nc-pt-table thead th{background:var(--c-card-dark);color:var(--c-text);font-size:12px;font-weight:600;
+  padding:6px 4px;line-height:1.35;white-space:nowrap;}
+.nc-pt-table thead tr:first-child th{border-bottom:1px solid var(--c-border);}
+/* 一级表头（陶质分组）：深底色 */
+.nc-pt-table thead th.pt-grp-1,.nc-pt-table thead th.pt-grp-2{font-size:13px;letter-spacing:.3em;
+  padding:8px 4px;color:var(--c-side);background:#efe0c4;}
+/* 二级表头（陶色）：浅底色 */
+.nc-pt-table thead th.pt-col-1{background:#f7eedb;}
+.nc-pt-table thead th.pt-col-2{background:#f3e8d2;}
+.nc-pt-table thead th.pt-sub{font-weight:400;font-size:11px;color:var(--c-text2);}
+/* ===== 表头（与 Word 模板严格一致，2026-12-03 版式）=====
+   Word 模板（pottery-weight-template.docx）的表格拓扑：
+     第1行：陶  质(跨2列) | 夹    砂(跨5列) | 泥    质(跨5列) | 合  计 | 百分比（%）
+     第2行：角标格「陶色\纹饰」(跨2列，tl2br 斜线) | 红 灰 褐 黑 黑皮/红褐胎 ×2
+     数据行：纹饰(竖排窄列，跨所有纹饰行) | 素面… | 10 个数据格 | 合计 | 百分比
+   网页按同一拓扑还原：
+     · 左侧窄列（.pt-vlabel）竖排「纹饰」，rowspan 覆盖全部纹饰行
+     · 「陶质」独占表头第1行，与「夹砂」「泥质」同一行平齐
+     · 斜线角标格移到表头第2行，跨窄列+纹饰名列两列 */
+.nc-pt-table thead th.pt-tex{
+  background:#efe0c4;color:var(--c-side);font-size:13px;letter-spacing:.3em;
+  padding:8px 4px;text-align:center;}
+/* 斜线角标格：表头第2行，跨「窄列 + 纹饰名列」两列
+   Word 模板该格用的是 tl2br（左上→右下）斜线，文字「陶色」居上、「纹饰」居左下 */
+.nc-pt-table thead th.pt-corner{
+  position:relative;width:190px;min-width:190px;height:74px;padding:0;
+  background:var(--c-card-dark) no-repeat;
+  background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25' viewBox='0 0 190 74' preserveAspectRatio='none'%3E%3Cpath d='M 0 0 L 190 74' fill='none' stroke='%23d8c4a2' stroke-width='1.2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  background-size:100% 100%;}
+/* 「陶色」：斜线右上区域；「纹饰」：斜线左下区域 */
+.nc-pt-table thead th.pt-corner span{position:absolute;font-size:12px;color:var(--c-text);
+  font-weight:600;white-space:nowrap;line-height:1;transform:translateX(-50%);}
+.nc-pt-table thead th.pt-corner .pt-c-color{left:66%;top:22%;letter-spacing:2px;}
+.nc-pt-table thead th.pt-corner .pt-c-pat{left:30%;top:60%;letter-spacing:3px;}
+
+/* 合计 / 百分比 两列 */
+.nc-pt-table thead th.pt-col-total{min-width:76px;width:76px;background:#efe0c4;color:var(--c-side);}
+.nc-pt-table thead th.pt-col-ptt{min-width:74px;width:74px;background:#efe0c4;color:var(--c-side);}
+/* —— 表体 —— */
+/* 左侧竖排「纹饰」窄列：rowspan 覆盖全部纹饰行 */
+.nc-pt-table td.pt-vlabel{width:30px;min-width:30px;background:#efe0c4;color:var(--c-side);
+  text-align:center;vertical-align:middle;font-size:12px;font-weight:600;padding:4px 0;
+  line-height:1.15;letter-spacing:1px;}
+/* 纹饰名列宽度须与斜线角标格内的纹饰名列对齐 */
+.nc-pt-table td.pt-pattern{min-width:160px;width:160px;padding:6px 8px;text-align:left;
+  font-size:13px;color:var(--c-text);background:#fffdf8;position:relative;}
+/* 纹饰行删除按钮：绝对定位于纹饰名单元格右上角，不占用列宽、不破坏 14 列同构 */
+.nc-pt-table td.pt-pattern .pt-row-del{position:absolute;right:2px;top:2px;width:18px;height:18px;
+  border:none;background:transparent;color:var(--c-muted);cursor:pointer;padding:0;
+  display:inline-flex;align-items:center;justify-content:center;border-radius:4px;line-height:1;}
+.nc-pt-table td.pt-pattern .pt-row-del:hover{background:#f7e0d8;color:#a85b35;}
+.nc-pt-table td.pt-pattern .pt-row-del iconify-icon{font-size:13px;}
+.nc-pt-table td.pt-cell{padding:0;background:#fff;}
+.nc-pt-table td.pt-cell input{width:100%;height:100%;border:none;background:transparent;padding:6px 6px;
+  font-size:13px;text-align:right;outline:none;color:var(--c-text);font-variant-numeric:tabular-nums;}
+.nc-pt-table td.pt-cell input:focus{background:#fff6e2;box-shadow:inset 0 0 0 2px var(--c-accent2);}
+.nc-pt-table td.pt-cell input[readonly]{color:var(--c-muted);background:#faf6ec;cursor:default;}
+.nc-pt-table td.pt-total{background:#f3ead8;font-weight:600;color:var(--c-side);font-variant-numeric:tabular-nums;padding:6px 4px;}
+.nc-pt-table td.pt-ptt{background:#f3ead8;font-weight:600;color:var(--c-side);font-variant-numeric:tabular-nums;padding:6px 4px;}
+/* 汇总行：首格跨「窄列 + 纹饰名列」两列（与 Word 模板 gs=2 一致） */
+.nc-pt-table tr.pt-sum td{background:#f7f0e2;font-size:13px;font-weight:600;color:var(--c-text2);padding:6px 4px;
+  font-variant-numeric:tabular-nums;}
+.nc-pt-table tr.pt-sum td.pt-sum-label{background:#efe0c4;color:var(--c-text);text-align:center;font-weight:600;}
+.nc-pt-table tr.pt-sum td.pt-total,.nc-pt-table tr.pt-sum td.pt-ptt{background:#efe0c4;color:var(--c-side);}
+/* 合计 / 分组百分比行：按陶质分组跨列合并 */
+.nc-pt-table tr.pt-sum-grand td{background:#efe0c4;color:var(--c-side);font-size:13px;}
+.nc-pt-table tr.pt-sum-grand td.pt-sum-label{background:#e6d3ae;color:var(--c-side);}
+.nc-pt-table tr.pt-sum-grand td.pt-grand-1{background:#f6ead2;}
+.nc-pt-table tr.pt-sum-grand td.pt-grand-2{background:#efe0c4;}
+.nc-pt-empty{padding:26px 0;text-align:center;color:var(--c-muted);font-size:14px;background:#f7f0e2;border:1px dashed var(--c-border);border-radius:10px;}
+.nc-pt-foot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--c-text2);}
+.nc-pt-foot b{color:var(--c-accent);font-size:15px;}
+/* 粘贴预览弹窗：矩阵形态 */
+.pt-prev-wrap{max-height:340px;overflow:auto;border:1px solid var(--c-border);border-radius:8px;margin-top:10px;}
+.pt-prev-table{border-collapse:collapse;width:100%;font-size:12px;}
+.pt-prev-table th,.pt-prev-table td{border:1px solid #eee2cc;padding:5px 7px;text-align:right;white-space:nowrap;}
+.pt-prev-table th{background:var(--c-card-dark);position:sticky;top:0;z-index:1;}
+.pt-prev-table td.pt-new{background:#eaf3de;}
+.pt-prev-table td.pt-chg{background:#faeeda;}
+.pt-prev-table td.pt-same{background:#f7f0e2;color:var(--c-muted);}
+.pt-prev-table td.pt-none{background:#fff;color:var(--c-muted);}
+.pt-prev-table td.pt-rowhead{position:sticky;left:0;background:var(--c-card-dark);text-align:left;font-weight:600;z-index:1;}
+.pt-sum-line{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--c-text2);margin-top:8px;}
+.pt-sum-line b{color:var(--c-accent);}
+/* 窄屏自适应：矩阵表格保留横向滚动 + 首列吸附；工具栏按钮整行排列；弹窗宽度收缩 */
+@media(max-width:900px){
+  .nc-pt-head{gap:8px;}
+  .nc-pt-head .t,.nc-pt-meta{margin-right:0;width:100%;}
+  .nc-pt-head .nc-btn{flex:1 1 auto;justify-content:center;min-width:120px;padding:9px 12px;font-size:13px;}
+  .nc-pt-table{min-width:820px;}
+  .nc-pt-table td.pt-pattern{min-width:118px;width:118px;padding:5px 6px;font-size:12px;}
+  .nc-pt-table td.pt-vlabel{width:26px;min-width:26px;font-size:11px;}
+  .nc-pt-table thead th.pt-corner{width:144px;min-width:144px;height:62px;}
+  .nc-pt-table thead th.pt-corner span{font-size:11px;}
+  .nc-pt-table thead th.pt-corner .pt-c-pat{letter-spacing:2px;}
+  .nc-pt-table thead th.pt-col-total{min-width:66px;width:66px;}
+  .nc-pt-table thead th.pt-col-ptt{min-width:64px;width:64px;}
+  .nc-pt-table td.pt-cell input{padding:5px 4px;font-size:12px;}
+  .nc-pt-foot{gap:8px;font-size:12px;}
+  .nc-pt-foot b{font-size:14px;}
+  .pt-prev-wrap{max-height:260px;}
+  .pt-prev-table th,.pt-prev-table td{padding:4px 5px;}
+  .pt-sum-line{gap:10px;font-size:12px;}
+}
+@media(max-width:560px){
+  .nc-body{padding:16px;}
+  .nc-section{padding:16px;border-radius:10px;}
+  .nc-pt-table{min-width:760px;}
+  .nc-pt-head .nc-btn{min-width:100%;}
+  .nc-pt-head.nc-pt-head--empty{flex-wrap:wrap;} /* 极窄屏回退：按钮整行堆叠，避免挤压 */
+}
+/* ===== 出土器物登记表（分页行式清单）=====
+   注意：模态框与内部表格样式独立，避免与交叉统计矩阵混淆。 */
+/* 全屏遮罩仅用于 JS 动态追加的自定义分页对话框（出土器物/兽骨/器物卡片）。
+   ★ 不能写成 .nc-modal，否则页面底部隐藏的陶片统计模板也会被 display:flex 暴露，
+   同时 layui layer.open 内的副本会再套一层 fixed 遮罩，导致页面图层错乱。
+   显示/隐藏由各模块 JS 通过 inline style 控制（模板默认 display:none）。 */
+.nc-dialog-overlay{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:20px;}
+/* 面板层：与遮罩分离，宽度按内容自适应并限制在合理范围；水平垂直居中由遮罩层负责 */
+.nc-dialog-panel{position:relative;display:flex;flex-direction:column;box-sizing:border-box;background:var(--c-bg,#fff);border-radius:12px;width:max-content;min-width:420px;max-width:calc(100vw - 40px);max-height:calc(100vh - 40px);overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.25);}
+/* 对话框右上角统一关闭按钮（唯一一个） */
+.nc-dialog-x{position:absolute;top:6px;right:10px;z-index:30;width:30px;height:30px;line-height:26px;text-align:center;border:0;border-radius:6px;background:transparent;color:var(--c-text2,#999);font-size:24px;cursor:pointer;}
+.nc-dialog-x:hover{background:var(--c-bg2,#f2f3f5);color:var(--c-text1,#333);}
+.nc-art-panel{max-width:min(1100px,calc(100vw - 40px));}
+.nc-art-meta{font-size:13px;color:var(--c-text2);padding:10px 14px;background:var(--c-bg2,#f7f8fa);}
+.nc-art-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--c-border);}
+.nc-art-head .nc-btn{white-space:nowrap;}
+.nc-art-wrap{overflow:auto;flex:1;padding:0 14px;}
+.nc-art-table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap;}
+.nc-art-table th,.nc-art-table td{border:1px solid var(--c-border);padding:6px 8px;text-align:center;}
+.nc-art-table th{background:var(--c-bg2,#f2f3f5);font-weight:600;position:sticky;top:0;}
+.nc-art-table td[data-art-edit]{cursor:text;}
+.nc-art-table td[data-art-edit]:hover{background:#fffbe6;}
+.nc-art-input{width:100%;min-width:60px;border:1px solid #4c84ff;border-radius:4px;padding:3px 5px;font-size:13px;text-align:center;}
+.nc-art-idx{color:var(--c-text2);width:44px;}
+.nc-art-op{width:64px;}
+.nc-art-del{font-size:12px;padding:2px 8px;}
+.nc-art-empty{text-align:center;color:var(--c-text2);padding:30px;}
+.nc-art-foot{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-top:1px solid var(--c-border);font-size:13px;color:var(--c-text2);}
+/* 导入解析预览（与陶片重量统计表 pw-preview-wrap 单态同构） */
+.nc-art-preview-wrap{display:none;padding:12px 14px;border-top:1px solid var(--c-border);max-height:52vh;overflow:auto;flex:1;}
+.nc-art-errors{margin:0 14px;}
+.nc-art-errors:empty{display:none;}
+@media (max-width:900px){.nc-art-table{min-width:900px;}}
+/* ===== 兽骨鉴定表（122列超宽表：默认只显示前 15 列，其余横向滚动）===== */
+/* 面板宽度按可视列数收敛（约15列），避免整表铺满；表格本身按内容自然宽，由容器横向滚动 */
+.nc-bone-panel{width:min(1180px,calc(100vw - 40px));max-width:calc(100vw - 40px);}
+.nc-bone-table{width:max-content;min-width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap;}
+.nc-bone-table th,.nc-bone-table td{border:1px solid var(--c-border);padding:5px 7px;text-align:center;}
+.nc-bone-table th{background:var(--c-bg2,#f2f3f5);font-weight:600;position:sticky;top:0;z-index:1;}
+.nc-bone-table td[data-bone-edit]{cursor:text;}
+.nc-bone-table td[data-bone-edit]:hover{background:#fffbe6;}
+.nc-bone-idx{color:var(--c-text2);min-width:36px;position:sticky;left:0;background:var(--c-bg,#fff);}
+.nc-bone-table th.nc-bone-idx{z-index:2;background:var(--c-bg2,#f2f3f5);}
+.nc-card-panel{max-width:min(1500px,calc(100vw - 40px));}
+/* 审批流：状态徽标与按钮禁用态 */
+.nc-approval-badge{display:inline-flex;align-items:center;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;align-self:center;white-space:nowrap;}
+.nc-approval-badge.c-gray{background:#eee2cc;color:#76583d;}
+.nc-approval-badge.c-blue{background:#e3edf7;color:#2f6fb3;}
+.nc-approval-badge.c-orange{background:#fbeede;color:#b78336;}
+.nc-approval-badge.c-green{background:#e6f4ea;color:#2e7d4f;}
+.nc-approval-badge.c-red{background:#fbe2da;color:#a85b35;}
+.nc-approval-badge.c-slate{background:#e6e8eb;color:#55606e;}
+/* 审批流节点卡片（与探方编辑页同一套设计令牌，保证两页查看审批对话框风格统一） */
+.nc-flow-list{display:flex;flex-direction:column;gap:10px;}
+.nc-flow-node{border:1px solid #eee2cc;border-radius:10px;padding:12px 14px;background:#fffdf8;}
+.nc-flow-node.current{border-color:#b78336;background:#fdf6e7;box-shadow:0 0 0 2px rgba(183,131,54,.12);}
+.nc-flow-node.done{border-color:#cfe6d6;background:#f4faf6;}
+.nc-flow-node.rejected{border-color:#f1cfc4;background:#fdf3ef;}
+.nc-flow-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.nc-flow-stage{font-weight:600;color:#5c4327;}
+.nc-flow-state{font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;}
+.nc-flow-state.s-pending{background:#e3edf7;color:#2f6fb3;}
+.nc-flow-state.s-done{background:#e6f4ea;color:#2e7d4f;}
+.nc-flow-state.s-rejected{background:#fbe2da;color:#a85b35;}
+.nc-flow-meta{display:flex;gap:18px;font-size:13px;color:#76583d;flex-wrap:wrap;}
+.nc-flow-opinion{margin-top:6px;font-size:12px;color:#76583d;background:#f3ead8;border-radius:6px;padding:6px 8px;}
+.nc-flow-note{font-size:12px;color:#9a7955;margin-bottom:10px;}
+.nc-flow-submit{font-size:13px;color:#633718;background:#f7f0e2;border:1px solid #e0d0b2;border-radius:10px;padding:10px 14px;margin-bottom:10px;}
+.nc-flow-empty{font-size:13px;color:#9a7955;background:#f7f0e2;border:1px dashed #e0d0b2;border-radius:10px;padding:14px 16px;}
+/* 底部审批流板块的通过/驳回操作区（与探方编辑页同一套令牌，按钮右对齐、间距 12px，保证两页审批流风格统一） */
+.nc-approval-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:16px;}
+/* 「查看审批」对话框 */
+.nc-apr-modal{padding:4px 2px;}
+.nc-apr-logs{border-left:2px solid #d8c4a2;padding-left:12px;margin-left:4px;}
+.nc-apr-log{margin-bottom:12px;}
+.nc-apr-log .who{font-size:13px;font-weight:600;color:#5c4327;}
+.nc-apr-log .op{color:#b78336;font-weight:600;}
+.nc-apr-log .time{color:#9a7955;font-size:12px;margin-left:4px;}
+.nc-apr-log .opinion{font-size:12px;color:#76583d;background:#f3ead8;border-radius:6px;padding:6px 8px;margin-top:4px;}
+.nc-btn-disabled{opacity:.5;cursor:not-allowed;pointer-events:none;}
+/* 只读模式（组长/指导老师）：隐藏一切新增/修改/删除/上传控件，保留查看/下载/审批 */
+
 </style>
 </head>
 <body>
@@ -300,6 +822,155 @@ body.nc-readonly .nc-chk-col{display:none !important;}
     </div>
   </section>
 </main>
+<!-- 陶片重量统计表：Excel 粘贴预览对话框 -->
+<!-- 陶片重量统计表对话框：点击「采集资料」中的「陶片重量统计表」格子打开。
+     单弹窗 + 三态切换：
+       ① 有数据 → 直接展示可编辑的交叉统计矩阵
+       ② 无数据 → 空态提示 + 「导入文件」按钮
+       ③ 解析预览 → 解析 Word 文档表格后的差异预览 + 确认导入 -->
+<div id="pw-dialog" class="nc-modal">
+  <div class="nc-pw-meta" id="pw-dialog-meta">探方：<b id="pw-dialog-relic"></b>　单位：克（g）</div>
+  <div class="nc-pw-head" id="pw-dialog-head">
+    <span class="nc-pw-meta" id="pw-dialog-tip"></span>
+    <button type="button" class="nc-btn nc-btn-primary" id="pw-btn-paste" onclick="pwImportDocx()"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
+    <button type="button" class="nc-btn nc-btn-default" id="pw-btn-dl-word-stat" onclick="pwDownloadWordStat()" style="display:none;"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载统计表</button>
+  </div>
+  <!-- 状态②：无数据空态 -->
+  <div id="pw-empty" style="display:none;">
+    <div class="nc-pw-empty">暂无陶片重量统计数据</div>
+    <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--c-text2);">
+      请选择填写好的「陶片重量统计表」Word 文档（.docx），<br>
+      再点击上方「导入文件」按钮，即可按文档中的表格批量录入。
+    </div>
+  </div>
+  <!-- 状态①：矩阵 -->
+  <div id="pw-content"></div>
+  <div class="nc-pw-foot" id="pw-foot" style="display:none;"></div>
+  <!-- 状态③：解析预览 -->
+  <div id="pw-preview-wrap" style="display:none;">
+    <div class="pw-prev-wrap"><table class="pw-prev-table"><thead><tr id="pw-preview-head"></tr></thead><tbody id="pw-preview-body"></tbody></table></div>
+    <div class="pw-sum-line" id="pw-preview-sum"></div>
+  </div>
+  <div id="pw-import-errors" style="margin-top:10px;"></div>
+  <div class="nc-modal-foot">
+    <button type="button" class="nc-btn nc-btn-primary" id="pw-submit-btn" onclick="pwSubmitImport()" style="display:none;"><iconify-icon icon="lucide:check"></iconify-icon>确认导入</button>
+  </div>
+</div>
+<!-- 陶片数量统计表：Excel 粘贴预览对话框 -->
+<!-- 陶片数量统计表对话框：点击「采集资料」中的「陶片数量统计表」格子打开。
+     单弹窗 + 三态切换：
+       ① 有数据 → 直接展示可编辑的交叉统计矩阵
+       ② 无数据 → 空态提示 + 「导入文件」按钮
+       ③ 解析预览 → 解析 Word 文档表格后的差异预览 + 确认导入 -->
+<div id="pc-dialog" class="nc-modal">
+  <div class="nc-pc-meta" id="pc-dialog-meta">探方：<b id="pc-dialog-relic"></b>　单位：件</div>
+  <div class="nc-pc-head" id="pc-dialog-head">
+    <span class="nc-pc-meta" id="pc-dialog-tip"></span>
+    <button type="button" class="nc-btn nc-btn-primary" id="pc-btn-paste" onclick="pcImportDocx()"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
+    <button type="button" class="nc-btn nc-btn-default" id="pc-btn-dl-word-stat" onclick="pcDownloadWordStat()" style="display:none;"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载统计表</button>
+  </div>
+  <!-- 状态②：无数据空态 -->
+  <div id="pc-empty" style="display:none;">
+    <div class="nc-pc-empty">暂无陶片数量统计数据</div>
+    <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--c-text2);">
+      请选择填写好的「陶片数量统计表」Word 文档（.docx），<br>
+      再点击上方「导入文件」按钮，即可按文档中的表格批量录入。
+    </div>
+  </div>
+  <!-- 状态①：矩阵 -->
+  <div id="pc-content"></div>
+  <div class="nc-pc-foot" id="pc-foot" style="display:none;"></div>
+  <!-- 状态③：解析预览 -->
+  <div id="pc-preview-wrap" style="display:none;">
+    <div class="pc-prev-wrap"><table class="pc-prev-table"><thead><tr id="pc-preview-head"></tr></thead><tbody id="pc-preview-body"></tbody></table></div>
+    <div class="pc-sum-line" id="pc-preview-sum"></div>
+  </div>
+  <div id="pc-import-errors" style="margin-top:10px;"></div>
+  <div class="nc-modal-foot">
+    <button type="button" class="nc-btn nc-btn-primary" id="pc-submit-btn" onclick="pcSubmitImport()" style="display:none;"><iconify-icon icon="lucide:check"></iconify-icon>确认导入</button>
+  </div>
+</div>
+<!-- 器型统计表：Excel 粘贴预览对话框 -->
+<!-- 器型统计表对话框：点击「采集资料」中的「器型统计表」格子打开。
+     单弹窗 + 三态切换：
+       ① 有数据 → 直接展示可编辑的交叉统计矩阵
+       ② 无数据 → 空态提示 + 「导入文件」按钮
+       ③ 解析预览 → 解析 Word 文档表格后的差异预览 + 确认导入 -->
+<div id="pt-dialog" class="nc-modal">
+  <div class="nc-pt-meta" id="pt-dialog-meta">探方：<b id="pt-dialog-relic"></b>　单位：件</div>
+  <div class="nc-pt-head" id="pt-dialog-head">
+    <span class="nc-pt-meta" id="pt-dialog-tip"></span>
+    <button type="button" class="nc-btn nc-btn-primary" id="pt-btn-paste" onclick="ptImportDocx()"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
+    <button type="button" class="nc-btn nc-btn-default" id="pt-btn-dl-word-stat" onclick="ptDownloadWordStat()" style="display:none;"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载统计表</button>
+  </div>
+  <!-- 状态②：无数据空态 -->
+  <div id="pt-empty" style="display:none;">
+    <div class="nc-pt-empty">暂无器型统计统计数据</div>
+    <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--c-text2);">
+      请选择填写好的「器型统计表」Word 文档（.docx），<br>
+      再点击上方「导入文件」按钮，即可按文档中的表格批量录入。
+    </div>
+  </div>
+  <!-- 状态①：矩阵 -->
+  <div id="pt-content"></div>
+  <div class="nc-pt-foot" id="pt-foot" style="display:none;"></div>
+  <!-- 状态③：解析预览 -->
+  <div id="pt-preview-wrap" style="display:none;">
+    <div class="pt-prev-wrap"><table class="pt-prev-table"><thead><tr id="pt-preview-head"></tr></thead><tbody id="pt-preview-body"></tbody></table></div>
+    <div class="pt-sum-line" id="pt-preview-sum"></div>
+  </div>
+  <div id="pt-import-errors" style="margin-top:10px;"></div>
+  <div class="nc-modal-foot">
+    <button type="button" class="nc-btn nc-btn-primary" id="pt-submit-btn" onclick="ptSubmitImport()" style="display:none;"><iconify-icon icon="lucide:check"></iconify-icon>确认导入</button>
+  </div>
+</div>
+<!-- 出土器物登记表：分页表格对话框模板（JS 克隆使用） -->
+<template id="art-dialog-tpl">
+<div class="nc-modal nc-dialog-overlay" style="display:none;">
+ <div class="nc-dialog-panel nc-art-panel">
+  <button type="button" class="nc-dialog-x" data-art-close title="关闭">×</button>
+  <div class="nc-art-meta">探方：<b data-art-relic></b>　<span data-art-tip></span></div>
+  <div class="nc-art-head">
+    <button type="button" class="nc-btn nc-btn-primary" data-art-import><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
+    <button type="button" class="nc-btn nc-btn-default" data-art-add><iconify-icon icon="lucide:plus"></iconify-icon>新增一行</button>
+    <button type="button" class="nc-btn nc-btn-default" data-art-dl-stat><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载登记表</button>
+  </div>
+  <!-- 状态②：无数据空态 -->
+  <div data-art-empty class="nc-art-empty" style="display:none;">
+    <div>暂无出土器物登记表数据</div>
+    <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--c-text2);">
+      请选择填写好的《出土器物登记表》Word 文档（.doc/.docx），再点击「导入文件」批量录入；<br>
+      也可点击「新增一行」手工录入。
+    </div>
+  </div>
+  <!-- 状态①：分页数据清单 -->
+  <div data-art-data style="display:none;flex:1;flex-direction:column;overflow:hidden;">
+    <div class="nc-art-wrap">
+      <table class="nc-art-table">
+        <thead><tr><th>#</th><th>编号</th><th>类别</th><th>器物名称</th><th>数量</th><th>现状</th><th>层次</th><th>时代</th><th>验收人</th><th>备注</th><th>操作</th></tr></thead>
+        <tbody data-art-tbody></tbody>
+      </table>
+    </div>
+    <div class="nc-art-foot">
+      <span data-art-pageinfo></span>
+      <span>
+        <button type="button" class="nc-btn nc-btn-default" data-art-prev>上一页</button>
+        <button type="button" class="nc-btn nc-btn-default" data-art-next>下一页</button>
+      </span>
+    </div>
+  </div>
+  <!-- 状态③：解析预览 -->
+  <div data-art-preview-wrap class="nc-art-preview-wrap">
+    <div data-art-preview></div>
+  </div>
+  <div data-art-errors class="nc-art-errors"></div>
+  <div class="nc-modal-foot">
+    <button type="button" class="nc-btn nc-btn-primary" data-art-submit style="display:none;">确认导入</button>
+  </div>
+ </div>
+</div>
+</template>
+
 <!-- 登记项新增/修改对话框（七个 reg 类登记模块共用，字段随模块动态生成） -->
 <div id="entry-modal" class="nc-modal">
   <div id="entry-fields" class="nc-modal-grid"></div>
@@ -338,6 +1009,15 @@ body.nc-readonly .nc-chk-col{display:none !important;}
 <script src="lib/layui.js"></script>
 <!-- 小件登记批量导入：本地化 SheetJS（遵守禁外网 CDN 约定），仅 square-edit.html 使用 -->
 <script src="lib/xlsx.full.min.js"></script>
+<!-- 统计表前端库（对齐遗迹编辑页，探方维度） -->
+<script src="lib/trench-pottery-weight-import.js"></script>
+<script src="lib/trench-pottery-weight.js"></script>
+<script src="lib/trench-pottery-count-import.js"></script>
+<script src="lib/trench-pottery-count.js"></script>
+<script src="lib/trench-pottery-type-import.js"></script>
+<script src="lib/trench-pottery-type.js"></script>
+<script src="lib/trench-artifact.js"></script>
+
 <script>
 // 探方编辑页不再内置示例/兜底假数据；真实数据一律来自接口 selectDetailByTrenchCode
 const modules=['小件登记','陶片、石块登记','人骨登记','兽骨登记','土样、植硅石登记','炭样登记','绘图登记','摄影登记','RTK数据','发掘出土器物（标本）登记表','陶片数量统计表','陶片重量统计表','器型统计表'];
@@ -356,10 +1036,20 @@ const headers={
 '陶片重量统计表':['序号','探方','层位','重量(kg)','陶质','备注','操作'],
 '器型统计表':['序号','探方','层位','器型','数量','备注','操作']
 };
-// 四个表格以"文档上传"形式呈现（参照发掘记录效果），不再作为数据表渲染
-const docModules=['发掘出土器物（标本）登记表','陶片数量统计表','陶片重量统计表','器型统计表'];
-// 与后端 TrenchController.uploadAttachment 的 fileType 枚举对应
+// 四个统计表改为「可录入数据表」形式（对齐遗迹编辑页）：点击格子弹出对话框查看/录入/导入Word/下载统计表
+const docModules=[
+  {name:'发掘出土器物（标本）登记表',ft:2,view:'data'},
+  {name:'陶片数量统计表',ft:3,view:'data'},
+  {name:'陶片重量统计表',ft:4,view:'data'},
+  {name:'器型统计表',ft:5,view:'data'}
+];
+// 与后端 TrenchController.uploadAttachment 的 fileType 枚举对应（兼容旧逻辑）
 const docFileTypes={'发掘出土器物（标本）登记表':2,'陶片数量统计表':3,'陶片重量统计表':4,'器型统计表':5};
+// 四个统计表附件类型常量（导入 Word 原件自动存档）
+const ART_ATTACHMENT_FILE_TYPE=2;
+const PC_ATTACHMENT_FILE_TYPE=3;
+const PW_ATTACHMENT_FILE_TYPE=4;
+const PT_ATTACHMENT_FILE_TYPE=5;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // （已移除：不再依赖内置示例/兜底假数据，真实数据一律来自接口）
@@ -542,7 +1232,7 @@ function sortRegBySeqNo(list){
 }
 function buildRegistrations(detail){
   registrations={};
-  modules.filter(name=>!docModules.includes(name)).forEach(name=>{
+  modules.filter(name=>!docModules.some(m=>m.name===name)).forEach(name=>{
     const src=moduleSource[name];
     let list=[];
     if(detail){
@@ -689,7 +1379,7 @@ function batchDeleteRows(mi){
 function renderModules(){
   const content=$('module-content');
   // 普通登记模块：渲染为数据表，并在第一列显示"序号"表头
-  const regularModules=modules.filter(name=>!docModules.includes(name));
+  const regularModules=modules.filter(name=>!docModules.some(m=>m.name===name));
   const regularHtml=regularModules.map(name=>{
     const mi=modules.indexOf(name);
     const cols=dataCols(name);
@@ -786,20 +1476,59 @@ function exportModuleExcel(mi){
   setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},2000);
   layer&&layer.msg('已导出「'+name+'」数据',{icon:1});
 }
-// 统计表模块：四个统计/登记表以"文档上传"形式呈现，每个上传组件前一行显示对应表格名称
+// 统计表模块：四个统计/登记表改为可录入数据表（点击格子弹出对话框查看/录入），样式对齐遗迹编辑页
 function renderDocModules(){
   const content=$('doc-module-content');
   if(!content) return;
-  content.innerHTML='<div class="nc-doc-grid">'+docModules.map(name=>{
-    const ft=docFileTypes[name];
-    return '<div class="nc-doc-cell" data-mod="'+esc(name)+'" data-filetype="'+ft+'">'
-      +'<div class="nc-doc-label">'+esc(name)+'</div>'
+  content.innerHTML='<div class="nc-doc-grid">'+docModules.map(m=>{
+    const ft=m.ft;
+    if(m.view==='data'){
+      return '<div class="nc-doc-cell nc-doc-cell-data" data-mod="'+esc(m.name)+'" data-filetype="'+ft+'" data-view="data">'
+        +'<div class="nc-doc-label">'+esc(m.name)+'</div>'
+        +'<div class="nc-doc-data-wrap">'
+        +'<button type="button" class="nc-doc-data-btn" onclick="openStatDialog('+ft+')">'
+        +'<span class="ic"><iconify-icon icon="lucide:table-2"></iconify-icon></span>'
+        +'<span class="nc-doc-data-text">查看 / 录入</span></button>'
+        +'</div></div>';
+    }
+    return '<div class="nc-doc-cell" data-mod="'+esc(m.name)+'" data-filetype="'+ft+'">'
+      +'<div class="nc-doc-label">'+esc(m.name)+'</div>'
       +'<div class="nc-doc-upload-wrap"><label class="nc-upload"><span class="ic"><iconify-icon icon="lucide:file-text"></iconify-icon></span><span class="font-semibold">点击或拖拽上传表格文档</span><input accept=".doc,.docx,.xls,.xlsx,.pdf" hidden name="doc_'+ft+'" type="file"><span class="nc-upload-name"></span></label></div>'
       +'<div class="nc-doc-file-wrap" style="display:none;"><div class="nc-file-card"><span class="ic"><iconify-icon icon="lucide:file-text"></iconify-icon></span><span class="nc-file-name"></span><span class="nc-file-ops"><button type="button" class="nc-file-dl" onclick="downloadDocAttachment('+ft+')"><iconify-icon icon="lucide:download"></iconify-icon>下载</button><button type="button" class="nc-file-del" onclick="deleteDocAttachment('+ft+')"><iconify-icon icon="lucide:trash-2"></iconify-icon>删除</button></span></div></div>'
-      +'<div class="nc-doc-empty" style="display:none;">暂无'+esc(name)+'</div>'
+      +'<div class="nc-doc-empty" style="display:none;">暂无'+esc(m.name)+'</div>'
       +'</div>';
   }).join('')+'</div>';
   bindDocUploads();
+}
+/* 供统计表模块回调：刷新探方详情（含附件列表） */
+window.fetchTrenchDetail=function(){ fetchDetail(); };
+/* 点击统计表格子：ft=2 出土器物 / 3 数量 / 4 重量 / 5 器型 */
+function openStatDialog(ft){
+  if(ft===ART_ATTACHMENT_FILE_TYPE){ if(window.TrenchArtifact) window.TrenchArtifact.openDialog(); return; }
+  if(ft===PC_ATTACHMENT_FILE_TYPE){ if(window.TrenchPotteryCount) window.TrenchPotteryCount.openDialog(); return; }
+  if(ft===PW_ATTACHMENT_FILE_TYPE){ if(window.TrenchPotteryWeight) window.TrenchPotteryWeight.openDialog(); return; }
+  if(ft===PT_ATTACHMENT_FILE_TYPE){ if(window.TrenchPotteryType) window.TrenchPotteryType.openDialog(); return; }
+}
+/* 按钮代理（弹窗模板内 onclick 调用） */
+function pwImportDocx(){ if(window.TrenchPotteryWeight) window.TrenchPotteryWeight.importDocxFile(); }
+function pwSubmitImport(){ if(window.TrenchPotteryWeight) window.TrenchPotteryWeight.submitImport(); }
+function pwDownloadWordStat(){ if(window.TrenchPotteryWeight) window.TrenchPotteryWeight.downloadWordStat(); }
+function pcImportDocx(){ if(window.TrenchPotteryCount) window.TrenchPotteryCount.importDocxFile(); }
+function pcSubmitImport(){ if(window.TrenchPotteryCount) window.TrenchPotteryCount.submitImport(); }
+function pcDownloadWordStat(){ if(window.TrenchPotteryCount) window.TrenchPotteryCount.downloadWordStat(); }
+function ptImportDocx(){ if(window.TrenchPotteryType) window.TrenchPotteryType.importDocxFile(); }
+function ptSubmitImport(){ if(window.TrenchPotteryType) window.TrenchPotteryType.submitImport(); }
+function ptDownloadWordStat(){ if(window.TrenchPotteryType) window.TrenchPotteryType.downloadWordStat(); }
+/* 统计表可编辑态同步（弹窗内导入按钮与矩阵单元格随可编辑态启停；入口按钮始终可点以查看） */
+function setStatEditable(editable){
+  document.querySelectorAll('.nc-doc-cell[data-view="data"] .nc-doc-data-btn').forEach(btn=>{
+    btn.classList.toggle('is-readonly',!editable);
+    btn.setAttribute('title',editable?'':'当前角色为只读，仅可查看数据');
+  });
+  if(window.TrenchPotteryWeight) window.TrenchPotteryWeight.setEditable(!!editable);
+  if(window.TrenchPotteryCount) window.TrenchPotteryCount.setEditable(!!editable);
+  if(window.TrenchPotteryType) window.TrenchPotteryType.setEditable(!!editable);
+  if(window.TrenchArtifact) window.TrenchArtifact.setEditable(!!editable);
 }
 // 下载探方附件：根据附件主键调用 /trench/downloadAttachment，校验响应后触发浏览器下载
 // 采用 fetch 而非 window.location 跳转：当文件已不存在（后端返回 404/JSON）时不会跳转到错误页，
@@ -900,6 +1629,8 @@ function bindDocDropZone(zone,onFile){
 }
 function bindDocUploads(){
   document.querySelectorAll('.nc-doc-cell').forEach(cell=>{
+    // 可录入数据表格子（view=data）没有上传组件，直接跳过
+    if(cell.dataset.view==='data') return;
     const input=cell.querySelector('input[type="file"]');
     const nameLabel=cell.querySelector('.nc-upload-name');
     const fileType=Number(cell.dataset.filetype);
@@ -917,6 +1648,8 @@ function bindDocUploads(){
 function renderDocAttachment(name, att){
   const cell=document.querySelector('.nc-doc-cell[data-filetype="'+docFileTypes[name]+'"]');
   if(!cell) return;
+  // 可录入数据表：无上传组件/文件卡片，原件随导入自动存档，此处不展示操作入口
+  if(cell.dataset.view==='data'){ return; }
   cell.dataset.dbId=att?att.dbId:'';
   const uploadWrap=cell.querySelector('.nc-doc-upload-wrap');
   const fileWrap=cell.querySelector('.nc-doc-file-wrap');
@@ -1681,10 +2414,21 @@ function applyDetail(detail){
   renderModules();
   // 渲染统计表模块（四个表格的上传组件，标题行显示表格名称）
   renderDocModules();
-  // 渲染四个统计/登记表附件（已存在则显示文件卡片+删除，否则显示上传组件/暂无XXX）
-  docModules.forEach(name=>{
-    renderDocAttachment(name,(detail&&detail.attachments||[]).find(a=>a.fileType===docFileTypes[name]));
+  // 渲染四个统计/登记表附件（可录入数据表跳过；原件随导入自动存档）
+  docModules.forEach(m=>{
+    renderDocAttachment(m.name,(detail&&detail.attachments||[]).find(a=>a.fileType===m.ft));
   });
+  // 统计表矩阵模块刷新：注入探方编号/开口层位/可编辑态（对齐遗迹编辑页 statOpts）
+  // 探方统计表不分层位：不传 layerName，数据层位恒为空字符串
+  const statOpts={
+    trenchCode: code,
+    canEdit: CAN_EDIT && !document.body.classList.contains('nc-readonly')
+  };
+  if(window.TrenchPotteryWeight) window.TrenchPotteryWeight.refresh(statOpts);
+  if(window.TrenchPotteryCount) window.TrenchPotteryCount.refresh(statOpts);
+  if(window.TrenchPotteryType) window.TrenchPotteryType.refresh(statOpts);
+  if(window.TrenchArtifact) window.TrenchArtifact.refresh(statOpts);
+  setStatEditable(statOpts.canEdit);
   // 渲染影像资料四个 tab 的已上传文件列表（图片6/绘图7/视频8/三维建模9）
   renderMediaAttachments(detail);
   // 负责人判定完成后重渲染审批栏，确保「发起初审/终审/撤销」按钮按数据负责人显隐
@@ -1706,7 +2450,12 @@ function loadDetail(){
   document.querySelector('[name="excaProcess"]').value='';
   buildRegistrations(null);
   renderModules();
-  renderDocModules();   // 统计表模块：四个表格的上传组件（标题行显示表格名称）
+  renderDocModules();   // 统计表模块：四个表格的可录入入口（标题行显示表格名称）
+  // 统计表矩阵模块初始化（绑定矩阵单元格失焦保存的 document 级事件委托）
+  if(window.TrenchPotteryWeight) window.TrenchPotteryWeight.init({});
+  if(window.TrenchPotteryCount) window.TrenchPotteryCount.init({});
+  if(window.TrenchPotteryType) window.TrenchPotteryType.init({});
+  if(window.TrenchArtifact) window.TrenchArtifact.init({});
 
   if(!trenchCode){
     $('current-square-code').textContent='缺少探方编号';

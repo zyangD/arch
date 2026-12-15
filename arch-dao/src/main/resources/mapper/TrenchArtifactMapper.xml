@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arch.nancheng.dao.trench.TrenchArtifactMapper">
+    <resultMap id="BaseResultMap" type="com.arch.nancheng.domain.trench.TrenchArtifactDO">
+        <id column="DB_ID" property="dbId"/>
+        <result column="TRENCH_CODE" property="trenchCode"/>
+        <result column="ITEM_NO" property="itemNo"/>
+        <result column="CATEGORY" property="category"/>
+        <result column="ITEM_NAME" property="itemName"/>
+        <result column="QUANTITY" property="quantity"/>
+        <result column="CONDITION_TYPE" property="condition"/>
+        <result column="LAYER_NAME" property="layerName"/>
+        <result column="ERA" property="era"/>
+        <result column="INSPECTOR" property="inspector"/>
+        <result column="REMARK" property="remark"/>
+        <result column="SORT_NO" property="sortNo"/>
+        <result column="CREATE_TIME" property="createTime" typeHandler="com.arch.nancheng.common.handler.DateTypeHandler"/>
+        <result column="UPDATE_TIME" property="updateTime" typeHandler="com.arch.nancheng.common.handler.DateTypeHandler"/>
+        <result column="DELETE_FLAG" property="deleteFlag"/>
+    </resultMap>
+
+    <sql id="cols">DB_ID, TRENCH_CODE, ITEM_NO, CATEGORY, ITEM_NAME, QUANTITY, CONDITION_TYPE, LAYER_NAME, ERA, INSPECTOR, REMARK, SORT_NO, CREATE_TIME, UPDATE_TIME, DELETE_FLAG</sql>
+
+    <select id="selectByTrenchCode" resultMap="BaseResultMap">
+        SELECT <include refid="cols"/> FROM trench_artifact
+        WHERE TRENCH_CODE=#{trenchCode} AND DELETE_FLAG=0
+        ORDER BY SORT_NO ASC, ITEM_NO ASC
+    </select>
+
+    <select id="selectPage" resultMap="BaseResultMap">
+        SELECT <include refid="cols"/> FROM trench_artifact
+        WHERE TRENCH_CODE=#{trenchCode} AND DELETE_FLAG=0
+        ORDER BY SORT_NO ASC, ITEM_NO ASC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countByTrenchCode" resultType="int">
+        SELECT COUNT(1) FROM trench_artifact WHERE TRENCH_CODE=#{trenchCode} AND DELETE_FLAG=0
+    </select>
+
+    <!-- 按遗迹编号删除全部器物登记记录（整表清空）
+         ★ 批量导入 replace 模式专用：导入新文件前把该遗迹此表的旧数据全部删掉，
+           只保留最终那一份，不做历史保留。
+         ★ 用物理删除而非逻辑删除：本表无业务唯一键，导入即整体替换，
+           逻辑删除会在表里不断堆积无效行。 -->
+    <delete id="deleteByTrenchCode">
+        DELETE FROM trench_artifact WHERE TRENCH_CODE=#{trenchCode}
+    </delete>
+</mapper>

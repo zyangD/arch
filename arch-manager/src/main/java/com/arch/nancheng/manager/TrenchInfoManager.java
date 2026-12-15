@@ -357,4 +357,12 @@ public interface TrenchInfoManager {
      * @return regType → 记录数的映射
      */
     Map<Integer, Long> getTrenchRegisterTypeCounts();
+
+    /**
+     * 根据探方编号查询未删除的探方记录（供统计表导出 Word 表头填充使用）。
+     *
+     * @param trenchCode 探方编号
+     * @return 对应探方记录，不存在则返回 null
+     */
+    TrenchInfoDO selectByTrenchCode(String trenchCode);
 }

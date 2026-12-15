@@ -1,5 +1,6 @@
 package com.arch.nancheng.web;
 
+import com.arch.nancheng.common.enums.AttachmentTypeEnum;
 import com.arch.nancheng.common.enums.ResultCodeEnum;
 import com.arch.nancheng.common.response.PageResult;
 import com.arch.nancheng.domain.trench.TrenchAttachmentDO;
@@ -30,6 +31,18 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.arch.nancheng.domain.relic.PotteryPatternVO;
+import com.arch.nancheng.domain.trench.TrenchPotteryWeightVO;
+import com.arch.nancheng.domain.trench.TrenchPotteryWeightRequestVO;
+import com.arch.nancheng.domain.trench.TrenchPotteryCountVO;
+import com.arch.nancheng.domain.trench.TrenchPotteryCountRequestVO;
+import com.arch.nancheng.domain.trench.TrenchPotteryTypeVO;
+import com.arch.nancheng.domain.trench.TrenchPotteryTypeRequestVO;
+import com.arch.nancheng.domain.trench.TrenchArtifactVO;
+import com.arch.nancheng.service.TrenchPotteryWeightService;
+import com.arch.nancheng.service.TrenchPotteryCountService;
+import com.arch.nancheng.service.TrenchPotteryTypeService;
+import com.arch.nancheng.service.TrenchArtifactService;
 import javax.servlet.http.HttpSession;
 
 import java.io.ByteArrayOutputStream;
@@ -40,6 +53,7 @@ import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 探方控制器类
@@ -56,6 +70,18 @@ public class TrenchController {
      */
     @Autowired
     private TrenchInfoService trenchInfoService;
+
+    @Autowired
+    private TrenchPotteryWeightService trenchPotteryWeightService;
+
+    @Autowired
+    private TrenchPotteryCountService trenchPotteryCountService;
+
+    @Autowired
+    private TrenchPotteryTypeService trenchPotteryTypeService;
+
+    @Autowired
+    private TrenchArtifactService trenchArtifactService;
 
     @Autowired
     private UserInfoService userService;
@@ -419,6 +445,12 @@ public class TrenchController {
      * @param fileName 文件名
      * @return 编码后的文件名
      */
+    /** 取当前登录用户姓名（用于文档抬头「统计人」） */
+    private String currentUserName() {
+        UserInfoDO user = (UserInfoDO) session.getAttribute("user");
+        return user == null ? "" : user.getUserName();
+    }
+
     private String encodeFileName(String fileName) {
         if (fileName == null) {
             return "attachment";
@@ -650,4 +682,442 @@ public class TrenchController {
         trenchInfoService.updateTrenchInfo(requestVO);
         return ResultCodeEnum.SUCCESS.getMessage();
     }
+
+    /* ==================== 陶片重量统计表（遗迹级交叉统计矩阵，单位：克） ==================== */
+
+    /**
+     * 查询某遗迹下的全部陶片重量统计记录
+     * <p>返回长表记录（一行 = 一个非空交叉单元），由前端聚合成交叉矩阵展示。</p>
+     *
+     * @param trenchCode 遗迹编号
+     * @return 重量统计记录列表
+     */
+    @GetMapping("/listPotteryWeight")
+    public List<TrenchPotteryWeightVO> listPotteryWeight(@RequestParam("trenchCode") String trenchCode) {
+        return trenchPotteryWeightService.listByTrenchCode(trenchCode);
+    }
+
+    /**
+     * 查询某遗迹某层位下的陶片重量统计记录
+     *
+     * @param trenchCode 遗迹编号
+     * @param layerName 层位，空字符串表示未分层
+     * @return 重量统计记录列表
+     */
+    @GetMapping("/listPotteryWeightByLayer")
+    public List<TrenchPotteryWeightVO> listPotteryWeightByLayer(@RequestParam("trenchCode") String trenchCode,
+                                                                @RequestParam(value = "layerName", required = false, defaultValue = "") String layerName) {
+        return trenchPotteryWeightService.listByTrenchCodeAndLayer(trenchCode, layerName);
+    }
+
+    /**
+     * 查询陶片纹饰字典（全部未删除项，按排序号升序）
+     *
+     * @return 纹饰字典列表
+     */
+    @GetMapping("/listPotteryPatterns")
+    public List<PotteryPatternVO> listPotteryPatterns() {
+        return trenchPotteryWeightService.listPatterns();
+    }
+
+    /**
+     * 查询某遗迹的纹饰行清单（矩阵的行集合与行序）
+     * <p>
+     * ★ 行清单是行集合与行序的唯一真相：剪贴板导入时按剪贴板中纹饰的出现顺序自动写入，
+     * 不再由固定字典控制。行清单表未建时返回空数组，前端自动退化为按数据出现顺序渲染。
+     * </p>
+     *
+     * @param trenchCode 遗迹编号
+     * @return 纹饰名称列表（按行序升序）
+     */
+    @GetMapping("/listPotteryPatternRows")
+    public List<String> listPotteryPatternRows(@RequestParam("trenchCode") String trenchCode) {
+        return trenchPotteryWeightService.listPatternRows(trenchCode);
+    }
+
+    /**
+     * 手工删除一个纹饰行（同时清除该纹饰的重量数据）
+     *
+     * @param trenchCode   遗迹编号
+     * @param patternName 纹饰名称
+     * @return 操作成功提示
+     */
+    @PostMapping("/deletePotteryPatternRow")
+    public String deletePotteryPatternRow(@RequestParam("trenchCode") String trenchCode,
+                                          @RequestParam("patternName") String patternName) {
+        dataPermissionService.assertCanEditTrench(session, trenchCode);
+        trenchPotteryWeightService.deletePatternRow(trenchCode, patternName);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /**
+     * 导入「陶片重量统计表」Word 附件中的表格
+     * <p>
+     * ★ 输入是<b>附件文件</b>（.docx）而不是剪贴板文本：后端把文档里的表格按
+     * 「Excel 复制到剪贴板」的语义展开合并单元格后转成 TSV 返回，
+     * 前端再用同一套固定列模型解析 ——
+     * <b>纹饰行由文档决定，列固定不变</b>。
+     * </p>
+     * <p>导入的同时把原件存档为该遗迹的「陶片重量统计表」附件（FILE_TYPE=5）。</p>
+     *
+     * @param trenchCode 遗迹编号
+     * @param file      上传的 Word 文件
+     * @return 表格文本（TSV）
+     */
+    @PostMapping("/importPotteryWeightDocx")
+    public String importPotteryWeightDocx(@RequestParam("trenchCode") String trenchCode,
+                                           @RequestParam("file") MultipartFile file) {
+        dataPermissionService.assertCanEditTrench(session, trenchCode);
+        // 先解析：解析失败不产生附件残留
+        String tsv = trenchPotteryWeightService.parseDocxTable(file);
+        // 原件存档为「陶片重量统计表」附件
+        trenchInfoService.uploadAttachment(trenchCode, AttachmentTypeEnum.POTTERY_WEIGHT.getCode(), null, file);
+        return tsv;
+    }
+
+    /**
+     * 保存单格陶片重量数据
+     * <p>手工编辑矩阵单元格时调用；dbId 为空走新增，非空走按主键更新。</p>
+     *
+     * @param requestVO 重量数据请求对象（必填 trenchCode）
+     * @return 操作成功提示
+     */
+    @PostMapping("/addPotteryWeight")
+    public String addPotteryWeight(@RequestBody TrenchPotteryWeightRequestVO requestVO) {
+        dataPermissionService.assertCanEditTrench(session, requestVO.getTrenchCode());
+        trenchPotteryWeightService.savePotteryWeight(requestVO);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /**
+     * 批量导入陶片重量数据（Excel 粘贴场景）
+     * <p>整个批次在同一事务内完成，失败整体回滚。</p>
+     *
+     * @param requestVO 批量导入请求对象（必填 trenchCode）
+     * @return 操作成功提示
+     */
+    @PostMapping("/addPotteryWeightBatch")
+    public String addPotteryWeightBatch(@RequestBody TrenchPotteryWeightRequestVO requestVO) {
+        dataPermissionService.assertCanEditTrench(session, requestVO.getTrenchCode());
+        int n = trenchPotteryWeightService.importPotteryWeightBatch(requestVO);
+        return "成功导入 " + n + " 条数据";
+    }
+
+    /**
+     * 按主键删除单格陶片重量数据
+     * <p>dbId 为陶片重量记录的主键，需先反查其所属遗迹再做权限判定。</p>
+     *
+     * @param dbId 重量记录主键
+     * @return 操作成功提示
+     */
+    @PostMapping("/deletePotteryWeight")
+    public String deletePotteryWeight(@RequestParam("dbId") String dbId) {
+        String trenchCode = trenchPotteryWeightService.getTrenchCodeByDbId(dbId);
+        dataPermissionService.assertCanEditTrench(session, trenchCode);
+        trenchPotteryWeightService.deletePotteryWeight(dbId);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /**
+     * 下载「陶片重量统计表」空白 Word 模板
+     * <p>模板以工程内置的 pottery-weight-template.docx 为底稿，表格内容为空，
+     * 仅自动填入发掘年度、探方号、单位号、统计人与填表时间；
+     * 文件名中的遗迹编号取当前遗迹编号。</p>
+     *
+     * @param trenchCode 遗迹编号
+     * @return 文件下载响应（含 .docx 字节流与下载头）
+     */
+    @GetMapping("/downloadPotteryWeightTemplate")
+    public ResponseEntity<byte[]> downloadPotteryWeightTemplate(@RequestParam("trenchCode") String trenchCode) {
+        // 下载为只读操作，按可见范围校验（只读角色亦可导出其可见范围内的数据）
+        dataPermissionService.assertCanViewTrench(session, trenchCode);
+        byte[] bytes = trenchPotteryWeightService.exportTemplateDocx(trenchCode, currentUserName());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(trenchCode + "陶片重量统计表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /**
+     * 下载「陶片重量统计表」数据 Word 文档
+     * <p>与空白模板同一底稿，样式完全一致，表格内填入该遗迹的重量统计矩阵与各汇总项。</p>
+     *
+     * @param trenchCode 遗迹编号
+     * @return 文件下载响应（含 .docx 字节流与下载头）
+     */
+    @GetMapping("/downloadPotteryWeightStat")
+    public ResponseEntity<byte[]> downloadPotteryWeightStat(@RequestParam("trenchCode") String trenchCode) {
+        // 下载为只读操作，按可见范围校验（只读角色亦可导出其可见范围内的数据）
+        dataPermissionService.assertCanViewTrench(session, trenchCode);
+        byte[] bytes = trenchPotteryWeightService.exportStatDocx(trenchCode, currentUserName());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(trenchCode + "陶片重量统计表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /* ==================== 陶片数量统计表（遗迹级交叉统计矩阵，单位：件） ==================== */
+
+    /** 查询某遗迹下的全部陶片数量统计记录 */
+    @GetMapping("/listPotteryCount")
+    public List<TrenchPotteryCountVO> listPotteryCount(@RequestParam("trenchCode") String trenchCode) {
+        return trenchPotteryCountService.listByTrenchCode(trenchCode);
+    }
+
+    /** 查询某遗迹某层位下的陶片数量统计记录 */
+    @GetMapping("/listPotteryCountByLayer")
+    public List<TrenchPotteryCountVO> listPotteryCountByLayer(@RequestParam("trenchCode") String trenchCode,
+                                                              @RequestParam(value = "layerName", required = false, defaultValue = "") String layerName) {
+        return trenchPotteryCountService.listByTrenchCodeAndLayer(trenchCode, layerName);
+    }
+
+    /**
+     * 查询某遗迹的纹饰行清单（数量统计表的行集合与行序）
+     * <p>行清单由文档导入时按文档中纹饰出现顺序写入；行清单表未建时返回空数组，
+     * 前端退化为按数据出现顺序渲染。</p>
+     */
+    @GetMapping("/listPotteryCountPatternRows")
+    public List<String> listPotteryCountPatternRows(@RequestParam("trenchCode") String trenchCode) {
+        return trenchPotteryCountService.listPatternRows(trenchCode);
+    }
+
+    /** 手工删除一个纹饰行（同时清除该纹饰的数量数据） */
+    @PostMapping("/deletePotteryCountPatternRow")
+    public String deletePotteryCountPatternRow(@RequestParam("trenchCode") String trenchCode,
+                                               @RequestParam("patternName") String patternName) {
+        dataPermissionService.assertCanEditTrench(session, trenchCode);
+        trenchPotteryCountService.deletePatternRow(trenchCode, patternName);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /**
+     * 导入「陶片数量统计表」Word 附件中的表格
+     * <p>后端把文档表格按「Excel 复制到剪贴板」语义展开合并单元格后转成 TSV 返回，
+     * 前端按固定列模型解析（纹饰行由文档决定，列固定）；同时把原件存档为
+     * 「陶片数量统计」附件（FILE_TYPE=4）。</p>
+     */
+    @PostMapping("/importPotteryCountDocx")
+    public String importPotteryCountDocx(@RequestParam("trenchCode") String trenchCode,
+                                          @RequestParam("file") MultipartFile file) {
+        dataPermissionService.assertCanEditTrench(session, trenchCode);
+        String tsv = trenchPotteryCountService.parseDocxTable(file);
+        trenchInfoService.uploadAttachment(trenchCode, AttachmentTypeEnum.POTTERY_COUNT.getCode(), null, file);
+        return tsv;
+    }
+
+    /** 保存单格陶片数量数据（dbId 为空走新增，非空走更新） */
+    @PostMapping("/addPotteryCount")
+    public String addPotteryCount(@RequestBody TrenchPotteryCountRequestVO requestVO) {
+        dataPermissionService.assertCanEditTrench(session, requestVO.getTrenchCode());
+        trenchPotteryCountService.savePotteryCount(requestVO);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 批量导入陶片数量数据（Word 导入场景，整批同事务） */
+    @PostMapping("/addPotteryCountBatch")
+    public String addPotteryCountBatch(@RequestBody TrenchPotteryCountRequestVO requestVO) {
+        dataPermissionService.assertCanEditTrench(session, requestVO.getTrenchCode());
+        int n = trenchPotteryCountService.importPotteryCountBatch(requestVO);
+        return "成功导入 " + n + " 条数据";
+    }
+
+    /** 按主键删除单格陶片数量数据 */
+    @PostMapping("/deletePotteryCount")
+    public String deletePotteryCount(@RequestParam("dbId") String dbId) {
+        String trenchCode = trenchPotteryCountService.getTrenchCodeByDbId(dbId);
+        dataPermissionService.assertCanEditTrench(session, trenchCode);
+        trenchPotteryCountService.deletePotteryCount(dbId);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 下载「陶片数量统计表」空白 Word 模板 */
+    @GetMapping("/downloadPotteryCountTemplate")
+    public ResponseEntity<byte[]> downloadPotteryCountTemplate(@RequestParam("trenchCode") String trenchCode) {
+        dataPermissionService.assertCanViewTrench(session, trenchCode);
+        byte[] bytes = trenchPotteryCountService.exportTemplateDocx(trenchCode, currentUserName());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(trenchCode + "陶片数量统计表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /** 下载「陶片数量统计表」数据 Word 文档 */
+    @GetMapping("/downloadPotteryCountStat")
+    public ResponseEntity<byte[]> downloadPotteryCountStat(@RequestParam("trenchCode") String trenchCode) {
+        dataPermissionService.assertCanViewTrench(session, trenchCode);
+        byte[] bytes = trenchPotteryCountService.exportStatDocx(trenchCode, currentUserName());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(trenchCode + "陶片数量统计表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /* ==================== 器型统计表（遗迹级交叉统计矩阵，行=器形动态，列=陶质×陶色） ==================== */
+
+    /** 查询某遗迹下的全部器型统计记录 */
+    @GetMapping("/listPotteryType")
+    public List<TrenchPotteryTypeVO> listPotteryType(@RequestParam("trenchCode") String trenchCode) {
+        return trenchPotteryTypeService.listByTrenchCode(trenchCode);
+    }
+
+    /** 查询某遗迹某层位下的器型统计记录 */
+    @GetMapping("/listPotteryTypeByLayer")
+    public List<TrenchPotteryTypeVO> listPotteryTypeByLayer(@RequestParam("trenchCode") String trenchCode,
+                                                            @RequestParam(value = "layerName", required = false, defaultValue = "") String layerName) {
+        return trenchPotteryTypeService.listByTrenchCodeAndLayer(trenchCode, layerName);
+    }
+
+    /** 查询某遗迹的器形行清单（器型统计表的行集合与行序） */
+    @GetMapping("/listPotteryTypePatternRows")
+    public List<String> listPotteryTypePatternRows(@RequestParam("trenchCode") String trenchCode) {
+        return trenchPotteryTypeService.listPatternRows(trenchCode);
+    }
+
+    /** 手工删除一个器形行（同时清除该器形的统计数） */
+    @PostMapping("/deletePotteryTypePatternRow")
+    public String deletePotteryTypePatternRow(@RequestParam("trenchCode") String trenchCode,
+                                               @RequestParam("patternName") String patternName) {
+        dataPermissionService.assertCanEditTrench(session, trenchCode);
+        trenchPotteryTypeService.deletePatternRow(trenchCode, patternName);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 导入「器型统计表」Word 附件中的表格（合并单元格按 Excel 语义展开为 TSV），原件存档为 FILE_TYPE=6 */
+    @PostMapping("/importPotteryTypeDocx")
+    public String importPotteryTypeDocx(@RequestParam("trenchCode") String trenchCode,
+                                         @RequestParam("file") MultipartFile file) {
+        dataPermissionService.assertCanEditTrench(session, trenchCode);
+        String tsv = trenchPotteryTypeService.parseDocxTable(file);
+        trenchInfoService.uploadAttachment(trenchCode, AttachmentTypeEnum.ARTIFACT_STATISTICS.getCode(), null, file);
+        return tsv;
+    }
+
+    /** 保存单格器型统计数据（dbId 为空走新增，非空走更新） */
+    @PostMapping("/addPotteryType")
+    public String addPotteryType(@RequestBody TrenchPotteryTypeRequestVO requestVO) {
+        dataPermissionService.assertCanEditTrench(session, requestVO.getTrenchCode());
+        trenchPotteryTypeService.savePotteryType(requestVO);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 批量导入器型统计数据（Word 导入场景，整批同事务） */
+    @PostMapping("/addPotteryTypeBatch")
+    public String addPotteryTypeBatch(@RequestBody TrenchPotteryTypeRequestVO requestVO) {
+        dataPermissionService.assertCanEditTrench(session, requestVO.getTrenchCode());
+        int n = trenchPotteryTypeService.importPotteryTypeBatch(requestVO);
+        return "成功导入 " + n + " 条数据";
+    }
+
+    /** 按主键删除单格器型统计数据 */
+    @PostMapping("/deletePotteryType")
+    public String deletePotteryType(@RequestParam("dbId") String dbId) {
+        String trenchCode = trenchPotteryTypeService.getTrenchCodeByDbId(dbId);
+        dataPermissionService.assertCanEditTrench(session, trenchCode);
+        trenchPotteryTypeService.deletePotteryType(dbId);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 下载「器型统计表」空白 Word 模板 */
+    @GetMapping("/downloadPotteryTypeTemplate")
+    public ResponseEntity<byte[]> downloadPotteryTypeTemplate(@RequestParam("trenchCode") String trenchCode) {
+        dataPermissionService.assertCanViewTrench(session, trenchCode);
+        byte[] bytes = trenchPotteryTypeService.exportTemplateDocx(trenchCode, currentUserName());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(trenchCode + "陶片器形统计表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /** 下载「器型统计表」数据 Word 文档（表格下方含统计人/填表时间/审核者） */
+    @GetMapping("/downloadPotteryTypeStat")
+    public ResponseEntity<byte[]> downloadPotteryTypeStat(@RequestParam("trenchCode") String trenchCode) {
+        dataPermissionService.assertCanViewTrench(session, trenchCode);
+        byte[] bytes = trenchPotteryTypeService.exportStatDocx(trenchCode, currentUserName());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(trenchCode + "陶片器形统计表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /* ==================== 出土器物登记表（遗迹级行式清单，网页分页20条/页） ==================== */
+
+    /** 分页查询某遗迹的出土器物记录 */
+    @GetMapping("/listArtifactPage")
+    public Map<String, Object> listArtifactPage(@RequestParam("trenchCode") String trenchCode,
+                                                 @RequestParam(value = "pageNum", defaultValue = "1") int pageNum,
+                                                 @RequestParam(value = "pageSize", defaultValue = "20") int pageSize) {
+        return trenchArtifactService.listPage(trenchCode, pageNum, pageSize);
+    }
+
+    /** 保存/更新一条出土器物记录 */
+    @PostMapping("/addArtifact")
+    public String addArtifact(@RequestBody TrenchArtifactVO vo) {
+        dataPermissionService.assertCanEditTrench(session, vo.getTrenchCode());
+        trenchArtifactService.save(vo);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 批量导入出土器物记录 */
+    @PostMapping("/addArtifactBatch")
+    public String addArtifactBatch(@RequestParam("trenchCode") String trenchCode,
+                                    @RequestParam(value = "mode", defaultValue = "replace") String mode,
+                                    @RequestBody List<TrenchArtifactVO> items) {
+        dataPermissionService.assertCanEditTrench(session, trenchCode);
+        int n = trenchArtifactService.importBatch(trenchCode, items, mode);
+        return "成功导入 " + n + " 条数据";
+    }
+
+    /** 删除一条出土器物记录 */
+    @PostMapping("/deleteArtifact")
+    public String deleteArtifact(@RequestParam("dbId") String dbId) {
+        String trenchCode = trenchArtifactService.getTrenchCodeByDbId(dbId);
+        dataPermissionService.assertCanEditTrench(session, trenchCode);
+        trenchArtifactService.delete(dbId);
+        return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /** 导入「出土器物登记表」Word/doc 附件，解析为结构化记录，原件存档 FILE_TYPE=3 */
+    @PostMapping("/importArtifactDoc")
+    public Map<String, Object> importArtifactDoc(@RequestParam("trenchCode") String trenchCode,
+                                                  @RequestParam("file") MultipartFile file) {
+        dataPermissionService.assertCanEditTrench(session, trenchCode);
+        Map<String, Object> result = trenchArtifactService.parseDocx(file);
+        trenchInfoService.uploadAttachment(trenchCode, AttachmentTypeEnum.ARTIFACT_REGISTER.getCode(), null, file);
+        return result;
+    }
+
+    /** 下载「出土器物登记表」空白模板 */
+    @GetMapping("/downloadArtifactTemplate")
+    public ResponseEntity<byte[]> downloadArtifactTemplate(@RequestParam("trenchCode") String trenchCode) {
+        dataPermissionService.assertCanViewTrench(session, trenchCode);
+        byte[] bytes = trenchArtifactService.exportTemplateDocx(trenchCode);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(trenchCode + "出土器物登记表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /** 下载「出土器物登记表」数据文档（按附件版式分页） */
+    @GetMapping("/downloadArtifactStat")
+    public ResponseEntity<byte[]> downloadArtifactStat(@RequestParam("trenchCode") String trenchCode,
+                                                        @RequestParam(value = "location", required = false, defaultValue = "") String location,
+                                                        @RequestParam(value = "excavator", required = false, defaultValue = "") String excavator,
+                                                        @RequestParam(value = "excavDate", required = false, defaultValue = "") String excavDate) {
+        dataPermissionService.assertCanViewTrench(session, trenchCode);
+        byte[] bytes = trenchArtifactService.exportStatDocx(trenchCode, location, excavator, excavDate);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(trenchCode + "出土器物登记表.docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+
 }
