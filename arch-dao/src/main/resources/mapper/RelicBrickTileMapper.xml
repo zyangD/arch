@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arch.nancheng.dao.relic.RelicBrickTileMapper">
+
+    <resultMap id="BaseResultMap" type="com.arch.nancheng.domain.relic.RelicBrickTileDO">
+        <id column="DB_ID" property="dbId"/>
+        <result column="RELIC_CODE" property="relicCode"/>
+        <result column="LAYER_NAME" property="layerName"/>
+        <result column="STAT_TYPE" property="statType"/>
+        <result column="GROUP_NAME" property="groupName"/>
+        <result column="ROW_NAME" property="rowName"/>
+        <result column="CLAY_TYPE" property="clayType"/>
+        <result column="PIECE_COUNT" property="pieceCount"/>
+        <result column="REMARK" property="remark"/>
+        <result column="CREATE_TIME" property="createTime"/>
+        <result column="UPDATE_TIME" property="updateTime"/>
+        <result column="DELETE_FLAG" property="deleteFlag"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        DB_ID, RELIC_CODE, LAYER_NAME, STAT_TYPE, GROUP_NAME, ROW_NAME, CLAY_TYPE,
+        PIECE_COUNT, REMARK, CREATE_TIME, UPDATE_TIME, DELETE_FLAG
+    </sql>
+
+    <select id="selectByRelicCodeAndLayer" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM relic_brick_tile
+        WHERE RELIC_CODE = #{relicCode} AND LAYER_NAME = #{layerName}
+          AND STAT_TYPE = #{statType} AND DELETE_FLAG = 0
+        ORDER BY GROUP_NAME ASC, ROW_NAME ASC, CLAY_TYPE ASC
+    </select>
+
+    <select id="selectLayers" resultType="java.lang.String">
+        SELECT DISTINCT LAYER_NAME FROM relic_brick_tile
+        WHERE RELIC_CODE = #{relicCode} AND STAT_TYPE = #{statType} AND DELETE_FLAG = 0
+        ORDER BY LAYER_NAME ASC
+    </select>
+
+    <delete id="deleteByRelicCodeAndLayer">
+        DELETE FROM relic_brick_tile
+        WHERE RELIC_CODE = #{relicCode} AND LAYER_NAME = #{layerName} AND STAT_TYPE = #{statType}
+    </delete>
+
+    <delete id="deleteByRow">
+        DELETE FROM relic_brick_tile
+        WHERE RELIC_CODE = #{relicCode} AND LAYER_NAME = #{layerName} AND STAT_TYPE = #{statType}
+          AND GROUP_NAME = #{groupName} AND ROW_NAME = #{rowName}
+    </delete>
+
+    <select id="selectByIdIncludeDeleted" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM relic_brick_tile WHERE DB_ID = #{dbId}
+    </select>
+
+</mapper>

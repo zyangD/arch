@@ -176,6 +176,25 @@ public class RelicInfoManagerImpl implements RelicInfoManager {
     }
 
     /**
+     * 逻辑删除遗迹信息
+     * <p>按主键将删除标志位置 1（保留数据，便于审计与恢复）。采用 UpdateWrapper 显式置位，
+     * 同时刷新更新时间；DB_ID 为空时不执行，避免误更新全表。</p>
+     *
+     * @param dbId 遗迹主键
+     */
+    @Override
+    public void deleteRelicInfo(String dbId) {
+        if (dbId == null || dbId.trim().isEmpty()) {
+            return;
+        }
+        UpdateWrapper<RelicInfoDO> updateWrapper = new UpdateWrapper<>();
+        updateWrapper.eq("DB_ID", dbId.trim())
+                .set("DELETE_FLAG", 1)
+                .set("UPDATE_TIME", new Date());
+        relicInfoMapper.update(null, updateWrapper);
+    }
+
+    /**
      * 根据主键查询遗迹完整详情
      * <p>聚合遗迹基本信息（LEFT JOIN 探方派生工作区域/负责人）与附件信息。</p>
      *

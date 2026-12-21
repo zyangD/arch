@@ -6,6 +6,7 @@
     <resultMap id="BaseResultMap" type="com.arch.nancheng.domain.relic.RelicPotteryCountPatternDO">
         <id column="DB_ID" property="dbId"/>
         <result column="RELIC_CODE" property="relicCode"/>
+        <result column="LAYER_NAME" property="layerName"/>
         <result column="PATTERN_NAME" property="patternName"/>
         <result column="SORT_NO" property="sortNo"/>
         <result column="CREATE_TIME" property="createTime"/>
@@ -14,24 +15,26 @@
     </resultMap>
 
     <sql id="Base_Column_List">
-        DB_ID, RELIC_CODE, PATTERN_NAME, SORT_NO, CREATE_TIME, UPDATE_TIME, DELETE_FLAG
+        DB_ID, RELIC_CODE, LAYER_NAME, PATTERN_NAME, SORT_NO, CREATE_TIME, UPDATE_TIME, DELETE_FLAG
     </sql>
 
     <!-- 按遗迹编号查询未删除的纹饰行清单，按行序升序 -->
-    <select id="selectByRelicCode" resultMap="BaseResultMap">
+    <select id="selectByRelicCodeAndLayer" resultMap="BaseResultMap">
         SELECT
         <include refid="Base_Column_List"/>
         FROM relic_pottery_count_pattern
         WHERE RELIC_CODE = #{relicCode}
+          AND LAYER_NAME = #{layerName}
           AND DELETE_FLAG = 0
         ORDER BY SORT_NO ASC, PATTERN_NAME ASC
     </select>
 
     <!-- ★ 用物理删除而非逻辑删除：唯一索引 uk_count_relic_pattern 不含 DELETE_FLAG，
          若仅置 DELETE_FLAG=1，被删行仍占用唯一键，后续写入同名纹饰会撞唯一键 -->
-    <delete id="deleteByRelicCode">
+    <delete id="deleteByRelicCodeAndLayer">
         DELETE FROM relic_pottery_count_pattern
         WHERE RELIC_CODE = #{relicCode}
+          AND LAYER_NAME = #{layerName}
     </delete>
 
 </mapper>

@@ -166,18 +166,27 @@ public class RelicInfoServiceImpl implements RelicInfoService {
                 }
                 String code = relic.getRelicCode().trim();
                 String dir = code + "/统计表/";
-                // 陶片重量统计表（无数据跳过，不生成空文件）
-                putStatDoc(statDocs, dir + code + "陶片重量统计表.docx",
-                        () -> notEmpty(relicPotteryWeightService.listByRelicCode(code)),
-                        () -> relicPotteryWeightService.exportStatDocx(code, ""));
-                // 陶片数量统计表（无数据跳过，不生成空文件）
-                putStatDoc(statDocs, dir + code + "陶片数量统计表.docx",
-                        () -> notEmpty(relicPotteryCountService.listByRelicCode(code)),
-                        () -> relicPotteryCountService.exportStatDocx(code, ""));
-                // 器型统计表（无数据跳过，不生成空文件）
-                putStatDoc(statDocs, dir + code + "器型统计表.docx",
-                        () -> notEmpty(relicPotteryTypeService.listByRelicCode(code)),
-                        () -> relicPotteryTypeService.exportStatDocx(code, ""));
+                // 陶片重量统计表：按层位各导出一份（无数据跳过，不生成空文件）
+                for (String layer : withEmptyFallback(relicPotteryWeightService.listLayers(code))) {
+                    final String l = layer;
+                    putStatDoc(statDocs, dir + code + layerSuffix(l) + "陶片重量统计表.docx",
+                            () -> notEmpty(relicPotteryWeightService.listByRelicCodeAndLayer(code, l)),
+                            () -> relicPotteryWeightService.exportStatDocx(code, l, ""));
+                }
+                // 陶片数量统计表：按层位各导出一份
+                for (String layer : withEmptyFallback(relicPotteryCountService.listLayers(code))) {
+                    final String l = layer;
+                    putStatDoc(statDocs, dir + code + layerSuffix(l) + "陶片数量统计表.docx",
+                            () -> notEmpty(relicPotteryCountService.listByRelicCodeAndLayer(code, l)),
+                            () -> relicPotteryCountService.exportStatDocx(code, l, ""));
+                }
+                // 器型统计表：按层位各导出一份
+                for (String layer : withEmptyFallback(relicPotteryTypeService.listLayers(code))) {
+                    final String l = layer;
+                    putStatDoc(statDocs, dir + code + layerSuffix(l) + "器型统计表.docx",
+                            () -> notEmpty(relicPotteryTypeService.listByRelicCodeAndLayer(code, l)),
+                            () -> relicPotteryTypeService.exportStatDocx(code, l, ""));
+                }
                 // 出土器物登记表（无数据跳过，不生成空文件）
                 putStatDoc(statDocs, dir + code + "出土器物登记表.docx",
                         () -> notEmpty(relicArtifactService.listAll(code)),
@@ -201,6 +210,21 @@ public class RelicInfoServiceImpl implements RelicInfoService {
      * 从根源上避免导出只有表头、没有数据行的空文件；有数据但生成过程抛异常时同样跳过，
      * 不影响整体导出。</p>
      */
+    /** 层位列表为空时兜底为「未分层（空串）」，保证历史数据仍能被批量导出。 */
+    private java.util.List<String> withEmptyFallback(java.util.List<String> layers) {
+        if (layers == null || layers.isEmpty()) {
+            java.util.List<String> one = new java.util.ArrayList<>();
+            one.add("");
+            return one;
+        }
+        return layers;
+    }
+
+    /** 下载文件名层位后缀：空层位返回空串，否则返回 "-<层位>"。 */
+    private String layerSuffix(String layerName) {
+        return (layerName == null || layerName.trim().isEmpty()) ? "" : "-" + layerName.trim();
+    }
+
     private void putStatDoc(Map<String, byte[]> statDocs, String entryName,
                             java.util.function.BooleanSupplier hasData,
                             java.util.function.Supplier<byte[]> supplier) {
@@ -280,6 +304,20 @@ public class RelicInfoServiceImpl implements RelicInfoService {
         requestVO.setRelicCode(requestVO.getRelicCode().trim());
         requestVO.setTrenchCode(requestVO.getTrenchCode().trim());
         relicInfoManager.updateRelicInfo(requestVO);
+    }
+
+    /**
+     * 逻辑删除遗迹信息
+     * <p>校验主键非空后，交由 manager 层按主键逻辑删除（删除标志置 1，数据保留便于审计恢复）。</p>
+     *
+     * @param dbId 遗迹主键
+     */
+    @Override
+    public void deleteRelicInfo(String dbId) {
+        if (dbId == null || dbId.trim().isEmpty()) {
+            throw new IllegalArgumentException("遗迹主键不能为空");
+        }
+        relicInfoManager.deleteRelicInfo(dbId.trim());
     }
 
     /**

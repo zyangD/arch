@@ -19,7 +19,8 @@ public interface RelicPotteryTypePatternMapper extends BaseMapper<RelicPotteryTy
      * @param relicCode 遗迹编号
      * @return 器形行清单列表
      */
-    List<RelicPotteryTypePatternDO> selectByRelicCode(@Param("relicCode") String relicCode);
+    List<RelicPotteryTypePatternDO> selectByRelicCodeAndLayer(@Param("relicCode") String relicCode,
+                                                              @Param("layerName") String layerName);
 
     /**
      * 按遗迹编号删除全部器形行清单
@@ -28,6 +29,7 @@ public interface RelicPotteryTypePatternMapper extends BaseMapper<RelicPotteryTy
      * @param relicCode 遗迹编号
      * @return 受影响行数
      */
-    int deleteByRelicCode(@Param("relicCode") String relicCode);
+    int deleteByRelicCodeAndLayer(@Param("relicCode") String relicCode,
+                                  @Param("layerName") String layerName);
 
 }

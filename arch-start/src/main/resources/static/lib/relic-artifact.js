@@ -1,5 +1,5 @@
 /**
- * 出土器物登记表 —— 遗迹编辑页前端模块
+ * 出土器物(包含小件)登记表 —— 遗迹编辑页前端模块
  *
  * 职责：
  *   ① 分页表格（每页默认20条）渲染行式器物清单
@@ -367,7 +367,7 @@
   /* ---------- 对话框 ---------- */
   function openDialog() {
     var tpl = $('art-dialog-tpl');
-    if (!tpl) { msg('出土器物登记表对话框模板缺失', 5); return; }
+    if (!tpl) { msg('出土器物(包含小件)登记表对话框模板缺失', 5); return; }
     var clone = tpl.content.cloneNode(true);
     var wrap = document.createElement('div');
     wrap.appendChild(clone);

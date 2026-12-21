@@ -1374,6 +1374,12 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
 
     @Override
     public void saveSmallFindRegister(TrenchSmallFindRegisterRequestVO requestVO) {
+        // 质地校验：仅允许 0石/1骨/2陶/3铜/4铁（与前端 textureLabels 一致），
+        // 非法值直接拒绝，避免绕过前端把无法展示的 code 写进库
+        Integer texture = requestVO.getTexture();
+        if (texture != null && (texture < 0 || texture > 4)) {
+            throw new IllegalArgumentException("质地取值非法：" + texture + "，仅支持 0石 / 1骨 / 2陶 / 3铜 / 4铁");
+        }
         TrenchSmallFindRegisterDO registerDO = TrenchInfoManagerAssembles.convertToTrenchSmallFindRegisterDO(requestVO);
         Date now = new Date();
         registerDO.setCreateTime(now);

@@ -22,6 +22,8 @@ public class TrenchArtifactManagerAssembles {
         v.setInspector(d.getInspector());
         v.setRemark(d.getRemark());
         v.setSortNo(d.getSortNo());
+        // 登记模块的「序号」列对器物即 SORT_NO：回填 seqNo 供前端展示/编辑
+        v.setSeqNo(d.getSortNo());
         v.setCreateTime(d.getCreateTime());
         v.setUpdateTime(d.getUpdateTime());
         return v;
@@ -41,7 +43,8 @@ public class TrenchArtifactManagerAssembles {
         d.setEra(v.getEra());
         d.setInspector(v.getInspector());
         d.setRemark(v.getRemark());
-        d.setSortNo(v.getSortNo());
+        // 登记模块提交的「序号」列映射到 SORT_NO（排序号）：seqNo 优先，未传时回退 sortNo
+        d.setSortNo(v.getSeqNo()!=null?v.getSeqNo():v.getSortNo());
         return d;
     }
 }

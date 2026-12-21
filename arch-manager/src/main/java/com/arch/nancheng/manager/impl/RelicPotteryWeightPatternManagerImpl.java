@@ -25,25 +25,27 @@ public class RelicPotteryWeightPatternManagerImpl implements RelicPotteryWeightP
     private RelicPotteryWeightPatternMapper relicPotteryWeightPatternMapper;
 
     @Override
-    public List<RelicPotteryWeightPatternVO> selectByRelicCode(String relicCode) {
+    public List<RelicPotteryWeightPatternVO> selectByRelicCodeAndLayer(String relicCode, String layerName) {
         if (relicCode == null || relicCode.trim().isEmpty()) {
             return new ArrayList<RelicPotteryWeightPatternVO>();
         }
+        String layer = layerName == null ? "" : layerName.trim();
         List<RelicPotteryWeightPatternVO> result = new ArrayList<RelicPotteryWeightPatternVO>();
         for (RelicPotteryWeightPatternDO d
-                : relicPotteryWeightPatternMapper.selectByRelicCode(relicCode.trim())) {
+                : relicPotteryWeightPatternMapper.selectByRelicCodeAndLayer(relicCode.trim(), layer)) {
             result.add(convert(d));
         }
         return result;
     }
 
     @Override
-    public int rebuildByPatternNames(String relicCode, List<String> patternNames) {
+    public int rebuildByPatternNames(String relicCode, String layerName, List<String> patternNames) {
         if (relicCode == null || relicCode.trim().isEmpty()) {
             return 0;
         }
-        // 先清空旧行清单（物理删除，避免唯一键被逻辑删除行占用）
-        relicPotteryWeightPatternMapper.deleteByRelicCode(relicCode.trim());
+        String layer = layerName == null ? "" : layerName.trim();
+        // 先清空该层位旧行清单（物理删除，避免唯一键被逻辑删除行占用）
+        relicPotteryWeightPatternMapper.deleteByRelicCodeAndLayer(relicCode.trim(), layer);
         if (patternNames == null || patternNames.isEmpty()) {
             return 0;
         }
@@ -60,6 +62,7 @@ public class RelicPotteryWeightPatternManagerImpl implements RelicPotteryWeightP
             }
             RelicPotteryWeightPatternDO d = new RelicPotteryWeightPatternDO();
             d.setRelicCode(relicCode.trim());
+            d.setLayerName(layer);
             d.setPatternName(trimmed);
             d.setSortNo(++sortNo);
             d.setCreateTime(now);
@@ -72,14 +75,16 @@ public class RelicPotteryWeightPatternManagerImpl implements RelicPotteryWeightP
     }
 
     @Override
-    public int deletePattern(String relicCode, String patternName) {
+    public int deletePattern(String relicCode, String layerName, String patternName) {
         if (relicCode == null || relicCode.trim().isEmpty()
                 || patternName == null || patternName.trim().isEmpty()) {
             return 0;
         }
         QueryWrapper<RelicPotteryWeightPatternDO> query = new QueryWrapper<>();
+        String layer = layerName == null ? "" : layerName.trim();
         query.select("DB_ID")
                 .eq("RELIC_CODE", relicCode.trim())
+                .eq("LAYER_NAME", layer)
                 .eq("PATTERN_NAME", patternName.trim());
         RelicPotteryWeightPatternDO exist = relicPotteryWeightPatternMapper.selectOne(query);
         if (exist == null || exist.getDbId() == null) {
@@ -100,6 +105,7 @@ public class RelicPotteryWeightPatternManagerImpl implements RelicPotteryWeightP
         RelicPotteryWeightPatternVO v = new RelicPotteryWeightPatternVO();
         v.setDbId(d.getDbId());
         v.setRelicCode(d.getRelicCode());
+        v.setLayerName(d.getLayerName());
         v.setPatternName(d.getPatternName());
         v.setSortNo(d.getSortNo());
         return v;

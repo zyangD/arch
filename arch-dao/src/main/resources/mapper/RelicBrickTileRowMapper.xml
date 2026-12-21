@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.arch.nancheng.dao.relic.RelicBrickTileRowMapper">
+
+    <resultMap id="BaseResultMap" type="com.arch.nancheng.domain.relic.RelicBrickTileRowDO">
+        <id column="DB_ID" property="dbId"/>
+        <result column="RELIC_CODE" property="relicCode"/>
+        <result column="LAYER_NAME" property="layerName"/>
+        <result column="STAT_TYPE" property="statType"/>
+        <result column="GROUP_NAME" property="groupName"/>
+        <result column="ROW_NAME" property="rowName"/>
+        <result column="SORT_NO" property="sortNo"/>
+        <result column="CREATE_TIME" property="createTime"/>
+        <result column="UPDATE_TIME" property="updateTime"/>
+        <result column="DELETE_FLAG" property="deleteFlag"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        DB_ID, RELIC_CODE, LAYER_NAME, STAT_TYPE, GROUP_NAME, ROW_NAME, SORT_NO,
+        CREATE_TIME, UPDATE_TIME, DELETE_FLAG
+    </sql>
+
+    <select id="selectByRelicCodeAndLayer" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM relic_brick_tile_row
+        WHERE RELIC_CODE = #{relicCode} AND LAYER_NAME = #{layerName}
+          AND STAT_TYPE = #{statType} AND DELETE_FLAG = 0
+        ORDER BY SORT_NO ASC
+    </select>
+
+    <delete id="deleteByRelicCodeAndLayer">
+        DELETE FROM relic_brick_tile_row
+        WHERE RELIC_CODE = #{relicCode} AND LAYER_NAME = #{layerName} AND STAT_TYPE = #{statType}
+    </delete>
+
+    <delete id="deleteByRow">
+        DELETE FROM relic_brick_tile_row
+        WHERE RELIC_CODE = #{relicCode} AND LAYER_NAME = #{layerName} AND STAT_TYPE = #{statType}
+          AND GROUP_NAME = #{groupName} AND ROW_NAME = #{rowName}
+    </delete>
+
+</mapper>

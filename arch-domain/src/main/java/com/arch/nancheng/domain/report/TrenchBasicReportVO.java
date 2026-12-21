@@ -12,7 +12,7 @@ import java.io.Serializable;
  *   <li>遗迹类型（9 类）：灰坑 / 墓葬 / 房址 / 窑址 / 井 / 路面 / 灶 / 柱洞 / 灰沟</li>
  *   <li>遗迹年代（5 档）：秦汉 / 东周 / 商 / 二里头 / 龙山</li>
  *   <li>小件（件，6 列含汇总）：石质 / 陶质 / 骨质 / 铜质 / 铁质 / 汇总</li>
- *   <li>记录资料（袋，5 列）：陶片石块 / 人骨 / 兽骨 / 土样植硅石 / 碳粒</li>
+ *   <li>记录资料（袋，7 列）：陶片 / 石块 / 人骨 / 兽骨 / 土样 / 植硅石 / 碳粒</li>
  *   <li>绘图（5 列含汇总）：总平面图 / 四壁图 / 层下平面图 / 遗迹平剖面图 / 汇总</li>
  *   <li>摄影（3 列含汇总）：四壁照 / 层下照 / 汇总</li>
  * </ul>
@@ -57,10 +57,12 @@ public class TrenchBasicReportVO implements Serializable {
     private Integer smallTotal = 0;// 汇总
 
     // ===== 记录资料（袋） =====
-    private Integer potteryStone = 0;  // 陶片、石块(袋)
+    private Integer potteryBag = 0;    // 陶片（袋，登记项 regType=1）
+    private Integer stoneBag = 0;      // 石块（袋，登记项 regType=2）
     private Integer humanBone = 0;     // 人骨
     private Integer animalBone = 0;    // 兽骨（袋）
-    private Integer soilPhytolith = 0; // 土样、植硅石(袋)
+    private Integer soilBag = 0;       // 土样（袋，登记项 regType=5）
+    private Integer phytolithBag = 0;  // 植硅石（袋，登记项 regType=7）
     private Integer charcoal = 0;      // 碳粒(袋)
 
     // ===== 绘图（含汇总） =====

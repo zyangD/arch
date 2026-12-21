@@ -43,6 +43,7 @@ import com.arch.nancheng.service.TrenchPotteryWeightService;
 import com.arch.nancheng.service.TrenchPotteryCountService;
 import com.arch.nancheng.service.TrenchPotteryTypeService;
 import com.arch.nancheng.service.TrenchArtifactService;
+import com.arch.nancheng.service.impl.TrenchRegisterDocReader;
 import javax.servlet.http.HttpSession;
 
 import java.io.ByteArrayOutputStream;
@@ -52,6 +53,7 @@ import java.net.URLEncoder;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -476,6 +478,39 @@ public class TrenchController {
         dataPermissionService.assertCanEditTrench(session, registerRequestVO.getTrenchCode());
         trenchInfoService.addTrenchRegister(registerRequestVO);
         return ResultCodeEnum.SUCCESS.getMessage();
+    }
+
+    /**
+     * 探方登记项 · Word 登记表解析（批量导入用）
+     * <p>各登记项的批量导入以参考模版里的 Word 登记表为载体：出土陶瓷片/石块、出土小件、
+     * 采集土样/植硅石、采集炭样、兽骨、人骨、绘图、摄影、RTK。
+     * 本端点只做「解析」，不落库：返回结构化行，由前端走各登记项既有的新增接口逐条写入。</p>
+     *
+     * @param trenchCode 探方编号（用于权限校验）
+     * @param template   模板类型：pottery|smallfind|sample|bone|drawing|photo|rtk
+     * @param file       登记表 Word 文件（.doc/.docx）
+     * @return {rows:[{字段名:值}], notes:[提示]}
+     */
+    @PostMapping("/importRegisterDoc")
+    public Map<String, Object> importRegisterDoc(@RequestParam("trenchCode") String trenchCode,
+                                                 @RequestParam("template") String template,
+                                                 @RequestParam("file") MultipartFile file) {
+        dataPermissionService.assertCanEditTrench(session, trenchCode);
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("上传文件不能为空");
+        }
+        byte[] bytes;
+        try {
+            bytes = file.getBytes();
+        } catch (Exception e) {
+            throw new IllegalArgumentException("读取上传文件失败：" + e.getMessage(), e);
+        }
+        TrenchRegisterDocReader.ParseResult r =
+                TrenchRegisterDocReader.parse(bytes, file.getOriginalFilename(), template);
+        Map<String, Object> res = new HashMap<String, Object>();
+        res.put("rows", r.rows);
+        res.put("notes", r.notes);
+        return res;
     }
 
     /**
@@ -1121,5 +1156,41 @@ public class TrenchController {
         return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
     }
 
+    /**
+     * 下载探方登记项 Word 登记表
+     * <p>导出的表头/列结构与批量导入模板一致，可直接再次导入；数据取自探方最新登记数据（与页面表格一致）。</p>
+     *
+     * @param trenchCode 探方编号
+     * @param template   模板类型：pottery|smallfind|sample|bone|drawing|photo|rtk
+     * @param regType    登记类别（可空，reg 类模块用于过滤）
+     * @param title      表格标题（可空，默认按模板类型命名）
+     */
+    @GetMapping("/downloadRegisterDoc")
+    public ResponseEntity<byte[]> downloadRegisterDoc(@RequestParam("trenchCode") String trenchCode,
+                                                       @RequestParam("template") String template,
+                                                       @RequestParam(value = "regType", required = false) Integer regType,
+                                                       @RequestParam(value = "title", required = false) String title) {
+        dataPermissionService.assertCanViewTrench(session, trenchCode);
+        String safeTitle = (title == null || title.trim().isEmpty()) ? defaultRegisterTitle(template) : title.trim();
+        byte[] bytes = trenchInfoService.exportRegisterDocx(trenchCode, template, regType, safeTitle);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+        headers.setContentDispositionFormData("attachment", encodeFileName(trenchCode + safeTitle + ".docx"));
+        headers.setContentLength(bytes.length);
+        return new ResponseEntity<>(bytes, headers, org.springframework.http.HttpStatus.OK);
+    }
+
+    /** 模板类型 -> 默认登记表标题 */
+    private String defaultRegisterTitle(String template) {
+        if (template == null) return "登记表";
+        if ("pottery".equals(template)) return "登记表";
+        if ("smallfind".equals(template)) return "出土小件登记表";
+        if ("sample".equals(template)) return "采集样品登记表";
+        if ("bone".equals(template)) return "骨骼登记表";
+        if ("drawing".equals(template)) return "绘图登记表";
+        if ("photo".equals(template)) return "摄影登记表";
+        if ("rtk".equals(template)) return "RTK记录表";
+        return "登记表";
+    }
 
 }

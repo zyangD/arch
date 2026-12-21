@@ -88,7 +88,10 @@ public interface RelicPotteryTypeService {
      * @param relicCode 遗迹编号
      * @return 器形行清单（按行序升序）
      */
-    List<String> listPatternRows(String relicCode);
+    List<String> listPatternRows(String relicCode, String layerName);
+
+    /** 查询某遗迹已录入的全部层位（去重，升序） */
+    List<String> listLayers(String relicCode);
 
     /**
      * 删除某遗迹的一个器形行（手工删除行）
@@ -97,7 +100,7 @@ public interface RelicPotteryTypeService {
      * @param relicCode   遗迹编号
      * @param patternName 器形名称
      */
-    void deletePatternRow(String relicCode, String patternName);
+    void deletePatternRow(String relicCode, String layerName, String patternName);
 
     /**
      * 解析「陶片器型统计表」Word 附件中的表格
@@ -135,6 +138,6 @@ public interface RelicPotteryTypeService {
      * @param recorderName 记录人（当前登录用户姓名），为空则留空
      * @return .docx 文件字节
      */
-    byte[] exportStatDocx(String relicCode, String recorderName);
+    byte[] exportStatDocx(String relicCode, String layerName, String recorderName);
 
 }

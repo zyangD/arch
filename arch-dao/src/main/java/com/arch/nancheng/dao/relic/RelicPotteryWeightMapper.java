@@ -21,6 +21,9 @@ public interface RelicPotteryWeightMapper extends BaseMapper<RelicPotteryWeightD
      */
     List<RelicPotteryWeightDO> selectByRelicCode(@Param("relicCode") String relicCode);
 
+    /** 查询某遗迹已录入的全部层位（去重，升序），供层位下拉使用 */
+    List<String> selectLayers(@Param("relicCode") String relicCode);
+
     /**
      * 按遗迹编号与层位查询未删除的重量统计记录
      *
@@ -62,6 +65,7 @@ public interface RelicPotteryWeightMapper extends BaseMapper<RelicPotteryWeightD
      * @return 受影响行数
      */
     int deleteByRelicCodeAndPattern(@Param("relicCode") String relicCode,
+                                     @Param("layerName") String layerName,
                                      @Param("patternName") String patternName);
 
 }

@@ -22,6 +22,9 @@ public interface RelicPotteryCountManager {
      */
     List<RelicPotteryCountVO> selectByRelicCode(String relicCode);
 
+    /** 查询某遗迹已录入的全部层位（去重，升序） */
+    List<String> selectLayers(String relicCode);
+
     /**
      * 按遗迹编号与层位查询未删除的数量统计记录
      *
@@ -86,7 +89,7 @@ public interface RelicPotteryCountManager {
      * @param patternName 纹饰名称
      * @return 受影响行数
      */
-    int deleteByRelicCodeAndPattern(String relicCode, String patternName);
+    int deleteByRelicCodeAndPattern(String relicCode, String layerName, String patternName);
 
     /**
      * 按主键逻辑删除单条数量统计记录

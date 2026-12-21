@@ -34,7 +34,9 @@
 
   var state = {
     relicCode: '',      // 当前遗迹编号
-    layerName: '',      // 当前层位（取自遗迹 OPEN_LAYER）
+    layerName: '',      // 当前生效层位（用户在弹窗顶部层位框输入/选择，切换后按层位加载数据）
+    layers: [],         // 该遗迹本表已录入的层位列表（供层位框下拉）
+    skipCompare: false, // 本次导入目标为新层位时跳过差异比对（新表无需比对相同）
     rows: [],           // 长表记录：{dbId, textureType, colorType, bodyColor, patternName, pieceCount}
     patterns: [],       // 器形字典（有序，仅作命名登记簿，不决定行集合与行序）
     patternRows: [],    // 器形行清单（有序）：矩阵行的集合与顺序的唯一真相
@@ -170,7 +172,8 @@
       if (cb) cb();
       return;
     }
-    fetch('/ncyz/relic/listPotteryTypePatternRows?relicCode=' + encodeURIComponent(state.relicCode),
+    fetch('/ncyz/relic/listPotteryTypePatternRows?relicCode=' + encodeURIComponent(state.relicCode)
+      + '&layerName=' + encodeURIComponent(state.layerName || ''),
       { credentials: 'include' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (res) {
@@ -193,7 +196,8 @@
       if (cb) cb();
       return;
     }
-    fetch('/ncyz/relic/listPotteryType?relicCode=' + encodeURIComponent(state.relicCode), { credentials: 'include' })
+    fetch('/ncyz/relic/listPotteryTypeByLayer?relicCode=' + encodeURIComponent(state.relicCode)
+      + '&layerName=' + encodeURIComponent(state.layerName || ''), { credentials: 'include' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (res) {
         state.rows = (res && res.data) || [];
@@ -264,9 +268,9 @@
     var meta = q('pt-dialog-meta');
     if (meta) {
       var relicEl = q('pt-dialog-relic');
-      var layerEl = q('pt-dialog-layer');
+      var layerSelect = q('pt-layer-select');
       if (relicEl) relicEl.textContent = state.relicCode || '';
-      if (layerEl) layerEl.textContent = state.layerName || '未分层';
+      if (layerSelect) layerSelect.value = state.layerName || '';
     }
 
     if (!state.rows.length) {
@@ -554,6 +558,7 @@
       title: '删除器形行', btn: ['确定删除', '取消']
     }, function (idx) {
       var url = '/ncyz/relic/deletePotteryTypePatternRow?relicCode=' + encodeURIComponent(state.relicCode)
+        + '&layerName=' + encodeURIComponent(state.layerName || '')
         + '&patternName=' + encodeURIComponent(patternName);
       fetch(url, { method: 'POST', credentials: 'include' })
         .then(function (r) { return r.text(); })
@@ -690,14 +695,22 @@
     // 初始按内容自然高度铺开（此时还是空态，后续 render 后会再调一次）
     fitDialogSize();
     resetImportView();
-    // 打开时拉取最新数据：有数据显示矩阵，无数据显示空态
-    // ★ 必须同时加载器形行清单（行的集合与顺序），故两者并行后再渲染
-    loadPatternRows(function () {
-      loadData(function () {
-        if (global.__ptLayerIndex === undefined) return;
-        render();
-        // 宽度按是否有数据自动决定（有数据用矩阵自然宽，无数据用窄宽），并按内容重算高度
-        fitDialogSize();
+    // ★ 先加载已录入层位，默认选中一个（或保留上次选择），再按层位加载数据
+    loadLayers(function () {
+      var layerSelect = q('pt-layer-select');
+      var current = state.layerName || '';
+      if (state.layers.indexOf(current) < 0) {
+        current = state.layers.length ? state.layers[0] : '';
+      }
+      state.layerName = current;
+      if (layerSelect) layerSelect.value = current;
+      loadPatternRows(function () {
+        loadData(function () {
+          if (global.__ptLayerIndex === undefined) return;
+          render();
+          // 宽度按是否有数据自动决定（有数据用矩阵自然宽，无数据用窄宽），并按内容重算高度
+          fitDialogSize();
+        });
       });
     });
 
@@ -723,6 +736,70 @@
       global.__ptLayerIndex = undefined;
       state.dialogRoot = null;
     }
+  }
+
+  /**
+   * 加载该遗迹本表已录入的层位列表，填充顶部层位框的 datalist。
+   */
+  function loadLayers(cb) {
+    if (!state.relicCode) { state.layers = []; fillLayerOptions(); if (cb) cb(); return; }
+    fetch('/ncyz/relic/listPotteryTypeLayers?relicCode=' + encodeURIComponent(state.relicCode), { credentials: 'include' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (res) {
+        var data = (res && res.data) || [];
+        // 只保留纯数字层位（历史非数字/空层位不在下拉框展示）
+        state.layers = data.filter(function (l) { return /^\d+$/.test(String(l)); });
+        fillLayerOptions();
+        if (cb) cb();
+      })
+      .catch(function () { state.layers = []; fillLayerOptions(); if (cb) cb(); });
+  }
+
+  /** 把已录入的纯数字层位写入顶部下拉框供切换 */
+  function fillLayerOptions() {
+    var sel = q('pt-layer-select');
+    if (!sel) return;
+    var cur = state.layerName || '';
+    sel.innerHTML = '';
+    // 只显示纯数字层位
+    state.layers.forEach(function (l) {
+      if (!/^\d+$/.test(String(l))) return;
+      var o = document.createElement('option');
+      o.value = l; o.textContent = l; sel.appendChild(o);
+    });
+    // 当前层位是纯数字但不在列表（如刚输入的新层位）则补一项，保证可见可选
+    // ★ 仅在确有已录入层位时才补，避免无数据时把遗迹开口层位 cur 补成空下拉框的一项
+    if (state.layers.length > 0 && cur && /^\d+$/.test(cur) && state.layers.indexOf(cur) < 0) {
+      var extra = document.createElement('option');
+      extra.value = cur; extra.textContent = cur; sel.appendChild(extra);
+    }
+    sel.value = cur;
+    // ★ 是否显示层位选择只取决于后端已录入层位列表，绝不受遗迹开口层位 cur 影响
+    var hasStat = state.layers.length > 0;
+    sel.style.display = hasStat ? '' : 'none';
+    var layerLbl = sel.parentNode ? sel.parentNode.querySelector('label.nc-layer-label') : null;
+    if (layerLbl) layerLbl.style.display = hasStat ? '' : 'none';
+  }
+
+  /**
+   * 切换层位：按顶部下拉框选中的已录入层位，重新加载该层位的数据与行清单。
+   * 新层位请在「导入文件」时输入，导入成功后会自动出现在下拉框。
+   */
+  function applyLayer() {
+    if (!state.relicCode) {
+      if (global.layer) global.layer.msg('请先加载遗迹详情后再切换层位', { icon: 0 });
+      return;
+    }
+    var sel = q('pt-layer-select');
+    var layer = sel ? String(sel.value || '') : '';
+    state.layerName = layer;
+    state.parsed = null;
+    var errBox = q('pt-import-errors'); if (errBox) errBox.innerHTML = '';
+    loadPatternRows(function () {
+      loadData(function () {
+        if (global.__ptLayerIndex !== undefined) render();
+      });
+    });
   }
 
   /**
@@ -781,6 +858,36 @@
       if (global.layer) global.layer.msg('请先加载遗迹详情后再导入', { icon: 0 });
       return;
     }
+    // ★ 先弹框输入层位数字（layui 异步 prompt，原生 prompt 会卡死弹层），确认后再选文件
+    if (!global.layer || !global.layer.prompt) {
+      if (global.layer) global.layer.msg('当前环境不支持层位输入', { icon: 0 });
+      return;
+    }
+    global.layer.prompt({
+      title: '请输入层位数字（只能输入数字，如：2、5）',
+      formType: 0, value: state.layerName || '', maxlength: 64,
+      btn: ['确定', '取消'], area: ['360px', 'auto']
+    }, function (layerVal, promptIdx) {
+      if (promptIdx !== undefined) global.layer.close(promptIdx);
+      layerVal = String(layerVal == null ? '' : layerVal).trim();
+      if (!/^\d+$/.test(layerVal)) {
+        if (global.layer) global.layer.msg('层位只能输入数字（如 2、5），已取消导入', { icon: 0 });
+        return;
+      }
+      // ★ 新增层位（此前未录入过）无历史数据，预览时跳过「相同/变更」比对
+      state.skipCompare = state.layers.indexOf(layerVal) < 0;
+      state.layerName = layerVal;
+      // 新输入的层位补进下拉列表，使导入后顶部可见可选
+      if (state.layers.indexOf(layerVal) < 0) state.layers.push(layerVal);
+      fillLayerOptions();
+      var sel = q('pt-layer-select'); if (sel) sel.value = layerVal;
+      pickDocxFile();
+    });
+    return;
+  }
+
+  /** 选择统计表文档并解析（层位已在 layer.prompt 中确定） */
+  function pickDocxFile() {
     var input = document.createElement('input');
     input.type = 'file';
     input.accept = '.docx';
@@ -854,8 +961,8 @@
 
     if (errBox) errBox.innerHTML = '';
 
-    // 现有数据索引（用于差异标记）
-    var exist = buildIndex(state.rows);
+    // 现有数据索引（用于差异标记）；新增层位无历史数据，跳过比对
+    var exist = state.skipCompare ? {} : buildIndex(state.rows);
 
     // 解析出的器形顺序
     var patterns = res.patternNames.slice();
@@ -917,7 +1024,7 @@
         }
         rowTotal += it.pieceCount;
         var cls = 'pt-new', mark = '';
-        if (old) {
+        if (old && !state.skipCompare) {
           var oldW = Number(old.pieceCount);
           if (Math.abs(oldW - it.pieceCount) < 1e-9) { cls = 'pt-same'; mark = '（相同）'; sameCount++; }
           else { cls = 'pt-chg'; mark = '（原 ' + fmtNum(oldW) + '）'; chgCount++; }
@@ -937,8 +1044,8 @@
     if (sumEl) {
       sumEl.innerHTML = '<span>共识别 <b>' + res.patternCount + '</b> 种器形、<b>' + res.items.length + '</b> 个数据格</span>'
         + '<span>新增 <b>' + addCount + '</b> 格</span>'
-        + '<span>变更 <b>' + chgCount + '</b> 格</span>'
-        + '<span>相同 <b>' + sameCount + '</b> 格</span>'
+        + (state.skipCompare ? '' : '<span>变更 <b>' + chgCount + '</b> 格</span>'
+          + '<span>相同 <b>' + sameCount + '</b> 格</span>')
         + '<span>合计 <b>' + esc(fmtNum(total)) + '</b> 件</span>';
     }
     if (res.warnings && res.warnings.length) {
@@ -1020,9 +1127,11 @@
         if (errBox2) errBox2.innerHTML = '';
         // ★ 导入后须重新加载器形行清单（后端已按剪贴板顺序重建），
         //   否则矩阵仍显示导入前的行集合
-        loadPatternRows(function () {
-          loadData(function () {
-            if (global.__ptLayerIndex !== undefined) render();
+        loadLayers(function () {
+          loadPatternRows(function () {
+            loadData(function () {
+              if (global.__ptLayerIndex !== undefined) render();
+            });
           });
         });
         // ★ 原件已覆盖存档，刷新遗迹详情以更新附件卡片（只保留最终那一份）
@@ -1098,7 +1207,8 @@
       if (global.layer) global.layer.msg('当前遗迹暂无统计数据，请先录入数据', { icon: 0 });
       return;
     }
-    var url = '/ncyz/relic/downloadPotteryTypeStat?relicCode=' + encodeURIComponent(state.relicCode);
+    var url = '/ncyz/relic/downloadPotteryTypeStat?relicCode=' + encodeURIComponent(state.relicCode)
+      + '&layerName=' + encodeURIComponent(state.layerName || '');
     downloadByIframe(url, '统计表已开始下载（' + state.relicCode + '器型统计表.docx）');
   }
 
@@ -1133,7 +1243,7 @@
     init: function (opts) {
       opts = opts || {};
       state.relicCode = opts.relicCode || '';
-      state.layerName = opts.layerName || '';
+      state.layerName = '';
       state.canEdit = !!opts.canEdit;
 
       // 单元格失焦保存：★ 必须用 document 级事件委托。
@@ -1168,7 +1278,7 @@
     refresh: function (opts) {
       opts = opts || {};
       if (opts.relicCode !== undefined) state.relicCode = opts.relicCode || '';
-      if (opts.layerName !== undefined) state.layerName = opts.layerName || '';
+      /* 层位不再取遗迹开口层位：由用户在弹窗顶部层位框输入/切换 */
       if (opts.canEdit !== undefined) state.canEdit = !!opts.canEdit;
       loadPatterns(function () { });
       loadPatternRows(function () { });
@@ -1182,7 +1292,9 @@
     importDocxFile: importDocxFile,
     submitImport: submitImport,
     deletePatternRow: deletePatternRow,
-    downloadWordStat: downloadWordStat
+    downloadWordStat: downloadWordStat,
+    applyLayer: applyLayer,
+    loadLayers: loadLayers
   };
 
 })(typeof window !== 'undefined' ? window : this);

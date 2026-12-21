@@ -56,6 +56,8 @@ a{text-decoration:none;color:inherit;}
 .nc-btn-primary:hover{background:#4f2b13;}
 .nc-btn-link{color:var(--c-accent);}
 .nc-btn-link:hover{color:#4f2b13;}
+.nc-btn-danger{color:var(--c-danger);margin-left:14px;}
+.nc-btn-danger:hover{color:#7e3b1e;}
 /* 检索栏 */
 .nc-filter{padding:18px 22px;margin-bottom:22px;}
 .nc-filter-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
@@ -291,7 +293,10 @@ function renderRows(list){
       + '<td>'+esc(row.areaCode ?? '')+'</td>'
       + '<td>'+esc(row.leaderName ?? '')+'</td>'
       + '<td>'+approvalStatusBadge(row.status)+'</td>'
-      + '<td><a class="nc-btn-link" href="relic-edit?dbId='+dbId+'">'+(canEditRow(row)?'编辑':'查看')+'</a></td>'
+      + '<td><a class="nc-btn-link" href="relic-edit?dbId='+dbId+'">'+(canEditRow(row)?'编辑':'查看')+'</a>'
+      // 删除按钮：与编辑权限一致（仅可编辑的行显示），携带主键与遗迹编号（确认文案用）
+      + (canEditRow(row) ? '<a class="nc-btn-danger" href="javascript:;" data-code="'+esc(row.relicCode??'')+'" onclick="deleteRelicByDbId(\''+dbId+'\', this)">删除</a>' : '')
+      + '</td>'
       + '</tr>';
   }).join('');
 }
@@ -302,6 +307,36 @@ function approvalStatusBadge(st){
   const map={0:['保存','#eee2cc','#76583d'],1:['初审中','#e3edf7','#2f6fb3'],2:['初审通过待终审','#fbeede','#b78336'],3:['终审中','#e3edf7','#2f6fb3'],4:['已通过','#e6f4ea','#2e7d4f'],6:['初审驳回','#fbe2da','#a85b35'],7:['终审驳回','#f6d3c8','#9c3b21'],8:['已撤销','#e6e8eb','#55606e']};
   const c=map[st]||['保存','#eee2cc','#76583d'];
   return '<span style="display:inline-block;padding:2px 10px;border-radius:10px;font-size:12px;font-weight:600;background:'+c[1]+';color:'+c[2]+';">'+c[0]+'</span>';
+}
+
+/* 删除遗迹：二次确认后调用后端逻辑删除接口，成功后刷新当前页。
+   权限口径与「编辑」按钮一致（仅 canEditRow 为 true 的行显示入口），后端再做一次守卫，防止越权直调接口。 */
+function deleteRelicByDbId(dbId, el){
+  if(!dbId) return;
+  const code = el && el.dataset ? (el.dataset.code||'') : '';
+  const label = code ? ('「'+code+'」') : '该遗迹';
+  layer.confirm('确定删除遗迹'+label+'吗？删除后将不再显示在列表中。', {icon:3, title:'删除确认', btn:['确认删除','取消']}, function(idx){
+    const loadIdx = layer.load(1, {shade:0.3});
+    fetch('/ncyz/relic/deleteRelicInfo?dbId='+encodeURIComponent(dbId), {method:'POST', credentials:'include'})
+      .then(function(r){
+        return r.json().catch(function(){ return {}; }).then(function(res){ return {ok:r.ok, status:r.status, res:res}; });
+      })
+      .then(function(out){
+        layer.close(loadIdx);
+        if(out.ok && out.res && out.res.code==='00000'){
+          layer.close(idx);
+          layer.msg('删除成功',{icon:1});
+          loadPage(page, size);
+        }else{
+          const msg = (out.res && (out.res.message||out.res.msg)) || ('HTTP '+out.status);
+          layer.msg('删除失败：'+msg,{icon:2});
+        }
+      })
+      .catch(function(e){
+        layer.close(loadIdx);
+        layer.msg('删除失败：'+e.message,{icon:2});
+      });
+  });
 }
 
 function loadPage(p, s){

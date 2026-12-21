@@ -19,7 +19,7 @@ import java.util.Map;
  *   <li>遗迹类型：RELIC_NAME 关键字 → 9 类（灰坑/墓葬/房址/窑址/井/路面/灶/柱洞/灰沟）</li>
  *   <li>遗迹年代：ERA 关键字 → 秦汉 / 东周 / 商 / 二里头 / 龙山</li>
  *   <li>小件质地：TEXTURE(0石/1骨/2陶/3铜/4铁) → 石质/陶质/骨质/铜质/铁质</li>
- *   <li>记录资料：REG_TYPE(1陶片/2石块/3人骨/4兽骨/5土样/6炭粒/7植硅石) → 对应列（陶片石块、土样植硅石合并）</li>
+ *   <li>记录资料：REG_TYPE(1陶片/2石块/3人骨/4兽骨/5土样/6炭粒/7植硅石) → 对应列（陶片、石块、土样、植硅石分别独立统计）</li>
  *   <li>绘图/摄影：DRAWING_TYPE / PHOTO_TYPE 分别计数，并给出汇总</li>
  * </ul>
  * 映射规则按用户确认口径执行，不依赖库内历史数据的真实性。
@@ -46,7 +46,7 @@ public class ReportManagerImpl implements ReportManager {
         Map<String, int[]> relType = new HashMap<>();   // 9 类遗迹
         Map<String, int[]> relEra = new HashMap<>();    // 5 档年代
         Map<String, int[]> smallMat = new HashMap<>();  // 5 类质地
-        Map<String, int[]> regSum = new HashMap<>();    // 5 类记录资料
+        Map<String, int[]> regSum = new HashMap<>();    // 7 类记录资料：陶片/石块/人骨/兽骨/土样/植硅石/碳粒
         Map<String, int[]> draw = new HashMap<>();      // 3 类绘图 + 汇总
         Map<String, int[]> photo = new HashMap<>();     // 2 类摄影 + 汇总
 
@@ -78,17 +78,21 @@ public class ReportManagerImpl implements ReportManager {
             if (rt == null) {
                 continue;
             }
-            int[] arr = regSum.computeIfAbsent(tc, k -> new int[5]);
-            if (rt == 1 || rt == 2) {
-                arr[0] += qty;        // 陶片、石块(袋)
+            int[] arr = regSum.computeIfAbsent(tc, k -> new int[7]);
+            if (rt == 1) {
+                arr[0] += qty;        // 陶片(袋)
+            } else if (rt == 2) {
+                arr[1] += qty;        // 石块(袋)
             } else if (rt == 3) {
-                arr[1] += qty;        // 人骨
+                arr[2] += qty;        // 人骨
             } else if (rt == 4) {
-                arr[2] += qty;        // 兽骨（袋）
-            } else if (rt == 5 || rt == 7) {
-                arr[3] += qty;        // 土样、植硅石(袋)
+                arr[3] += qty;        // 兽骨（袋）
+            } else if (rt == 5) {
+                arr[4] += qty;        // 土样(袋)
+            } else if (rt == 7) {
+                arr[5] += qty;        // 植硅石(袋)
             } else if (rt == 6) {
-                arr[4] += qty;        // 碳粒(袋)
+                arr[6] += qty;        // 碳粒(袋)
             }
         }
 
@@ -154,12 +158,14 @@ public class ReportManagerImpl implements ReportManager {
             vo.setIron(sm[4]);
             vo.setSmallTotal(sm[0] + sm[1] + sm[2] + sm[3] + sm[4]);
 
-            int[] rg = regSum.getOrDefault(tc, new int[5]);
-            vo.setPotteryStone(rg[0]);
-            vo.setHumanBone(rg[1]);
-            vo.setAnimalBone(rg[2]);
-            vo.setSoilPhytolith(rg[3]);
-            vo.setCharcoal(rg[4]);
+            int[] rg = regSum.getOrDefault(tc, new int[7]);
+            vo.setPotteryBag(rg[0]);
+            vo.setStoneBag(rg[1]);
+            vo.setHumanBone(rg[2]);
+            vo.setAnimalBone(rg[3]);
+            vo.setSoilBag(rg[4]);
+            vo.setPhytolithBag(rg[5]);
+            vo.setCharcoal(rg[6]);
 
             int[] dr = draw.getOrDefault(tc, new int[5]);
             vo.setPlanTotal(dr[0]);
@@ -294,24 +300,25 @@ public class ReportManagerImpl implements ReportManager {
         sb.append(xmlCell("遗迹类型", 4, 8, 0));       // 覆盖 4..12
         sb.append(xmlCell("遗迹年代", 13, 4, 0));      // 覆盖 13..17
         sb.append(xmlCell("小件（件）", 18, 5, 0));    // 覆盖 18..23
-        sb.append(xmlCell("陶片、石块(袋)", 24, 0, 1));
-        sb.append(xmlCell("人骨", 25, 0, 1));
-        sb.append(xmlCell("兽骨（袋）", 26, 0, 1));
-        sb.append(xmlCell("土样、植硅石(袋)", 27, 0, 1));
-        sb.append(xmlCell("碳粒(袋)", 28, 0, 1));
-        sb.append(xmlCell("绘图", 29, 4, 0));         // 覆盖 29..33
-        sb.append(xmlCell("摄影", 34, 2, 0));         // 覆盖 34..36
+        sb.append(xmlCell("陶片(袋)", 24, 0, 1));
+        sb.append(xmlCell("石块(袋)", 25, 0, 1));
+        sb.append(xmlCell("人骨", 26, 0, 1));
+        sb.append(xmlCell("兽骨（袋）", 27, 0, 1));
+        sb.append(xmlCell("土样(袋)", 28, 0, 1));
+        sb.append(xmlCell("植硅石(袋)", 29, 0, 1));
+        sb.append(xmlCell("碳粒(袋)", 30, 0, 1));
+        sb.append(xmlCell("绘图", 31, 4, 0));         // 覆盖 31..35
+        sb.append(xmlCell("摄影", 36, 0, 1));         // 单列
         sb.append("</Row>");
 
-        // 第二行：分组子表头（显式 ss:Index 定位列号，避开第一行跨行合并的 1/2/3 与 24/25/26/27/28）
+        // 第二行：分组子表头（显式 ss:Index 定位列号，避开第一行跨行合并的 1/2/3 与 24..30/36）
         sb.append("<Row>");
-        int[] subIdx = {4,5,6,7,8,9,10,11,12, 13,14,15,16,17, 18,19,20,21,22,23, 29,30,31,32,33, 34,35,36};
+        int[] subIdx = {4,5,6,7,8,9,10,11,12, 13,14,15,16,17, 18,19,20,21,22,23, 31,32,33,34,35};
         String[] subVals = {
                 "灰坑","墓葬","房址","窑址","井","路面","灶","柱洞","灰沟",
                 "秦汉","东周","商","二里头","龙山",
                 "石质","陶质","骨质","铜质","铁质","汇总",
-                "总平面图","四壁图","层下平面图","遗迹平剖面图","汇总",
-                "四壁照","层下照","汇总"
+                "总平面图","四壁图","层下平面图","遗迹平剖面图","汇总"
         };
         for (int i = 0; i < subIdx.length; i++) {
             sb.append(xmlCell(subVals[i], subIdx[i], 0, 0));
@@ -345,18 +352,18 @@ public class ReportManagerImpl implements ReportManager {
                 sb.append(xmlCell(str(r.getBronze())));
                 sb.append(xmlCell(str(r.getIron())));
                 sb.append(xmlCell(str(r.getSmallTotal())));
-                sb.append(xmlCell(str(r.getPotteryStone())));
+                sb.append(xmlCell(str(r.getPotteryBag())));
+                sb.append(xmlCell(str(r.getStoneBag())));
                 sb.append(xmlCell(str(r.getHumanBone())));
                 sb.append(xmlCell(str(r.getAnimalBone())));
-                sb.append(xmlCell(str(r.getSoilPhytolith())));
+                sb.append(xmlCell(str(r.getSoilBag())));
+                sb.append(xmlCell(str(r.getPhytolithBag())));
                 sb.append(xmlCell(str(r.getCharcoal())));
                 sb.append(xmlCell(str(r.getPlanTotal())));
                 sb.append(xmlCell(str(r.getWall())));
                 sb.append(xmlCell(str(r.getUnderLayer())));
                 sb.append(xmlCell(str(r.getSectionPlan())));
                 sb.append(xmlCell(str(r.getDrawingTotal())));
-                sb.append(xmlCell(str(r.getWallPhoto())));
-                sb.append(xmlCell(str(r.getUnderPhoto())));
                 sb.append(xmlCell(str(r.getPhotoTotal())));
                 sb.append("</Row>");
             }

@@ -19,6 +19,9 @@ public class RelicPotteryTypePatternVO implements Serializable {
     /** 遗迹编号 */
     private String relicCode;
 
+    /** 层位 */
+    private String layerName;
+
     /** 器形名称（行标签） */
     private String patternName;
 

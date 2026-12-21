@@ -150,6 +150,13 @@ a{text-decoration:none;color:inherit;}
      左侧窄列（竖排「纹饰」）跨行覆盖「素面 … 附加堆纹+篮纹」全部纹饰行
      其后为纹饰名称列、10 个陶色数据格、行合计、行百分比
    + 底部 小计/百分比/合计/百分比 四行（合计按陶质分组跨列合并） */
+/* ==== 统计表顶部层位选择条（数量/重量/器型通用） ==== */
+.nc-stat-layer-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.nc-layer-label{font-size:13px;color:var(--c-text2);white-space:nowrap;}
+.nc-layer-select{width:170px;padding:5px 8px;border:1px solid var(--c-border,#d0d5dd);border-radius:6px;
+  font-size:13px;color:var(--c-text,#1f2937);background:var(--c-bg,#fff);outline:none;cursor:pointer;}
+.nc-layer-select:focus{border-color:var(--c-accent,#2563eb);box-shadow:0 0 0 2px rgba(37,99,235,.15);}
+.nc-stat-head-actions{margin-left:auto;display:flex;align-items:center;gap:12px;flex-shrink:0;}
 .nc-pw-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
 .nc-pw-head .t{margin-right:auto;font-size:15px;font-weight:600;color:var(--c-side);}
 .nc-pw-meta{font-size:13px;color:var(--c-text2);margin-right:auto;}
@@ -364,6 +371,17 @@ a{text-decoration:none;color:inherit;}
   font-size:13px;text-align:right;outline:none;color:var(--c-text);font-variant-numeric:tabular-nums;}
 .nc-pc-table td.pc-cell input:focus{background:#fff6e2;box-shadow:inset 0 0 0 2px var(--c-accent2);}
 .nc-pc-table td.pc-cell input[readonly]{color:var(--c-muted);background:#faf6ec;cursor:default;}
+/* 瓦片/砖块统计表（bt-table）专用 */
+.nc-pc-table.bt-table{min-width:0;}
+.nc-pc-table.bt-table[data-stat-type="1"]{min-width:640px;}
+.nc-pc-table.bt-table[data-stat-type="2"]{min-width:400px;}
+.nc-pc-table.bt-table td.bt-group{padding:6px 8px;min-width:180px;text-align:left;font-size:13px;}
+.nc-pc-table.bt-table td.bt-rowname{padding:6px 8px;min-width:160px;text-align:left;font-size:13px;}
+.nc-pc-table.bt-table td.bt-total,.nc-pc-table.bt-table td.bt-pct{background:#f3ead8;font-weight:600;color:var(--c-side);font-variant-numeric:tabular-nums;padding:6px 4px;text-align:right;}
+.nc-pc-table.bt-table tr.pc-sum td.bt-sum-label{text-align:left;padding-left:10px;}
+.nc-pc-table.bt-table td .pc-row-del{position:static;width:20px;height:20px;line-height:18px;text-align:center;border:none;border-radius:5px;background:transparent;color:var(--c-muted);cursor:pointer;}
+.nc-pc-table.bt-table td .pc-row-del:hover{background:#f7e0d8;color:#a85b35;}
+.nc-pc-table.bt-table td .pc-row-del iconify-icon{font-size:14px;}
 .nc-pc-table td.pc-total{background:#f3ead8;font-weight:600;color:var(--c-side);font-variant-numeric:tabular-nums;padding:6px 4px;}
 .nc-pc-table td.pc-pct{background:#f3ead8;font-weight:600;color:var(--c-side);font-variant-numeric:tabular-nums;padding:6px 4px;}
 /* 汇总行：首格跨「窄列 + 纹饰名列」两列（与 Word 模板 gs=2 一致） */
@@ -557,7 +575,7 @@ a{text-decoration:none;color:inherit;}
   .nc-pt-head .nc-btn{min-width:100%;}
   .nc-pt-head.nc-pt-head--empty{flex-wrap:wrap;} /* 极窄屏回退：按钮整行堆叠，避免挤压 */
 }
-/* ===== 出土器物登记表（分页行式清单）=====
+/* ===== 出土器物(包含小件)登记表（分页行式清单）=====
    注意：模态框与内部表格样式独立，避免与交叉统计矩阵混淆。 */
 /* 全屏遮罩仅用于 JS 动态追加的自定义分页对话框（出土器物/兽骨/器物卡片）。
    ★ 不能写成 .nc-modal，否则页面底部隐藏的陶片统计模板也会被 display:flex 暴露，
@@ -780,11 +798,13 @@ body.nc-readonly .nc-file-add{display:none !important;}
        ② 无数据 → 空态提示 + 「导入文件」按钮
        ③ 解析预览 → 解析 Word 文档表格后的差异预览 + 确认导入 -->
 <div id="pw-dialog" class="nc-modal">
-  <div class="nc-pw-meta" id="pw-dialog-meta">遗迹：<b id="pw-dialog-relic"></b>　层位：<b id="pw-dialog-layer"></b>　单位：克（g）</div>
+  <div class="nc-pw-meta nc-stat-layer-bar" id="pw-dialog-meta">遗迹：<b id="pw-dialog-relic"></b>　<label class="nc-layer-label" for="pw-layer-select" style="display:none;">层位</label><select class="nc-layer-select" id="pw-layer-select" onchange="pwApplyLayer()" style="display:none;"></select>　单位：克（g）</div>
   <div class="nc-pw-head" id="pw-dialog-head">
     <span class="nc-pw-meta" id="pw-dialog-tip"></span>
-    <button type="button" class="nc-btn nc-btn-primary" id="pw-btn-paste" onclick="pwImportDocx()"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
-    <button type="button" class="nc-btn nc-btn-default" id="pw-btn-dl-word-stat" onclick="pwDownloadWordStat()" style="display:none;"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载统计表</button>
+    <div class="nc-stat-head-actions">
+      <button type="button" class="nc-btn nc-btn-primary" id="pw-btn-paste" onclick="pwImportDocx()"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
+      <button type="button" class="nc-btn nc-btn-default" id="pw-btn-dl-word-stat" onclick="pwDownloadWordStat()" style="display:none;"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载统计表</button>
+    </div>
   </div>
   <!-- 状态②：无数据空态 -->
   <div id="pw-empty" style="display:none;">
@@ -814,11 +834,13 @@ body.nc-readonly .nc-file-add{display:none !important;}
        ② 无数据 → 空态提示 + 「导入文件」按钮
        ③ 解析预览 → 解析 Word 文档表格后的差异预览 + 确认导入 -->
 <div id="pc-dialog" class="nc-modal">
-  <div class="nc-pc-meta" id="pc-dialog-meta">遗迹：<b id="pc-dialog-relic"></b>　层位：<b id="pc-dialog-layer"></b>　单位：件</div>
+  <div class="nc-pc-meta nc-stat-layer-bar" id="pc-dialog-meta">遗迹：<b id="pc-dialog-relic"></b>　<label class="nc-layer-label" for="pc-layer-select" style="display:none;">层位</label><select class="nc-layer-select" id="pc-layer-select" onchange="pcApplyLayer()" style="display:none;"></select>　单位：件</div>
   <div class="nc-pc-head" id="pc-dialog-head">
     <span class="nc-pc-meta" id="pc-dialog-tip"></span>
-    <button type="button" class="nc-btn nc-btn-primary" id="pc-btn-paste" onclick="pcImportDocx()"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
-    <button type="button" class="nc-btn nc-btn-default" id="pc-btn-dl-word-stat" onclick="pcDownloadWordStat()" style="display:none;"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载统计表</button>
+    <div class="nc-stat-head-actions">
+      <button type="button" class="nc-btn nc-btn-primary" id="pc-btn-paste" onclick="pcImportDocx()"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
+      <button type="button" class="nc-btn nc-btn-default" id="pc-btn-dl-word-stat" onclick="pcDownloadWordStat()" style="display:none;"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载统计表</button>
+    </div>
   </div>
   <!-- 状态②：无数据空态 -->
   <div id="pc-empty" style="display:none;">
@@ -848,11 +870,13 @@ body.nc-readonly .nc-file-add{display:none !important;}
        ② 无数据 → 空态提示 + 「导入文件」按钮
        ③ 解析预览 → 解析 Word 文档表格后的差异预览 + 确认导入 -->
 <div id="pt-dialog" class="nc-modal">
-  <div class="nc-pt-meta" id="pt-dialog-meta">遗迹：<b id="pt-dialog-relic"></b>　层位：<b id="pt-dialog-layer"></b>　单位：件</div>
+  <div class="nc-pt-meta nc-stat-layer-bar" id="pt-dialog-meta">遗迹：<b id="pt-dialog-relic"></b>　<label class="nc-layer-label" for="pt-layer-select" style="display:none;">层位</label><select class="nc-layer-select" id="pt-layer-select" onchange="ptApplyLayer()" style="display:none;"></select>　单位：件</div>
   <div class="nc-pt-head" id="pt-dialog-head">
     <span class="nc-pt-meta" id="pt-dialog-tip"></span>
-    <button type="button" class="nc-btn nc-btn-primary" id="pt-btn-paste" onclick="ptImportDocx()"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
-    <button type="button" class="nc-btn nc-btn-default" id="pt-btn-dl-word-stat" onclick="ptDownloadWordStat()" style="display:none;"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载统计表</button>
+    <div class="nc-stat-head-actions">
+      <button type="button" class="nc-btn nc-btn-primary" id="pt-btn-paste" onclick="ptImportDocx()"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
+      <button type="button" class="nc-btn nc-btn-default" id="pt-btn-dl-word-stat" onclick="ptDownloadWordStat()" style="display:none;"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载统计表</button>
+    </div>
   </div>
   <!-- 状态②：无数据空态 -->
   <div id="pt-empty" style="display:none;">
@@ -875,7 +899,63 @@ body.nc-readonly .nc-file-add{display:none !important;}
     <button type="button" class="nc-btn nc-btn-primary" id="pt-submit-btn" onclick="ptSubmitImport()" style="display:none;"><iconify-icon icon="lucide:check"></iconify-icon>确认导入</button>
   </div>
 </div>
-<!-- 出土器物登记表：分页表格对话框模板（JS 克隆使用） -->
+
+<!-- 瓦片统计表对话框（statType=1）：类型+纹饰行 × 泥质红陶/泥质灰陶 -->
+<div id="bt1-dialog" class="nc-modal">
+  <div class="nc-pc-meta nc-stat-layer-bar" id="bt1-dialog-meta">遗迹：<b id="bt1-dialog-relic"></b>　<label class="nc-layer-label" for="bt1-layer-select" style="display:none;">层位</label><select class="nc-layer-select" id="bt1-layer-select" onchange="btApplyLayer(1)" style="display:none;"></select>　单位：个</div>
+  <div class="nc-pc-head" id="bt1-dialog-head">
+    <span class="nc-pc-meta" id="bt1-dialog-tip"></span>
+    <div class="nc-stat-head-actions">
+      <button type="button" class="nc-btn nc-btn-primary" id="bt1-btn-paste" onclick="btImportDocx(1)"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
+      <button type="button" class="nc-btn nc-btn-default" id="bt1-btn-dl-word-stat" onclick="btDownloadWord(1)" style="display:none;"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载统计表</button>
+    </div>
+  </div>
+  <div id="bt1-empty" style="display:none;">
+    <div class="nc-pt-empty">暂无瓦片统计数据</div>
+    <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--c-text2);">
+      请选择填写好的「瓦片数量及器形统计表」Word 文档（.docx），<br>
+      再点击上方「导入文件」按钮，纹饰行将按文档实际内容生成。
+    </div>
+  </div>
+  <div id="bt1-content"></div>
+  <div id="bt1-preview-wrap" style="display:none;">
+    <div class="pt-prev-wrap"><table class="pt-prev-table"><thead><tr id="bt1-preview-head"></tr></thead><tbody id="bt1-preview-body"></tbody></table></div>
+    <div class="pt-sum-line" id="bt1-preview-sum"></div>
+  </div>
+  <div id="bt1-import-errors" style="margin-top:10px;"></div>
+  <div class="nc-modal-foot">
+    <button type="button" class="nc-btn nc-btn-primary" id="bt1-submit-btn" onclick="btSubmitImport(1)" style="display:none;"><iconify-icon icon="lucide:check"></iconify-icon>确认导入</button>
+  </div>
+</div>
+
+<!-- 砖块统计表对话框（statType=2）：类型行 × 残块数量 -->
+<div id="bt2-dialog" class="nc-modal">
+  <div class="nc-pc-meta nc-stat-layer-bar" id="bt2-dialog-meta">遗迹：<b id="bt2-dialog-relic"></b>　<label class="nc-layer-label" for="bt2-layer-select" style="display:none;">层位</label><select class="nc-layer-select" id="bt2-layer-select" onchange="btApplyLayer(2)" style="display:none;"></select>　单位：个</div>
+  <div class="nc-pc-head" id="bt2-dialog-head">
+    <span class="nc-pc-meta" id="bt2-dialog-tip"></span>
+    <div class="nc-stat-head-actions">
+      <button type="button" class="nc-btn nc-btn-primary" id="bt2-btn-paste" onclick="btImportDocx(2)"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
+      <button type="button" class="nc-btn nc-btn-default" id="bt2-btn-dl-word-stat" onclick="btDownloadWord(2)" style="display:none;"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载统计表</button>
+    </div>
+  </div>
+  <div id="bt2-empty" style="display:none;">
+    <div class="nc-pt-empty">暂无砖块统计数据</div>
+    <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--c-text2);">
+      请选择填写好的「砖块数量及器形统计表」Word 文档（.docx），<br>
+      再点击上方「导入文件」按钮，类型行将按文档实际内容生成。
+    </div>
+  </div>
+  <div id="bt2-content"></div>
+  <div id="bt2-preview-wrap" style="display:none;">
+    <div class="pt-prev-wrap"><table class="pt-prev-table"><thead><tr id="bt2-preview-head"></tr></thead><tbody id="bt2-preview-body"></tbody></table></div>
+    <div class="pt-sum-line" id="bt2-preview-sum"></div>
+  </div>
+  <div id="bt2-import-errors" style="margin-top:10px;"></div>
+  <div class="nc-modal-foot">
+    <button type="button" class="nc-btn nc-btn-primary" id="bt2-submit-btn" onclick="btSubmitImport(2)" style="display:none;"><iconify-icon icon="lucide:check"></iconify-icon>确认导入</button>
+  </div>
+</div>
+<!-- 出土器物(包含小件)登记表：分页表格对话框模板（JS 克隆使用） -->
 <template id="art-dialog-tpl">
 <div class="nc-modal nc-dialog-overlay" style="display:none;">
  <div class="nc-dialog-panel nc-art-panel">
@@ -888,9 +968,9 @@ body.nc-readonly .nc-file-add{display:none !important;}
   </div>
   <!-- 状态②：无数据空态 -->
   <div data-art-empty class="nc-art-empty" style="display:none;">
-    <div>暂无出土器物登记表数据</div>
+    <div>暂无出土器物(包含小件)登记表数据</div>
     <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--c-text2);">
-      请选择填写好的《出土器物登记表》Word 文档（.doc/.docx），再点击「导入文件」批量录入；<br>
+      请选择填写好的《出土器物(包含小件)登记表》Word 文档（.doc/.docx），再点击「导入文件」批量录入；<br>
       也可点击「新增一行」手工录入。
     </div>
   </div>
@@ -1015,7 +1095,9 @@ body.nc-readonly .nc-file-add{display:none !important;}
 <!-- 器型统计表：解析器 + 前端模块（行=器形动态，列=陶质×陶色） -->
 <script src="lib/relic-pottery-type-import.js?v=20261209b"></script>
 <script src="lib/relic-pottery-type.js?v=20261209b"></script>
-<!-- 出土器物登记表：分页表格 / 行内编辑 / 导入 / 下载 -->
+<!-- 瓦片/砖块统计表：文档导入 / 行清单 / 单元格编辑 / 下载 -->
+<script src="lib/relic-brick-tile.js?v=20261217"></script>
+<!-- 出土器物(包含小件)登记表：分页表格 / 行内编辑 / 导入 / 下载 -->
 <script src="lib/relic-artifact.js"></script>
 <!-- 兽骨鉴定表：122列宽表 / 行内编辑 / 导入 / 下载 -->
 <script src="lib/relic-bone.js"></script>
@@ -1072,10 +1154,12 @@ let currentRelicCode='';
 const docModules=[
   {name:'发掘记录',ft:1},
   {name:'发掘记录表',ft:2},
-  {name:'出土器物登记表',ft:3,view:'data'},
+  {name:'出土器物(包含小件)登记表',ft:3,view:'data'},
   {name:'陶片数量统计表',ft:4,view:'data'},
   {name:'陶片重量统计表',ft:5,view:'data'},
   {name:'器型统计表',ft:6,view:'data'},
+  {name:'瓦片统计表',ft:13,view:'data'},
+  {name:'砖块统计表',ft:14,view:'data'},
   {name:'器物卡片',ft:7,view:'data'},
   {name:'兽骨鉴定表',ft:8,view:'data'}
 ];
@@ -1704,8 +1788,10 @@ function applyDetail(detail){
   docModules.forEach(m=>{
     renderDocAttachment(m.ft,(detail.attachments||[]).find(a=>a.fileType===m.ft));
   });
-  // 陶片数量/重量统计表（遗迹级交叉统计矩阵）
-  // 层位直接取遗迹开口层位（OPEN_LAYER），无需重复录入；可编辑态与审批锁定沿用遗迹主表口径
+  // 陶片数量/重量/器型统计表（遗迹级交叉统计矩阵，按层位维护多份）
+  // ★ 三个统计表（count/weight/type）的层位不再取遗迹开口层位：由用户在弹窗顶部层位框输入/下拉选择。
+  //   layerName 字段仅保留给登记表/兽骨/卡片等行式模块沿用；统计表模块内部已忽略该值。
+  // 可编辑态与审批锁定沿用遗迹主表口径
   const statOpts={
     relicCode: currentRelicCode,
     layerName: info.openLayer||'',
@@ -1714,6 +1800,7 @@ function applyDetail(detail){
   if(window.RelicPotteryWeight) window.RelicPotteryWeight.refresh(statOpts);
   if(window.RelicPotteryCount) window.RelicPotteryCount.refresh(statOpts);
   if(window.RelicPotteryType) window.RelicPotteryType.refresh(statOpts);
+  if(window.RelicBrickTile) window.RelicBrickTile.refresh(statOpts);
   if(window.RelicArtifact) window.RelicArtifact.refresh(statOpts);
   if(window.RelicBone) window.RelicBone.refresh(statOpts);
   if(window.RelicCard) window.RelicCard.refresh(statOpts);
@@ -1756,6 +1843,7 @@ function initPage(){
   if(window.RelicPotteryWeight) window.RelicPotteryWeight.init({});
   if(window.RelicPotteryCount) window.RelicPotteryCount.init({});
   if(window.RelicPotteryType) window.RelicPotteryType.init({});
+  if(window.RelicBrickTile) window.RelicBrickTile.init({});
   if(window.RelicArtifact) window.RelicArtifact.init({});
   if(window.RelicBone) window.RelicBone.init({});
   if(window.RelicCard) window.RelicCard.init({});
@@ -1795,6 +1883,15 @@ function openStatDialog(fileType){
     if(window.RelicPotteryType) window.RelicPotteryType.openDialog();
     return;
   }
+  // 瓦片统计表(ft=13) / 砖块统计表(ft=14)
+  if(fileType===13){
+    if(window.RelicBrickTile) window.RelicBrickTile.openDialog(1);
+    return;
+  }
+  if(fileType===14){
+    if(window.RelicBrickTile) window.RelicBrickTile.openDialog(2);
+    return;
+  }
   if(fileType===PW_ATTACHMENT_FILE_TYPE || !fileType){
     if(window.RelicPotteryWeight) window.RelicPotteryWeight.openDialog();
   }
@@ -1803,6 +1900,11 @@ function openStatDialog(fileType){
 function openPotteryWeightDialog(fileType){ openStatDialog(fileType||PW_ATTACHMENT_FILE_TYPE); }
 function openPotteryCountDialog(fileType){ openStatDialog(fileType||PC_ATTACHMENT_FILE_TYPE); }
 function openPotteryTypeDialog(fileType){ openStatDialog(fileType||PT_ATTACHMENT_FILE_TYPE); }
+/* 瓦片/砖块统计表全局代理（弹层 onclick 需页面全局作用域）*/
+function btApplyLayer(st){ if(window.RelicBrickTile) window.RelicBrickTile.applyLayer(st); }
+function btImportDocx(st){ if(window.RelicBrickTile) window.RelicBrickTile.importDocx(st); }
+function btDownloadWord(st){ if(window.RelicBrickTile) window.RelicBrickTile.downloadWord(st); }
+function btSubmitImport(st){ if(window.RelicBrickTile) window.RelicBrickTile.submitImport(st); }
 /* 设置统计表录入能力：
    - 采集资料网格里的入口按钮始终可点（只读时仍可查看数据）
    - 弹窗内的导入按钮与矩阵单元格随可编辑态启停 */
@@ -1829,14 +1931,17 @@ function setCardEditable(editable){ setStatEditable(editable); }
 function pwImportDocx(){ if(window.RelicPotteryWeight) window.RelicPotteryWeight.importDocxFile(); }
 function pwSubmitImport(){ if(window.RelicPotteryWeight) window.RelicPotteryWeight.submitImport(); }
 function pwDownloadWordStat(){ if(window.RelicPotteryWeight) window.RelicPotteryWeight.downloadWordStat(); }
+function pwApplyLayer(){ if(window.RelicPotteryWeight) window.RelicPotteryWeight.applyLayer(); }
 /* 数量统计表按钮代理 */
 function pcImportDocx(){ if(window.RelicPotteryCount) window.RelicPotteryCount.importDocxFile(); }
 function pcSubmitImport(){ if(window.RelicPotteryCount) window.RelicPotteryCount.submitImport(); }
 function pcDownloadWordStat(){ if(window.RelicPotteryCount) window.RelicPotteryCount.downloadWordStat(); }
+function pcApplyLayer(){ if(window.RelicPotteryCount) window.RelicPotteryCount.applyLayer(); }
 /* 器型统计表按钮代理 */
 function ptImportDocx(){ if(window.RelicPotteryType) window.RelicPotteryType.importDocxFile(); }
 function ptSubmitImport(){ if(window.RelicPotteryType) window.RelicPotteryType.submitImport(); }
 function ptDownloadWordStat(){ if(window.RelicPotteryType) window.RelicPotteryType.downloadWordStat(); }
+function ptApplyLayer(){ if(window.RelicPotteryType) window.RelicPotteryType.applyLayer(); }
 /* 供统计表模块回调：刷新遗迹详情（含附件列表） */
 window.fetchRelicDetail=function(){ fetchDetail(); };
 

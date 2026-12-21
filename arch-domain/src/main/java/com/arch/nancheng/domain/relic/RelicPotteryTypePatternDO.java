@@ -36,6 +36,9 @@ public class RelicPotteryTypePatternDO implements Serializable {
     /** 遗迹编号，关联 relic_info.RELIC_CODE */
     private String relicCode;
 
+    /** 层位，空字符串表示未分层 */
+    private String layerName;
+
     /** 器形名称（行标签） */
     private String patternName;
 

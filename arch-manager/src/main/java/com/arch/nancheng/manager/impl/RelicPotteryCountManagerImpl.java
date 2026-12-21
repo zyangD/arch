@@ -31,6 +31,14 @@ public class RelicPotteryCountManagerImpl implements RelicPotteryCountManager {
     private RelicPotteryCountMapper relicPotteryPieceCountMapper;
 
     @Override
+    public List<String> selectLayers(String relicCode) {
+        if (relicCode == null || relicCode.trim().isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        return relicPotteryPieceCountMapper.selectLayers(relicCode.trim());
+    }
+
+    @Override
     public List<RelicPotteryCountVO> selectByRelicCode(String relicCode) {
         if (relicCode == null || relicCode.trim().isEmpty()) {
             return java.util.Collections.emptyList();
@@ -172,14 +180,15 @@ public class RelicPotteryCountManagerImpl implements RelicPotteryCountManager {
     }
 
     @Override
-    public int deleteByRelicCodeAndPattern(String relicCode, String patternName) {
+    public int deleteByRelicCodeAndPattern(String relicCode, String layerName, String patternName) {
         if (relicCode == null || relicCode.trim().isEmpty()
                 || patternName == null || patternName.trim().isEmpty()) {
             return 0;
         }
+        String layer = layerName == null ? "" : layerName.trim();
         // ★ 物理删除而非逻辑删除：唯一索引不含 DELETE_FLAG，
         //   仅置 DELETE_FLAG=1 会让被删行继续占用唯一键，日后重新录入同格会撞唯一键
-        return relicPotteryPieceCountMapper.deleteByRelicCodeAndPattern(relicCode.trim(), patternName.trim());
+        return relicPotteryPieceCountMapper.deleteByRelicCodeAndPattern(relicCode.trim(), layer, patternName.trim());
     }
 
     @Override

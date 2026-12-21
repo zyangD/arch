@@ -277,4 +277,16 @@ public interface TrenchInfoService {
      * @param requestVO 探方基本信息更新对象，必填：trenchCode（探方编号）
      */
     void updateTrenchInfo(TrenchInfoUpdateRequestVO requestVO);
+
+    /**
+     * 导出探方登记项 Word 登记表（导出的列结构/表头与批量导入模板一致，可直接再次导入）。
+     * <p>数据取自探方最新登记数据（与页面表格一致），按模板类型映射列与字段。</p>
+     *
+     * @param trenchCode 探方编号
+     * @param template   模板类型：pottery|smallfind|sample|bone|drawing|photo|rtk
+     * @param regType    登记类别（reg 类模块用于过滤陶片/石块/砖瓦/土样/植硅石/炭样/人骨/兽骨；其他模块传 null）
+     * @param title      表格标题（如「陶片登记表」）
+     * @return docx 字节
+     */
+    byte[] exportRegisterDocx(String trenchCode, String template, Integer regType, String title);
 }

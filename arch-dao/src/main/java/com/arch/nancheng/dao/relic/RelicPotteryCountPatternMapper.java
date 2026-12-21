@@ -19,7 +19,8 @@ public interface RelicPotteryCountPatternMapper extends BaseMapper<RelicPotteryC
      * @param relicCode 遗迹编号
      * @return 纹饰行清单列表
      */
-    List<RelicPotteryCountPatternDO> selectByRelicCode(@Param("relicCode") String relicCode);
+    List<RelicPotteryCountPatternDO> selectByRelicCodeAndLayer(@Param("relicCode") String relicCode,
+                                                              @Param("layerName") String layerName);
 
     /**
      * 按遗迹编号删除全部纹饰行清单
@@ -28,6 +29,7 @@ public interface RelicPotteryCountPatternMapper extends BaseMapper<RelicPotteryC
      * @param relicCode 遗迹编号
      * @return 受影响行数
      */
-    int deleteByRelicCode(@Param("relicCode") String relicCode);
+    int deleteByRelicCodeAndLayer(@Param("relicCode") String relicCode,
+                                  @Param("layerName") String layerName);
 
 }

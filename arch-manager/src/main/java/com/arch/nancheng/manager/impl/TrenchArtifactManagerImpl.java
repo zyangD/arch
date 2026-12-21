@@ -67,6 +67,8 @@ public class TrenchArtifactManagerImpl implements TrenchArtifactManager {
         d.setCreateTime(now);
         d.setUpdateTime(now);
         d.setDeleteFlag(false);
+        // SORT_NO 为 NOT NULL 列：新增时未带序号则回落为 0（排序时同批数据按创建时间兜底）
+        if (d.getSortNo() == null) d.setSortNo(0);
         mapper.insert(d);
     }
 

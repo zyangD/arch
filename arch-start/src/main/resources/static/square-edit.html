@@ -197,7 +197,7 @@ body.nc-readonly .nc-add-entry-btn{display:none !important;}
 /* 查看/只读态：隐藏登记模块「批量删除」按钮与行选择复选框（与修改/删除 .nc-row-op 一致，由 body.nc-readonly 控制） */
 body.nc-readonly .nc-btn-danger{display:none !important;}
 body.nc-readonly .nc-chk-col{display:none !important;}
-/* ---- 登记项批量导入弹窗（小件登记 / 陶片、石块登记 共用） ---- */
+/* ---- 登记项批量导入弹窗（小件登记 / 陶片/石块登记 共用） ---- */
 .si-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;}
 .si-target{font-size:13px;color:var(--c-text2);}
 .si-target b{color:var(--c-accent);}
@@ -979,7 +979,7 @@ body.nc-readonly .nc-file-add{display:none !important;}
     <button type="button" class="nc-btn nc-btn-primary" onclick="submitEntry()"><iconify-icon icon="lucide:check"></iconify-icon>提交</button>
   </div>
 </div>
-<!-- 登记项批量导入对话框（小件登记 / 陶片、石块登记 共用，由 IMPORT_CONFIGS 按模块名切换文案与预览列） -->
+<!-- 登记项批量导入对话框（小件登记 / 陶片/石块登记 共用，由 IMPORT_CONFIGS 按模块名切换文案与预览列） -->
 <div id="small-import-modal" class="nc-modal">
   <div class="si-head">
     <div class="si-target">导入到探方：<b id="si-trench-code"></b></div>
@@ -1020,31 +1020,33 @@ body.nc-readonly .nc-file-add{display:none !important;}
 
 <script>
 // 探方编辑页不再内置示例/兜底假数据；真实数据一律来自接口 selectDetailByTrenchCode
-const modules=['小件登记','陶片、石块登记','人骨登记','兽骨登记','土样、植硅石登记','炭样登记','绘图登记','摄影登记','RTK数据','发掘出土器物（标本）登记表','陶片数量统计表','陶片重量统计表','器型统计表'];
+const modules=['小件登记','陶片登记','石块登记','砖瓦登记','人骨登记','兽骨登记','土样登记','植硅石登记','炭样登记','绘图登记','摄影登记','RTK数据','器物标本','陶片数量统计表','陶片重量统计表','器型统计表'];
 const headers={
 '小件登记':['序号','出土编号','器物名称','质地','数量','RTK','坐标（米）','日期','备注','操作'],
-'陶片、石块登记':['序号','编号','出土单位（位置）','名称','数量','采集者','起始时间','结束时间','备注','操作'],
+'陶片登记':['序号','编号','出土单位（位置）','名称','数量','采集者','起始时间','结束时间','备注','操作'],
+'石块登记':['序号','编号','出土单位（位置）','名称','数量','采集者','起始时间','结束时间','备注','操作'],
+'砖瓦登记':['序号','编号','出土单位（位置）','名称','数量','采集者','起始时间','结束时间','备注','操作'],
 '人骨登记':['序号','编号','取样单位（位置）','数量','采集者','日期','备注','操作'],
 '兽骨登记':['序号','编号','取样单位（位置）','数量','采集者','起始时间','结束时间','备注','操作'],
-'土样、植硅石登记':['序号','编号','取样单位（位置）','名称','数量','采集者','日期','备注','操作'],
+'土样登记':['序号','编号','取样单位（位置）','名称','数量','采集者','日期','备注','操作'],
+'植硅石登记':['序号','编号','取样单位（位置）','名称','数量','采集者','日期','备注','操作'],
 '炭样登记':['序号','编号','取样单位（位置）','样本名称','数量','采集者','日期','备注','操作'],
 '绘图登记':['序号','类型','绘图号','图名','比例','绘图时间','绘图方式','绘图人','备注','操作'],
 '摄影登记':['序号','拍摄内容','相机类型','摄影号','拍摄方向','天气','时间','摄影者','备注','操作'],
 'RTK数据':['序号','遗迹号/小件号','开口层位','坐标','名称/修改点位信息','时间','备注','操作'],
-'发掘出土器物（标本）登记表':['序号','标本号','器物名称','质地','数量','出土单位','日期','备注','操作'],
+'器物标本':['序号','编号','类别','器物名称','数量','现状','层次','时代','验收人','备注','操作'],
 '陶片数量统计表':['序号','探方','层位','陶片数量','陶质','备注','操作'],
 '陶片重量统计表':['序号','探方','层位','重量(kg)','陶质','备注','操作'],
 '器型统计表':['序号','探方','层位','器型','数量','备注','操作']
 };
 // 四个统计表改为「可录入数据表」形式（对齐遗迹编辑页）：点击格子弹出对话框查看/录入/导入Word/下载统计表
 const docModules=[
-  {name:'发掘出土器物（标本）登记表',ft:2,view:'data'},
   {name:'陶片数量统计表',ft:3,view:'data'},
   {name:'陶片重量统计表',ft:4,view:'data'},
   {name:'器型统计表',ft:5,view:'data'}
 ];
 // 与后端 TrenchController.uploadAttachment 的 fileType 枚举对应（兼容旧逻辑）
-const docFileTypes={'发掘出土器物（标本）登记表':2,'陶片数量统计表':3,'陶片重量统计表':4,'器型统计表':5};
+const docFileTypes={'器物标本':2,'陶片数量统计表':3,'陶片重量统计表':4,'器型统计表':5};
 // 四个统计表附件类型常量（导入 Word 原件自动存档）
 const ART_ATTACHMENT_FILE_TYPE=2;
 const PC_ATTACHMENT_FILE_TYPE=3;
@@ -1082,26 +1084,34 @@ function ensureLayer(){
 // 模块 -> 后端数据来源（small/drawing/photo/rtk 为独立列表；reg 为 registers 按 regType 过滤）
 const moduleSource={
   '小件登记':{type:'small'},
-  '陶片、石块登记':{type:'reg',regTypes:[1,2],regType:1},
+  '陶片登记':{type:'reg',regType:1},
+  '石块登记':{type:'reg',regType:2},
+  '砖瓦登记':{type:'reg',regType:8},
   '人骨登记':{type:'reg',regType:3},
   '兽骨登记':{type:'reg',regType:4},
-  '土样、植硅石登记':{type:'reg',regTypes:[5,7],regType:5},
+  '土样登记':{type:'reg',regType:5},
+  '植硅石登记':{type:'reg',regType:7},
   '炭样登记':{type:'reg',regType:6},
   '绘图登记':{type:'drawing'},
   '摄影登记':{type:'photo'},
-  'RTK数据':{type:'rtk'}
+  'RTK数据':{type:'rtk'},
+  '器物标本':{type:'artifact'}
 };
 // 模块 -> 列名到 VO 字段名 的映射
 const moduleFieldMaps={
   '小件登记':{findCode:'出土编号',artifactName:'器物名称',texture:'质地',quantity:'数量',rtkCode:'RTK',coord:'坐标（米）',recordDate:'日期',remark:'备注'},
-  '陶片、石块登记':{regCode:'编号',sampleUnit:'出土单位（位置）',sampleName:'名称',quantity:'数量',collector:'采集者',startDate:'起始时间',endDate:'结束时间',remark:'备注'},
+  '陶片登记':{regCode:'编号',sampleUnit:'出土单位（位置）',sampleName:'名称',quantity:'数量',collector:'采集者',startDate:'起始时间',endDate:'结束时间',remark:'备注'},
+  '石块登记':{regCode:'编号',sampleUnit:'出土单位（位置）',sampleName:'名称',quantity:'数量',collector:'采集者',startDate:'起始时间',endDate:'结束时间',remark:'备注'},
+  '砖瓦登记':{regCode:'编号',sampleUnit:'出土单位（位置）',sampleName:'名称',quantity:'数量',collector:'采集者',startDate:'起始时间',endDate:'结束时间',remark:'备注'},
   '人骨登记':{regCode:'编号',sampleUnit:'取样单位（位置）',quantity:'数量',collector:'采集者',startDate:'日期',remark:'备注'},
   '兽骨登记':{regCode:'编号',sampleUnit:'取样单位（位置）',quantity:'数量',collector:'采集者',startDate:'起始时间',endDate:'结束时间',remark:'备注'},
-  '土样、植硅石登记':{regCode:'编号',sampleUnit:'取样单位（位置）',sampleName:'名称',quantity:'数量',collector:'采集者',startDate:'日期',remark:'备注'},
+  '土样登记':{regCode:'编号',sampleUnit:'取样单位（位置）',sampleName:'名称',quantity:'数量',collector:'采集者',startDate:'日期',remark:'备注'},
+  '植硅石登记':{regCode:'编号',sampleUnit:'取样单位（位置）',sampleName:'名称',quantity:'数量',collector:'采集者',startDate:'日期',remark:'备注'},
   '炭样登记':{regCode:'编号',sampleUnit:'取样单位（位置）',sampleName:'样本名称',quantity:'数量',collector:'采集者',startDate:'日期',remark:'备注'},
   '绘图登记':{drawingCode:'绘图号',drawingType:'类型',drawingName:'图名',scale:'比例',drawingTime:'绘图时间',drawingMethod:'绘图方式',draftsman:'绘图人',remark:'备注'},
   '摄影登记':{photoContent:'拍摄内容',cameraType:'相机类型',photoCode:'摄影号',photoDir:'拍摄方向',weather:'天气',shootTime:'时间',photographer:'摄影者',remark:'备注'},
-  'RTK数据':{relatedCode:'遗迹号/小件号',openLayer:'开口层位',coord:'坐标',pointName:'名称/修改点位信息',recordTime:'时间',remark:'备注'}
+  'RTK数据':{relatedCode:'遗迹号/小件号',openLayer:'开口层位',coord:'坐标',pointName:'名称/修改点位信息',recordTime:'时间',remark:'备注'},
+  '器物标本':{itemNo:'编号',category:'类别',itemName:'器物名称',quantity:'数量',condition:'现状',layerName:'层次',era:'时代',inspector:'验收人',remark:'备注'}
 };
 // 模块类型 -> 后端增删改接口（与 TrenchController 一一对应）
 // reg 类共用 addRegister/updateRegister/deleteRegister，通过 regType 区分；
@@ -1111,26 +1121,29 @@ const moduleEndpoints={
   small:    {add:'/ncyz/trench/addSmallFindRegister',   update:'/ncyz/trench/updateSmallFindRegister',   remove:'/ncyz/trench/deleteSmallFindRegister'},
   drawing:  {add:'/ncyz/trench/addDrawingRegister',     update:'/ncyz/trench/updateDrawingRegister',     remove:'/ncyz/trench/deleteDrawingRegister'},
   photo:    {add:'/ncyz/trench/addPhotographRegister',  update:'/ncyz/trench/updatePhotographRegister',  remove:'/ncyz/trench/deletePhotographRegister'},
-  rtk:      {add:'/ncyz/trench/addRtkRegister',         update:'/ncyz/trench/updateRtkRegister',         remove:'/ncyz/trench/deleteRtkRegister'}
+  rtk:      {add:'/ncyz/trench/addRtkRegister',         update:'/ncyz/trench/updateRtkRegister',         remove:'/ncyz/trench/deleteRtkRegister'},
+  artifact: {add:'/ncyz/trench/addArtifact',             update:'/ncyz/trench/addArtifact',              remove:'/ncyz/trench/deleteArtifact'}
 };
 const textureLabels={0:'石',1:'骨',2:'陶',3:'铜',4:'铁'};
 // 合并模块的类别（regType）中文文案（全局，用于单元格展示与兜底）：陶片=1/石块=2/土样=5/植硅石=7
-const regTypeLabels={1:'陶片',2:'石块',5:'土样',7:'植硅石'};
+const regTypeLabels={1:'陶片',2:'石块',5:'土样',7:'植硅石',8:'砖瓦'};
 // 各合并模块的下拉选项（仅展示本模块包含的类别，避免不同合并模块的类别下拉框串台）
-const moduleRegTypeOptions={'陶片、石块登记':[1,2],'土样、植硅石登记':[5,7]};
-// 「名称」列作为类别选择器（两个合并模块"陶片、石块登记"/"土样、植硅石登记"）：对话框中"名称"用类别下拉框替代自由文本，
+const moduleRegTypeOptions={};
+// 「名称」列作为类别选择器（两个合并模块"陶片/石块登记"/"土样/植硅石登记"）：对话框中"名称"用类别下拉框替代自由文本，
 // 选择即决定 regType（等级类别，存数字 1/2/5/7）并写入 sampleName（样本名称，存名称文本"陶片"/"石块"/"土样"/"植硅石"）
-const moduleNameAsCategory={'陶片、石块登记':true,'土样、植硅石登记':true};
+const moduleNameAsCategory={};
 // 「坐标」列的三文本框（西/南/深）录入仅适用于"小件登记"（后端按 COORD_WEST/COORD_SOUTH/COORD_DEPTH 三字段存储）；
 // 其余模块（如 RTK数据）的"坐标"为单一普通字符输入，直接存 COORD 串（长度上限见 fieldMaxLen.coord=50）
 const coordThreeBoxModules={'小件登记':true};
 // 名称文本 -> regType 数字 的反查表（与 regTypeLabels 互为逆映射）
-const nameToRegType={'陶片':1,'石块':2,'土样':5,'植硅石':7};
+const nameToRegType={'陶片':1,'石块':2,'土样':5,'植硅石':7,'砖瓦':8};
 // 摄影登记"天气"下拉选项：河南常见天气（供用户选择，避免自由填写不一致）
 const weatherOptions=['晴','多云','阴','小雨','中雨','大雨','暴雨','雷阵雨','阵雨','小雪','中雪','大雪','雨夹雪','雾','霾','沙尘','浮尘','霜','霜冻','大风','扬沙'];
 // 绘图登记"类型"下拉选项（用户指定三种类型，避免自由填写不一致）
 const drawingTypeOptions=['总平面图','四壁图','层下平面图','遗迹平剖面图'];
 
+// 登记模块显示名：去掉尾部「登记」二字（如「小件登记」→「小件」，「陶片登记」→「陶片」）；统计表等模块名保持不变
+function displayName(name){ return String(name||'').replace(/登记$/, ''); }
 function fmtDate(v){ if(!v) return ''; return String(v).slice(0,10); }
 // 后端返回的 Date 字段序列化为带 UTC 时区的 ISO 字符串（如 2026-11-05T12:37:14.000+00:00），
 // 数据库实际按中国本地时间（UTC+8）存储；直接截取字符串会得到比真实时间早 8 小时的结果。
@@ -1230,6 +1243,32 @@ function sortRegBySeqNo(list){
     return d!==0?d:regTimeValue(a)-regTimeValue(b);
   });
 }
+/* ---------- 器物登记模块：数据加载 ----------
+   ★ 器物数据存于独立表 trench_artifact，不随探方详情返回，需单独分页接口拉取。
+   登记模块的表格是全量渲染 + 前端分页（MODULE_PAGE_SIZE），故一次性拉足总量。 */
+let artifactLoaded=false;
+function loadArtifactRows(cb){
+  if(!trenchCode){ if(cb) cb(); return; }
+  fetch('/ncyz/trench/listArtifactPage?trenchCode='+encodeURIComponent(trenchCode)+'&pageNum=1&pageSize=100000',{credentials:'include'})
+    .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(res=>{
+      const d=(res&&res.data)?res.data:res;
+      const list=(d&&(d.list||d.rows))||[];
+      const name='器物标本';
+      const cols=dataCols(name);
+      const fmap=moduleFieldMaps[name]||{};
+      registrations[name]=list.map(item=>({
+        cells:cols.map(col=>mapCell(name,fmap,col,item)),
+        dbId:item.dbId, regType:null, raw:item,
+        seqNo:(item.sortNo!=null&&item.sortNo!=='')?item.sortNo:(item.itemNo!=null?item.itemNo:null)
+      }));
+      artifactLoaded=true;
+      const mi=modules.indexOf(name);
+      if(mi>=0) renderModuleBody(mi);
+      if(cb) cb();
+    })
+    .catch(e=>{ layer&&layer.msg('加载器物登记数据失败：'+e.message,{icon:2}); if(cb) cb(); });
+}
 function buildRegistrations(detail){
   registrations={};
   modules.filter(name=>!docModules.some(m=>m.name===name)).forEach(name=>{
@@ -1241,6 +1280,8 @@ function buildRegistrations(detail){
       else if(src.type==='photo') list=detail.photographRegisters||[];
       else if(src.type==='rtk') list=detail.rtkRegisters||[];
       else if(src.type==='reg'){ const types=src.regTypes||[src.regType]; list=(detail.registers||[]).filter(r=>types.includes(r.regType)); }
+      // ★ artifact（器物标本）数据不在探方详情响应里，
+      //   由 loadArtifactRows() 走 /trench/listArtifactPage 单独拉取后填充 registrations
     }
     list=sortRegBySeqNo(list);   // 数据项按序号（SEQ_NO）正序排列；序号缺失的记录排末尾
     const fmap=moduleFieldMaps[name]||{};
@@ -1385,96 +1426,16 @@ function renderModules(){
     const cols=dataCols(name);
     const chkHead=CAN_EDIT?'<th class="nc-chk-col"><input type="checkbox" onclick="toggleModulePageAll('+mi+',this)"></th>':'';
     const batchBtn=CAN_EDIT?'<button class="nc-btn nc-btn-danger" type="button" onclick="batchDeleteRows('+mi+')"><iconify-icon icon="lucide:trash-2"></iconify-icon>批量删除</button>':'';
-    return '<div class="nc-mod-card"><div class="nc-tbl-head"><span class="t">'+esc(name)+'</span><button class="nc-btn nc-btn-default" type="button" onclick="exportModuleExcel('+mi+')"><iconify-icon icon="lucide:download"></iconify-icon>导出数据项</button>'+(CAN_EDIT?'<button class="nc-btn nc-btn-default nc-add-entry-btn" type="button" onclick="openEntryModal('+mi+')"><iconify-icon icon="lucide:plus"></iconify-icon>新增数据项</button>':'')+(CAN_EDIT&&IMPORT_CONFIGS[name]?'<button class="nc-btn nc-btn-default nc-add-entry-btn" type="button" onclick="openModuleImport(\''+name+'\')"><iconify-icon icon="lucide:file-up"></iconify-icon>批量导入</button>':'')+batchBtn+'</div><div style="overflow-x:auto;"><table class="nc-table"><thead><tr>'+chkHead+'<th>序号</th>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'<th>操作</th></tr></thead><tbody id="mod-body-'+mi+'"></tbody></table></div><div class="nc-mod-pager" id="mod-pager-'+mi+'"></div></div>';
+    // 器物登记模块：额外提供「导入Word原件」入口（走 /trench/importArtifactDoc 解析，
+    //   后端同时把 Word 原件存档到 ft=2 附件位；通用「批量导入」走 Excel 通道）
+    // 器物标本：额外提供「下载Word登记表」（按附件版式导出 docx 正式登记表）
+    const artDocBtn=(name==='器物标本')?'<button class="nc-btn nc-btn-default" type="button" onclick="downloadArtifactDocx()"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载Word登记表</button>':'';
+    // 登记项 Word 登记表下载（器物标本走专用导出，此处仅普通登记项；导出格式与导入模板一致、数据取最新）
+    const dlDocBtn=(name!=='器物标本'&&REGISTER_DOC_EXPORT[name])?'<button class="nc-btn nc-btn-default" type="button" onclick="downloadRegisterDocx(\''+name+'\')"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载Word登记表</button>':'';
+    return '<div class="nc-mod-card"><div class="nc-tbl-head"><span class="t">'+esc(displayName(name))+'</span>'+(CAN_EDIT?'<button class="nc-btn nc-btn-default nc-add-entry-btn" type="button" onclick="openEntryModal('+mi+')"><iconify-icon icon="lucide:plus"></iconify-icon>新增数据项</button>':'')+(CAN_EDIT&&IMPORT_CONFIGS[name]?'<button class="nc-btn nc-btn-default nc-add-entry-btn" type="button" onclick="openModuleImport(\''+name+'\')"><iconify-icon icon="lucide:file-up"></iconify-icon>批量导入</button>':'')+dlDocBtn+artDocBtn+batchBtn+'</div><div style="overflow-x:auto;"><table class="nc-table"><thead><tr>'+chkHead+'<th>序号</th>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'<th>操作</th></tr></thead><tbody id="mod-body-'+mi+'"></tbody></table></div><div class="nc-mod-pager" id="mod-pager-'+mi+'"></div></div>';
   }).join('');
   content.innerHTML=regularHtml;
   modules.forEach((name,mi)=>renderModuleBody(mi));
-}
-// 导出某个登记模块的数据为 Excel（SpreadsheetML 2003 XML，免依赖，双击可被 Excel 直接打开）
-// 文件名形如 探方编号_模块名.xls（如 NC_001_小件登记表.xls），"该项"即当前登记模块的全部数据行
-function xmlEscape(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));}
-function xmlCell(v){
-  const s=String(v==null?'':v);
-  const isNum=s!==''&&/^-?\d+(\.\d+)?$/.test(s);
-  return '<Cell><Data ss:Type="'+(isNum?'Number':'String')+'">'+xmlEscape(s)+'</Data></Cell>';
-}
-// 支持合并的单元格：ma=向右合并的额外列数，md=向下合并的额外行数
-function xmlCellM(v,ma,md){
-  const s=String(v==null?'':v);
-  const isNum=s!==''&&/^-?\d+(\.\d+)?$/.test(s);
-  let attrs='';
-  if(ma>0) attrs+=' ss:MergeAcross="'+ma+'"';
-  if(md>0) attrs+=' ss:MergeDown="'+md+'"';
-  return '<Cell'+attrs+'><Data ss:Type="'+(isNum?'Number':'String')+'">'+xmlEscape(s)+'</Data></Cell>';
-}
-// 支持合并 + 指定列号（idx，1 起）的单元格；第二行表头须用 idx 定位，否则会被纵向合并列覆盖丢失
-function xmlCellMI(v,idx,ma,md){
-  const s=String(v==null?'':v);
-  const isNum=s!==''&&/^-?\d+(\.\d+)?$/.test(s);
-  let attrs='';
-  if(idx>0) attrs+=' ss:Index="'+idx+'"';
-  if(ma>0) attrs+=' ss:MergeAcross="'+ma+'"';
-  if(md>0) attrs+=' ss:MergeDown="'+md+'"';
-  return '<Cell'+attrs+'><Data ss:Type="'+(isNum?'Number':'String')+'">'+xmlEscape(s)+'</Data></Cell>';
-}
-function exportModuleExcel(mi){
-  if(!ensureLayer()) return;
-  const name=modules[mi];
-  const rows=registrations[name]||[];
-  if(!rows.length){ layer&&layer.msg('「'+name+'」暂无登记数据，无法导出',{icon:0}); return; }
-  let sheetBody;
-  if(name==='小件登记'){
-    // 两行表头：普通列纵向合并两行；"坐标(米)"横向跨三列，下含 西/南/深 三列；数据按三列分别落位
-    const sb=[];
-    sb.push('<Row>');
-    sb.push(xmlCellM('出土编号',0,1));
-    sb.push(xmlCellM('器物名称',0,1));
-    sb.push(xmlCellM('质地',0,1));
-    sb.push(xmlCellM('数量',0,1));
-    sb.push(xmlCellM('RTK',0,1));
-    sb.push(xmlCellM('坐标(米)',2,0));   // 横向跨三列（MergeAcross=2）
-    sb.push(xmlCellM('日期',0,1));
-    sb.push(xmlCellM('备注',0,1));
-    sb.push('</Row>');
-    sb.push('<Row>');
-    // 该模块无"探方编号"列，坐标(米)在列 6（MergeAcross=2 → 6/7/8），故 西/南/深 用 ss:Index 定位到 6/7/8
-    sb.push(xmlCellMI('西',6,0,0));
-    sb.push(xmlCellMI('南',7,0,0));
-    sb.push(xmlCellMI('深',8,0,0));
-    sb.push('</Row>');
-    rows.forEach(r=>{
-      const cells=r.cells||[];
-      const raw=r.raw||{};
-      sb.push('<Row>');
-      sb.push(xmlCell(fmtCell(name,'出土编号',cells[0])));
-      sb.push(xmlCell(fmtCell(name,'器物名称',cells[1])));
-      sb.push(xmlCell(fmtCell(name,'质地',cells[2])));
-      sb.push(xmlCell(fmtCell(name,'数量',cells[3])));
-      sb.push(xmlCell(fmtCell(name,'RTK',cells[4])));
-      sb.push(xmlCell(raw.coordWest==null?'':String(raw.coordWest)));
-      sb.push(xmlCell(raw.coordSouth==null?'':String(raw.coordSouth)));
-      sb.push(xmlCell(raw.coordDepth==null?'':String(raw.coordDepth)));
-      sb.push(xmlCell(fmtCell(name,'日期',cells[6])));
-      sb.push(xmlCell(fmtCell(name,'备注',cells[7])));
-      sb.push('</Row>');
-    });
-    sheetBody=sb.join('');
-  }else{
-    const cols=dataCols(name);
-    const headRow='<Row>'+cols.map(c=>xmlCell(c)).join('')+'</Row>';
-    const dataRows=rows.map(r=>'<Row>'+cols.map((c,ci)=>xmlCell(fmtCell(name,c,r.cells?r.cells[ci]:''))).join('')+'</Row>').join('');
-    sheetBody=headRow+dataRows;
-  }
-  const xml='<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n'
-    +'<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'
-    +'<Worksheet ss:Name="'+xmlEscape(name)+'"><Table>'+sheetBody+'</Table></Worksheet></Workbook>';
-  const blob=new Blob([xml],{type:'application/vnd.ms-excel;charset=utf-8'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download=(trenchCode||'探方')+'_'+name+'.xls';
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  setTimeout(function(){try{URL.revokeObjectURL(a.href);}catch(e){}},2000);
-  layer&&layer.msg('已导出「'+name+'」数据',{icon:1});
 }
 // 统计表模块：四个统计/登记表改为可录入数据表（点击格子弹出对话框查看/录入），样式对齐遗迹编辑页
 function renderDocModules(){
@@ -1984,7 +1945,7 @@ function deleteMediaAttachment(dbId){
 }
 
 // 数值型字段（提交前转 Number）与日期型字段（一律截取 yyyy-MM-dd，不保存时分秒）
-const numberFields=['quantity','texture'];
+const numberFields=['quantity','texture','itemNo'];
 const dateOnlyFields=['startDate','endDate','drawingTime','shootTime','recordTime']; // 一律仅日期（年-月-日），不保存时分秒
 function buildFieldValue(field,raw){
   if(numberFields.includes(field)){ return (raw===''||raw==null)?null:Number(raw); }
@@ -2043,7 +2004,8 @@ const fieldMaxLen={
   photoContent:100, cameraType:10, photoCode:20, photoDir:10, weather:10, photographer:20,
   coordWest:10, coordSouth:10, coordDepth:10,
   relatedCode:20, openLayer:10, coord:50, pointName:20,
-  remark:30
+  remark:30,
+  itemNo:10, category:50, itemName:100, condition:20, layerName:50, era:50, inspector:50
 };
 // 登记项中的"编号"类字段（标识登记项唯一性的编码/号），前端标记为必填并在提交时强制非空校验
 // 覆盖：小件登记-出土编号、各 reg 类登记-编号、绘图登记-绘图号、摄影登记-摄影号、RTK数据-遗迹号/小件号
@@ -2109,7 +2071,7 @@ function buildEntryFields(name,row){
       const opts=drawingTypeOptions.map(w=>'<option value="'+w+'"'+(w===raw?' selected':'')+'>'+w+'</option>').join('');
       return '<div><label class="nc-label">'+lbl+'</label><select class="nc-input" name="f_'+ci+'"><option value="">请选择</option>'+opts+'</select>'+warn+'</div>';
     }
-    // 「名称」列作为类别选择器（两个合并模块"陶片、石块登记"/"土样、植硅石登记"）：用类别下拉框替代自由文本，选择即决定 regType 与 sampleName
+    // 「名称」列作为类别选择器（两个合并模块"陶片/石块登记"/"土样/植硅石登记"）：用类别下拉框替代自由文本，选择即决定 regType 与 sampleName
     if(field==='sampleName' && moduleNameAsCategory[name]){
       const optKeys=moduleRegTypeOptions[name]||[];
       const selCode=(row&&row.regType!=null)?String(row.regType):'';
@@ -2247,6 +2209,20 @@ function submitEntry(){
   if(qIdx>-1 && vals[qIdx]!=='' && !/^\d+$/.test(vals[qIdx])){
     layer&&layer.msg('数量需填写非负整数',{icon:0}); return;
   }
+  // 编号列（器物 ITEM_NO 为整型列）：兼容「F4：1」等前缀写法取末尾数字，无法识别则留空
+  if(src.type==='artifact'){
+    const nIdx=cols.findIndex(col=>fmap.itemNo===col);
+    if(nIdx>-1){
+      const raw=String(vals[nIdx]==null?'':vals[nIdx]).trim();
+      if(raw!==''){
+        const m=raw.match(/(\d+)\s*$/);
+        vals[nIdx]=m?m[1]:'';
+        if(vals[nIdx]===''){
+          layer&&layer.msg('「编号」需填写数字（如 1、2），或以数字结尾（如 F4：1）',{icon:0}); return;
+        }
+      }
+    }
+  }
   const isEdit=entryRowIndex>-1;
   const row=isEdit?(registrations[name]||[])[entryRowIndex]:null;
   const dbId=row&&row.dbId?row.dbId:null;
@@ -2269,6 +2245,8 @@ function submitEntry(){
       const sv=String(seqEl.value).trim();
       if(sv!=='' && /^\d+$/.test(sv)){ body.seqNo=Number(sv); }
     }
+    // 器物（独立表 trench_artifact）：登记模块的「序号」列对应该表的 SORT_NO 排序号
+    if(src.type==='artifact'){ body.sortNo=(body.seqNo!=null)?body.seqNo:(row&&row.raw?row.raw.sortNo:null); }
     const url=isEdit?ep.update:ep.add;
     fetch(url,{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
       .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();})
@@ -2412,6 +2390,8 @@ function applyDetail(detail){
   renderRecordAttachment((detail&&detail.attachments||[]).find(a=>a.fileType===1));
   buildRegistrations(detail);
   renderModules();
+  // 器物登记模块数据独立加载（trench_artifact 不随详情返回），加载完自动刷新该模块表格
+  loadArtifactRows();
   // 渲染统计表模块（四个表格的上传组件，标题行显示表格名称）
   renderDocModules();
   // 渲染四个统计/登记表附件（可录入数据表跳过；原件随导入自动存档）
@@ -2810,7 +2790,7 @@ function parse(aoa,existingCodes){
 global.SmallFindImport={norm:norm,toNum:toNum,toDate:toDate,toTexture:toTexture,toQty:toQty,parse:parse,TEXTURE:TEXTURE,MAX:MAX};
 })(typeof window!=='undefined'?window:globalThis);
 
-/* ==================== 陶片、石块登记 · 批量导入解析核心 ====================
+/* ==================== 陶片/石块登记 · 批量导入解析核心 ====================
    与小件登记共用同一套弹窗 / 提交流程，但字段与端点不同：
    - 走 reg 类端点 /ncyz/trench/addRegister，必带 regType（陶片=1 / 石块=2）
    - 「名称」列是类别选择器，驱动 regType 并写入 sampleName
@@ -2881,13 +2861,13 @@ function toDateRange(v){
   if(parts.length>1){ end=datePart(parts[1],start?start.slice(0,4):null); }
   return {start:start,end:end,raw:raw};
 }
-/* 「名称」是类别选择器：陶片=1 / 石块=2；未知类别判错误，避免落到其它 regType 后在本模块不显示 */
-var CATEGORY={'陶片':1,'石块':2};
+/* 「名称」是类别选择器：陶片=1 / 石块=2 / 砖瓦=8；未知类别判错误，避免落到其它 regType 后在本模块不显示 */
+var CATEGORY={'陶片':1,'石块':2,'砖瓦':8};
 function toCategory(v){
   var s=norm(v);
   if(!s) return {regType:1,sampleName:'',warn:'名称为空，按「陶片」处理',err:''};
   if(CATEGORY[s]!=null) return {regType:CATEGORY[s],sampleName:s,warn:'',err:''};
-  return {regType:null,sampleName:s,warn:'',err:'名称「'+s+'」不是本模块类别（仅陶片 / 石块）'};
+  return {regType:null,sampleName:s,warn:'',err:'名称「'+s+'」不是本模块类别（仅陶片 / 石块 / 砖瓦）'};
 }
 var MAX={regCode:20,sampleUnit:50,sampleName:20,collector:20,remark:30};
 function resolveColumns(aoa){
@@ -2957,7 +2937,7 @@ global.PotteryImport={
 };
 })(typeof window!=='undefined'?window:globalThis);
 
-/* ---------- 登记项批量导入：配置驱动（小件登记 / 陶片、石块登记 共用一套弹窗） ----------
+/* ---------- 登记项批量导入：配置驱动（小件登记 / 陶片/石块登记 共用一套弹窗） ----------
    每个模块声明：端点、模块下标、说明文案、预览表头、解析器、去重集合、预览取值、模板。
    新增登记项只需在 IMPORT_CONFIGS 增加一项，并在 renderModules 的按钮条件里放行。 */
 /* 登记项批量导入 · 通用解析核心（浏览器 / Node 通用）
@@ -3135,7 +3115,9 @@ function tpl(head,row){ return [head,row]; }
 var CONFIGS={
   /* ---------------- reg 类：人骨 / 兽骨 / 土样植硅石 / 炭样 ---------------- */
   '人骨登记':{
-    mi:2, endpoint:'/ncyz/trench/addRegister', keyName:'regCode', keyLabel:'编号',
+    mi:3, endpoint:'/ncyz/trench/addRegister', keyName:'regCode', keyLabel:'编号',
+    // ★ Word 导入源：《人骨登记表》(.doc)
+    source:'word', docTemplate:'bone', wordEndpoint:'/ncyz/trench/importRegisterDoc',
     columns:[['序号'],['登记编号','编号'],['取样单位','出土单位','位置'],['数量'],['采集者','采集人'],['日期','时间'],['备注']],
     fields:['_seq','regCode','sampleUnit','quantity','collector','_date','remark'],
     heads:['序号','编号','取样单位','数量','采集者','日期','备注','状态'],
@@ -3154,7 +3136,9 @@ var CONFIGS={
     templateFile:'人骨登记导入模板.xlsx'
   },
   '兽骨登记':{
-    mi:3, endpoint:'/ncyz/trench/addRegister', keyName:'regCode', keyLabel:'编号',
+    mi:4, endpoint:'/ncyz/trench/addRegister', keyName:'regCode', keyLabel:'编号',
+    // ★ Word 导入源：《兽骨登记表》(.doc)
+    source:'word', docTemplate:'bone', wordEndpoint:'/ncyz/trench/importRegisterDoc',
     columns:[['序号'],['登记编号','编号'],['取样单位','出土单位','位置'],['数量'],['采集者','采集人'],['日期','起始时间','时间'],['备注']],
     fields:['_seq','regCode','sampleUnit','quantity','collector','_date','remark'],
     heads:['序号','编号','取样单位','数量','采集者','起始时间','结束时间','备注','状态'],
@@ -3172,8 +3156,13 @@ var CONFIGS={
       ['1','T6653-3①：1','2026XGNT6653-3①','1','张三','2026.9.8-9.9','示例行，导入前请删除']);},
     templateFile:'兽骨登记导入模板.xlsx'
   },
-  '土样、植硅石登记':{
-    mi:4, endpoint:'/ncyz/trench/addRegister', keyName:'regCode', keyLabel:'编号',
+  '土样登记':{
+    mi:5, endpoint:'/ncyz/trench/addRegister', keyName:'regCode', keyLabel:'编号',
+    // ★ Word 导入源：《采集土样、植硅石登记表》(.doc) —— 与植硅石登记同一份文档，
+    //   按「样本名称」列分流：土样模块取名称含「土样」的行（浮选土样/红烧土样等），
+    //   植硅石模块取名称含「植硅石」的行
+    source:'word', docTemplate:'sample', wordEndpoint:'/ncyz/trench/importRegisterDoc',
+    categoryFilter:{field:'sampleName', includes:['土样'], excludes:['植硅石']},
     columns:[['序号'],['登记编号','编号'],['取样单位','出土单位','位置'],['名称','样本名称'],['数量'],['采集者','采集人'],['日期','时间'],['备注']],
     fields:['_seq','regCode','sampleUnit','sampleName','quantity','collector','_date','remark'],
     heads:['序号','编号','取样单位','名称','类别','数量','采集者','日期','备注','状态'],
@@ -3181,20 +3170,47 @@ var CONFIGS={
     transform:function(v){
       var dr=G.toDateRange(v._date), w=[], cat=v.sampleName||'';
       dateWarning(v._date,dr,w);
-      var regType=(cat==='植硅石')?7:5;
+      var regType=5;
       var body={regType:regType,regCode:v.regCode||null,sampleUnit:v.sampleUnit||null,
         sampleName:cat||null,quantity:G.toQty(v.quantity),collector:v.collector||null,
         startDate:dr.start,endDate:null,remark:v.remark||null};
       return {body:body,warnings:w,errors:[],
-        display:[v.regCode,v.sampleUnit,cat,regType===7?'植硅石':'土样',body.quantity,v.collector,dr.start||'',v.remark]};
+        display:[v.regCode,v.sampleUnit,cat,'土样',body.quantity,v.collector,dr.start||'',v.remark]};
     },
     template:function(){return tpl(
       ['序号','编号','取样单位（位置）','样本名称','数量','采集者','日期','备注'],
       ['1','H2：1','2026XGNT6653-3H2①','植硅石','1','张三','2026.9.22','示例行，导入前请删除']);},
-    templateFile:'土样、植硅石登记导入模板.xlsx'
+    templateFile:'土样登记导入模板.xlsx'
+  },
+  '植硅石登记':{
+    mi:6, endpoint:'/ncyz/trench/addRegister', keyName:'regCode', keyLabel:'编号',
+    // ★ 与土样登记同一份《采集土样、植硅石登记表》，按「样本名称」列只取植硅石行
+    source:'word', docTemplate:'sample', wordEndpoint:'/ncyz/trench/importRegisterDoc',
+    categoryFilter:{field:'sampleName', includes:['植硅石'], excludes:['土样']},
+    columns:[['序号'],['登记编号','编号'],['取样单位','出土单位','位置'],['名称','样本名称'],['数量'],['采集者','采集人'],['日期','时间'],['备注']],
+    fields:['_seq','regCode','sampleUnit','sampleName','quantity','collector','_date','remark'],
+    heads:['序号','编号','取样单位','名称','类别','数量','采集者','日期','备注','状态'],
+    allowEmptyOption:true,
+    transform:function(v){
+      var dr=G.toDateRange(v._date), w=[], cat=v.sampleName||'';
+      dateWarning(v._date,dr,w);
+      var regType=7;
+      var body={regType:regType,regCode:v.regCode||null,sampleUnit:v.sampleUnit||null,
+        sampleName:cat||null,quantity:G.toQty(v.quantity),collector:v.collector||null,
+        startDate:dr.start,endDate:null,remark:v.remark||null};
+      return {body:body,warnings:w,errors:[],
+        display:[v.regCode,v.sampleUnit,cat,'植硅石',body.quantity,v.collector,dr.start||'',v.remark]};
+    },
+    template:function(){return tpl(
+      ['序号','编号','取样单位（位置）','样本名称','数量','采集者','日期','备注'],
+      ['1','H2：1','2026XGNT6653-3H2①','植硅石','1','张三','2026.9.22','示例行，导入前请删除']);},
+    templateFile:'植硅石登记导入模板.xlsx'
   },
   '炭样登记':{
-    mi:5, endpoint:'/ncyz/trench/addRegister', keyName:'regCode', keyLabel:'编号',
+    mi:7, endpoint:'/ncyz/trench/addRegister', keyName:'regCode', keyLabel:'编号',
+    // ★ Word 导入源：《采集炭样登记表》(.doc)
+    source:'word', docTemplate:'sample', wordEndpoint:'/ncyz/trench/importRegisterDoc',
+    categoryFilter:{field:'sampleName', includes:['炭样']},
     columns:[['序号'],['登记编号','编号'],['取样单位','出土单位','位置'],['名称','样本名称'],['数量'],['采集者','采集人'],['日期','时间'],['备注']],
     fields:['_seq','regCode','sampleUnit','sampleName','quantity','collector','_date','remark'],
     heads:['序号','编号','取样单位','样本名称','数量','采集者','日期','备注','状态'],
@@ -3214,7 +3230,9 @@ var CONFIGS={
   },
   /* ---------------- drawing / photo / rtk ---------------- */
   '绘图登记':{
-    mi:6, endpoint:'/ncyz/trench/addDrawingRegister', keyName:'drawingCode', keyLabel:'绘图号',
+    mi:8, endpoint:'/ncyz/trench/addDrawingRegister', keyName:'drawingCode', keyLabel:'绘图号',
+    // ★ Word 导入源：《绘图登记表》(.docx) —— 该表无「类型」列，按图名自动识别类型
+    source:'word', docTemplate:'drawing', wordEndpoint:'/ncyz/trench/importRegisterDoc',
     /* 以真实附件《绘图.xlsx》为准：表头 序号/类型/绘图号/图 名/比例/绘图时间/绘图方式/绘图人/备注，
        其中「类型」列每行都有明确值，导入时优先级最高，不再按图名猜测。 */
     columns:[['序号'],['类型'],['绘图号'],['图名','图'],['比例'],['绘图时间','时间'],['绘图方式','方式'],['绘图人','绘图者'],['备注']],
@@ -3241,7 +3259,9 @@ var CONFIGS={
     templateFile:'绘图登记导入模板.xlsx'
   },
   '摄影登记':{
-    mi:7, endpoint:'/ncyz/trench/addPhotographRegister', keyName:'photoCode', keyLabel:'摄影号',
+    mi:9, endpoint:'/ncyz/trench/addPhotographRegister', keyName:'photoCode', keyLabel:'摄影号',
+    // ★ Word 导入源：《摄影登记表》(.doc)
+    source:'word', docTemplate:'photo', wordEndpoint:'/ncyz/trench/importRegisterDoc',
     /* 以真实附件《摄影.xlsx》为准：表头 序号/拍摄内容/相机类型/摄影号/拍摄方向/天气/时间/拍摄者/备注，
        「类型」字段已取消，不再采集。 */
     columns:[['序号'],['拍摄内容','内容'],['相机类型','相机'],['摄影号','照片号'],['拍摄方向','方向'],['天气'],['时间','拍摄时间'],['拍摄者','摄影者'],['备注']],
@@ -3261,8 +3281,49 @@ var CONFIGS={
       ['1','2026XGNT6653-3②层下平面照','DJIAIR2S','DJI_0829','自上而下','晴','2026.9.12','张三','示例行，导入前请删除']);},
     templateFile:'摄影登记导入模板.xlsx'
   },
+  '器物标本':{
+    mi:11, endpoint:'/ncyz/trench/addArtifact', keyName:'itemNo', keyLabel:'编号',
+    // ★ 导入源为 Word 登记表（.doc/.docx）：走后端 POI 解析接口，原件自动存档 ft=2；
+    //   解析结果转成与 Excel 通道一致的 rows 结构，故预览/去重/提交逻辑完全复用。
+    source:'word',
+    wordEndpoint:'/ncyz/trench/importArtifactDoc',
+    batchEndpoint:'/ncyz/trench/addArtifactBatch',
+    columns:[['序号'],['编号','标本号'],['类别','质地'],['器物名称','器物','名称'],['数量'],['现状','状况'],
+             ['层次','层位'],['时代'],['验收人','验收'],['备注']],
+    fields:['_seq','itemNo','category','itemName','quantity','condition','layerName','era','inspector','remark'],
+    heads:['序号','编号','类别','器物名称','数量','现状','层次','时代','验收人','备注','状态'],
+    allowEmptyOption:true,
+    transform:function(v){
+      var w=[], body={};
+      // 编号（ITEM_NO）为整型列：兼容「F4：1」等「前缀+数字」写法，取末尾数字
+      var no=String(v.itemNo==null?'':v.itemNo).trim();
+      var m=no.match(/(\d+)\s*$/);
+      body.itemNo=(m?Number(m[1]):(no!==''&&/^\d+$/.test(no)?Number(no):null));
+      if(no!==''&&body.itemNo==null) w.push('编号「'+no+'」无法识别为数字，将留空');
+      body.category=v.category||null;
+      body.itemName=v.itemName||null;
+      var q=String(v.quantity==null?'':v.quantity).trim();
+      body.quantity=(q!==''&&/^\d+$/.test(q))?Number(q):null;
+      if(q!==''&&body.quantity==null) w.push('数量「'+q+'」非整数，将留空');
+      body.condition=v.condition||null;
+      body.layerName=v.layerName||null;
+      body.era=v.era||null;
+      body.inspector=v.inspector||null;
+      body.remark=v.remark||null;
+      return {body:body,warnings:w,errors:[],
+        display:[body.itemNo==null?'':body.itemNo,body.category||'',body.itemName||'',
+          body.quantity==null?'':body.quantity,body.condition||'',body.layerName||'',
+          body.era||'',body.inspector||'',body.remark||'']};
+    },
+    template:function(){return tpl(
+      ['编号','类别','器物名称','数量','现状','层次','时代','验收人','备注'],
+      ['1','陶','陶罐','3','整','②','战国','张三','示例行，导入前请删除']);},
+    templateFile:'出土器物登记表导入模板.xlsx'
+  },
   'RTK数据':{
-    mi:8, endpoint:'/ncyz/trench/addRtkRegister', keyName:'relatedCode', keyLabel:'遗迹号',
+    mi:10, endpoint:'/ncyz/trench/addRtkRegister', keyName:'relatedCode', keyLabel:'遗迹号',
+    // ★ Word 导入源：《RTK记录表》(.doc)
+    source:'word', docTemplate:'rtk', wordEndpoint:'/ncyz/trench/importRegisterDoc',
     columns:[['遗迹号','小件号'],['开口层位','层位'],['坐标'],['名称','点位','修改点位'],['时间','记录时间']],
     fields:['relatedCode','openLayer','coord','pointName','_time'],
     heads:['序号','遗迹号/小件号','开口层位','坐标','点位名称','时间','备注','状态'],
@@ -3281,11 +3342,34 @@ var CONFIGS={
   }
 };
 global.SEVEN_IMPORT_CONFIGS=CONFIGS;
+// 暴露绘图类型识别函数与类型枚举到全局：
+// ★ wordRowsToRows（主作用域）在 Word 导入绘图时按图名自动识别「类型」，
+//   但本 IIFE 内的函数在外部不可见，直接调用会抛 ReferenceError。
+global.guessDrawingType=guessDrawingType;
+global.DRAWING_TYPES=DRAWING_TYPES;
 })(typeof window!=='undefined'?window:globalThis);
 
+/* 登记项 Word 导出配置：模块名 -> {template, regType, title}
+   template 与批量导入解析模板一致；regType 用于 reg 类模块过滤；title 作导出文档标题 */
+const REGISTER_DOC_EXPORT={
+  '小件登记':{template:'smallfind',title:'出土小件登记表'},
+  '陶片登记':{template:'pottery',regType:1,title:'陶片登记表'},
+  '石块登记':{template:'pottery',regType:2,title:'石块登记表'},
+  '砖瓦登记':{template:'pottery',regType:8,title:'砖瓦登记表'},
+  '人骨登记':{template:'bone',regType:3,title:'人骨登记表'},
+  '兽骨登记':{template:'bone',regType:4,title:'兽骨登记表'},
+  '土样登记':{template:'sample',regType:5,title:'土样登记表'},
+  '植硅石登记':{template:'sample',regType:7,title:'植硅石登记表'},
+  '炭样登记':{template:'sample',regType:6,title:'炭样登记表'},
+  '绘图登记':{template:'drawing',title:'绘图登记表'},
+  '摄影登记':{template:'photo',title:'摄影登记表'},
+  'RTK数据':{template:'rtk',title:'RTK记录表'}
+};
 const IMPORT_CONFIGS={
   '小件登记':{
     endpoint:moduleEndpoints.small.add, mi:0,
+    // ★ Word 导入源：《出土小件登记表》(.doc)，后端 POI 解析
+    source:'word', docTemplate:'smallfind', wordEndpoint:'/ncyz/trench/importRegisterDoc',
     heads:['序号','出土编号','器物名称','质地','数量','RTK','西','南','深','日期','备注','状态'],
     keyName:'findCode', allowEmptyOption:false,
     parse:function(aoa,exist){ return SmallFindImport.parse(aoa,exist); },
@@ -3313,14 +3397,22 @@ const IMPORT_CONFIGS={
     },
     merges:[{s:{r:0,c:6},e:{r:0,c:8}}], templateFile:'小件登记导入模板.xlsx'
   },
-  '陶片、石块登记':{
+  '陶片登记':{
     endpoint:moduleEndpoints.reg.add, mi:1,
+    // ★ Word 导入源：《出土陶瓷片、石块登记表》(.doc) —— 与石块登记同一份文档，
+    //   按「名称」列的类别过滤：陶片模块只取名称含「陶片」的行，石块模块只取含「石块」的行
+    source:'word', docTemplate:'pottery', wordEndpoint:'/ncyz/trench/importRegisterDoc',
+    categoryFilter:{field:'sampleName', includes:['陶片'], excludes:['石块']},
     heads:['序号','编号','出土单位','名称(类别)','数量','采集者','起始时间','结束时间','备注','状态'],
     keyName:'regCode', allowEmptyOption:true,
-    parse:function(aoa,exist){ return PotteryImport.parse(aoa,exist); },
+    parse:function(aoa,exist){
+      var res=PotteryImport.parse(aoa,exist);
+      if(res&&res.rows) res.rows.forEach(function(r){ if(r.body) r.body.regType=1; });
+      return res;
+    },
     existing:function(){
       const exist={};
-      (registrations['陶片、石块登记']||[]).forEach(function(r){
+      (registrations['陶片登记']||[]).forEach(function(r){
         const fc=(r.raw&&r.raw.regCode!=null)?String(r.raw.regCode):String((r.cells||[])[0]||'');
         if(fc) exist[fc]=true;
       });
@@ -3337,7 +3429,74 @@ const IMPORT_CONFIGS={
         ['1','T6653-3①：1','2026XGNT6653-3①','陶片','1','张三','2026.9.8-9.9','示例行，导入前请删除']
       ];
     },
-    merges:null, templateFile:'陶片、石块登记导入模板.xlsx'
+    merges:null, templateFile:'陶片登记导入模板.xlsx'
+  },
+  '石块登记':{
+    endpoint:moduleEndpoints.reg.add, mi:2,
+    // ★ 与陶片登记同一份《出土陶瓷片、石块登记表》，按「名称」列只取石块行
+    source:'word', docTemplate:'pottery', wordEndpoint:'/ncyz/trench/importRegisterDoc',
+    categoryFilter:{field:'sampleName', includes:['石块'], excludes:['陶片']},
+    heads:['序号','编号','出土单位','名称(类别)','数量','采集者','起始时间','结束时间','备注','状态'],
+    keyName:'regCode', allowEmptyOption:true,
+    parse:function(aoa,exist){
+      var res=PotteryImport.parse(aoa,exist);
+      if(res&&res.rows) res.rows.forEach(function(r){ if(r.body) r.body.regType=2; });
+      return res;
+    },
+    existing:function(){
+      const exist={};
+      (registrations['石块登记']||[]).forEach(function(r){
+        const fc=(r.raw&&r.raw.regCode!=null)?String(r.raw.regCode):String((r.cells||[])[0]||'');
+        if(fc) exist[fc]=true;
+      });
+      return exist;
+    },
+    display:function(r){
+      const b=r.body;
+      return [b.regCode||'',b.sampleUnit||'',b.sampleName||'',b.quantity==null?'':b.quantity,
+        b.collector||'',b.startDate||'',b.endDate||'',b.remark||''];
+    },
+    template:function(){
+      return [
+        ['序号','编号','出土单位','名称','数量','采集者','日期','备注'],
+        ['1','T6653-3①：1','2026XGNT6653-3①','石块','1','张三','2026.9.8-9.9','示例行，导入前请删除']
+      ];
+    },
+    merges:null, templateFile:'石块登记导入模板.xlsx'
+  },
+  '砖瓦登记':{
+    endpoint:moduleEndpoints.reg.add, mi:3,
+    // ★ 批量导入参考《出土陶瓷片、石块登记表》的列结构（序号|编号|出土单位|名称|数量|采集者|日期|备注），
+    //   与陶片登记同一套 Word 解析器(docTemplate:pottery)；砖瓦为独立模块，文档内行全部导入，regType 固定 8。
+    source:'word', docTemplate:'pottery', wordEndpoint:'/ncyz/trench/importRegisterDoc',
+    // 不设 categoryFilter：砖瓦文档专属，解析出的行全部归入砖瓦模块
+    heads:['序号','编号','出土单位','名称(类别)','数量','采集者','起始时间','结束时间','备注','状态'],
+    keyName:'regCode', allowEmptyOption:true,
+    parse:function(aoa,exist){
+      var res=PotteryImport.parse(aoa,exist);
+      if(res&&res.rows) res.rows.forEach(function(r){ if(r.body) r.body.regType=8; });
+      return res;
+    },
+    existing:function(){
+      const exist={};
+      (registrations['砖瓦登记']||[]).forEach(function(r){
+        const fc=(r.raw&&r.raw.regCode!=null)?String(r.raw.regCode):String((r.cells||[])[0]||'');
+        if(fc) exist[fc]=true;
+      });
+      return exist;
+    },
+    display:function(r){
+      const b=r.body;
+      return [b.regCode||'',b.sampleUnit||'',b.sampleName||'',b.quantity==null?'':b.quantity,
+        b.collector||'',b.startDate||'',b.endDate||'',b.remark||''];
+    },
+    template:function(){
+      return [
+        ['序号','编号','出土单位','名称','数量','采集者','日期','备注'],
+        ['1','T6653-3①：1','2026XGNT6653-3①','砖瓦','1','张三','2026.9.8-9.9','示例行，导入前请删除']
+      ];
+    },
+    merges:null, templateFile:'砖瓦登记导入模板.xlsx'
   }
 };
 
@@ -3363,7 +3522,14 @@ function siRoot(){ return (siLayerIdx!=null && document.getElementById('layui-la
 function siEl(id){ return siRoot().querySelector('#'+id); }
 function importOpts(root){
   const d=root.querySelector('#si-skip-dup'), e=root.querySelector('#si-allow-empty'), t=root.querySelector('#si-default-type');
-  return {skipDup:d?d.checked:true, allowEmpty:e?e.checked:false, typeMode:(t&&t.value)?t.value:'__auto__'};
+  const cfg=IMPORT_CONFIGS[siModule];
+  // Word 源分两类：
+  //   · 器物标本（batchEndpoint）：整批替换（导入即覆盖），去重无意义 -> 不做去重
+  //   · 其余登记项：逐条新增，沿用「跳过已存在的编号」选项
+  const isWord=!!(cfg&&cfg.source==='word');
+  const isReplace=isWord&&!!cfg.batchEndpoint;
+  return {skipDup:isReplace?false:(d?d.checked:true), allowEmpty:e?e.checked:false,
+    typeMode:(t&&t.value)?t.value:'__auto__', word:isWord, wordReplace:isReplace};
 }
 /* 行状态：错误 > 编号为空(未放行) > 重复(跳过) > 留意 > 可导入；importable 决定能否提交 */
 function importRowStatus(r,o){
@@ -3384,22 +3550,53 @@ function importSeqFromRow(r){
   const m=/^(\d+)(?:\.0+)?$/.exec(s);
   if(!m) return null;
   const n=Number(m[1]);
-  return n>0?n:null;
+  return n>=0?n:null;   // 序号 0 合法（原先 n>0 会把「0」误判为空）
 }
-function assignImportSeqNos(rows){
+/* 规整导入序号：以文件「序号」列为准。
+   noFallback=true（Word 通道）：文档序号为空就保持空，不按行序自动生成；
+   noFallback=false（Excel 通道）：维持原行为 —— 文件无序号列时按行序从 1 连续生成。 */
+function assignImportSeqNos(rows,noFallback){
   let fallback=0;
   rows.forEach(function(r){
     fallback++;
     const n=importSeqFromRow(r);
-    r.seqNo=(n!=null)?n:fallback;
+    if(n!=null){ r.seqNo=n; return; }
+    if(noFallback){ r.seqNo=(r.seqNo!=null)?r.seqNo:null; return; }
+    r.seqNo=fallback;
   });
   return rows;
+}
+/* 器物标本 · 下载 Word 登记表
+   按附件版式导出 docx（后端 /trench/downloadArtifactStat，含表格数据，可直接打印/装订）。 */
+function downloadArtifactDocx(){
+  if(!trenchCode){ layer&&layer.msg('缺少探方编号，无法下载',{icon:0}); return; }
+  const url='/ncyz/trench/downloadArtifactStat?trenchCode='+encodeURIComponent(trenchCode)
+    +'&location=&excavator=&excavDate=';
+  const a=document.createElement('a');
+  a.href=url; a.download='';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+/* 普通登记项 · 下载 Word 登记表
+   导出表头/列结构与批量导入模板一致，数据取探方最新登记数据（与页面表格一致）。 */
+function downloadRegisterDocx(moduleName){
+  const cfg=REGISTER_DOC_EXPORT[moduleName];
+  if(!cfg){ layer&&layer.msg('该登记项暂不支持导出',{icon:0}); return; }
+  if(!trenchCode){ layer&&layer.msg('缺少探方编号，无法下载',{icon:0}); return; }
+  let url='/ncyz/trench/downloadRegisterDoc?trenchCode='+encodeURIComponent(trenchCode)
+    +'&template='+encodeURIComponent(cfg.template)
+    +'&title='+encodeURIComponent(cfg.title);
+  if(cfg.regType!=null) url+='&regType='+encodeURIComponent(cfg.regType);
+  const a=document.createElement('a');
+  a.href=url; a.download='';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
 }
 function openModuleImport(moduleName){
   const cfg=IMPORT_CONFIGS[moduleName];
   if(!cfg || !CAN_EDIT || !ensureLayer()) return;
   if(!trenchCode){ layer.msg('缺少探方编号，无法导入',{icon:0}); return; }
-  if(typeof XLSX==='undefined'){ layer.msg('Excel 解析组件未加载，请刷新页面后重试',{icon:0}); return; }
+  // Word 源（器物标本登记表）：由后端 POI 解析，不依赖前端 XLSX 组件
+  const isWord=(cfg.source==='word');
+  if(!isWord && typeof XLSX==='undefined'){ layer.msg('Excel 解析组件未加载，请刷新页面后重试',{icon:0}); return; }
   siParsed=null; siSubmitting=false; siModule=moduleName;
   const tpl=$('small-import-modal');
   $('si-file-input').value='';
@@ -3407,7 +3604,11 @@ function openModuleImport(moduleName){
   $('si-summary').innerHTML='';
   $('si-preview-wrap').style.display='none';
   $('si-progress').textContent='';
-  $('si-tip').textContent='　序号以文件「序号」列为准；文件无该列或序号为空时，按导入行序从 1 开始生成。';
+  $('si-tip').textContent=isWord
+    ? (cfg.batchEndpoint
+        ? '　请上传填写好的《出土器物登记表》Word 文档（.doc / .docx）；导入将覆盖本探方现有器物登记数据，原件自动存档。'
+        : '　请上传填写好的《'+displayName(moduleName)+'》Word 文档（.doc / .docx）；序号以文档行序自动生成。')
+    : '　序号以文件「序号」列为准；文件无该列或序号为空时，按导入行序从 1 开始生成。';
   $('si-preview-head').innerHTML=cfg.heads.map(h=>'<th>'+esc(h)+'</th>').join('');
   const emptyOpt=$('si-opt-empty'); if(emptyOpt) emptyOpt.style.display=cfg.allowEmptyOption?'':'none';
   const typeOpt=$('si-opt-type'), typeSel=$('si-default-type');
@@ -3419,15 +3620,34 @@ function openModuleImport(moduleName){
   }else{ typeOpt.style.display='none'; typeSel.innerHTML=''; }
   $('si-allow-empty').checked=false;
   $('si-skip-dup').checked=true;
+  // 器物通道为「导入即覆盖」（整表替换），跳过重复的选项无意义，隐藏并取消勾选；
+  // 其余登记项仍走逐条新增，保留该选项
+  const dupOpt=$('si-skip-dup');
+  const isReplace=isWord&&!!cfg.batchEndpoint;
+  if(isReplace&&dupOpt){
+    dupOpt.checked=false;
+    const dupLabel=dupOpt.closest('label');
+    if(dupLabel) dupLabel.style.display='none';
+  }
   const tbtn=$('si-submit-btn'); tbtn.disabled=true; tbtn.style.opacity='.6';
   $('si-trench-code').textContent=trenchCode;
   let html=tpl.outerHTML;
   html=html.replace(/\sid="small-import-modal"/,'');
   html=html.replace('class="nc-modal"','class="nc-modal" style="display:block"');
-  siLayerIdx=layer.open({type:1,title:'批量导入：'+moduleName,skin:'nc-skin',area:['880px','auto'],maxHeight:720,shade:.5,content:html,
+  siLayerIdx=layer.open({type:1,title:'批量导入：'+displayName(moduleName),skin:'nc-skin',area:['880px','auto'],maxHeight:720,shade:.5,content:html,
     end:function(){ siParsed=null; siSubmitting=false; siLayerIdx=null; }});
   const root=siRoot();
   const input=siEl('si-file-input'), drop=siEl('si-drop'), nameEl=siEl('si-file-name');
+  if(input){
+    // Word 通道只接受 .doc/.docx；Excel 通道保持 .xlsx/.xls/.csv
+    input.accept=isWord?'.doc,.docx':'.xlsx,.xls,.csv';
+  }
+  if(drop){
+    const hint=drop.querySelector('div');
+    if(hint) hint.textContent=isWord?'点击选择 Word 文件，或将文件拖拽到此处':'点击选择 Excel 文件，或将文件拖拽到此处';
+    const sub=drop.querySelector('small');
+    if(sub) sub.textContent=isWord?'仅支持 .doc / .docx 格式；一次导入一个文件':'一次导入一个文件，建议先用上方模板整理数据';
+  }
   if(input) input.addEventListener('change',function(e){
     const f=e.target.files&&e.target.files[0];
     if(f){ if(nameEl) nameEl.textContent=f.name; readImportFile(f,root); }
@@ -3448,8 +3668,26 @@ function openModuleImport(moduleName){
   });
 }
 function reparseImportPreview(){
-  if(!siParsed || !siParsed.ok || !siParsed._aoa) return;
+  if(!siParsed || !siParsed.ok) return;
   const cfg=IMPORT_CONFIGS[siModule], root=siRoot();
+  // Word 通道：解析结果已缓存，选项变化时重算 rows 并刷新预览
+  //   · 器物标本：专用解析结果，用 wordItemsToRows 重算
+  //   · 其余登记项：后端行缓存于 _items，用 wordRowsToRows 重算（含类别过滤）
+  if(cfg.source==='word'){
+    if(!siParsed._items) return;
+    try{
+      if(cfg.docTemplate){
+        const conv=wordRowsToRows(siModule,siParsed._items,cfg.existing?cfg.existing():{});
+        siParsed.rows=conv.rows;
+        siParsed.skipped=conv.filtered;
+      }else{
+        siParsed.rows=wordItemsToRows(siParsed._items);
+      }
+      renderImportPreview(siParsed,root);
+    }catch(e){ renderImportError('重新解析失败：'+e.message,root); }
+    return;
+  }
+  if(!siParsed._aoa) return;
   try{
     const res=cfg.parse(siParsed._aoa,siParsed._exist||{},importOpts(root));
     if(!res.ok){ renderImportError(res.message,root); return; }
@@ -3463,7 +3701,17 @@ function closeModuleImport(){ if(siLayerIdx!=null && layer) layer.close(siLayerI
 function closeSmallImport(){ closeModuleImport(); }
 function downloadImportTemplate(){
   const cfg=IMPORT_CONFIGS[siModule];
-  if(!cfg || typeof XLSX==='undefined'){ layer&&layer.msg('Excel 组件未加载',{icon:0}); return; }
+  if(!cfg){ return; }
+  // Word 源（器物标本登记表）：下载 Word 空白模板（后端按参考版式生成 docx，可直接填写后导入）
+  if(cfg.source==='word'){
+    if(!trenchCode){ layer&&layer.msg('缺少探方编号，无法下载模板',{icon:0}); return; }
+    const url='/ncyz/trench/downloadArtifactTemplate?trenchCode='+encodeURIComponent(trenchCode);
+    const a=document.createElement('a');
+    a.href=url; a.download='';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    return;
+  }
+  if(typeof XLSX==='undefined'){ layer&&layer.msg('Excel 组件未加载',{icon:0}); return; }
   const ws=XLSX.utils.aoa_to_sheet(cfg.template());
   if(cfg.merges) ws['!merges']=cfg.merges;
   const wb=XLSX.utils.book_new();
@@ -3471,8 +3719,10 @@ function downloadImportTemplate(){
   XLSX.writeFile(wb,cfg.templateFile);
 }
 function readImportFile(file,root){
-  if(!/\.(xlsx|xls|csv)$/i.test(file.name||'')){ layer&&layer.msg('仅支持 .xlsx / .xls / .csv 文件',{icon:0}); return; }
   const cfg=IMPORT_CONFIGS[siModule];
+  // Word 通道（器物标本登记表）：走后端 POI 解析接口
+  if(cfg&&cfg.source==='word'){ readWordImportFile(file,root); return; }
+  if(!/\.(xlsx|xls|csv)$/i.test(file.name||'')){ layer&&layer.msg('仅支持 .xlsx / .xls / .csv 文件',{icon:0}); return; }
   const fr=new FileReader();
   fr.onload=function(e){
     try{
@@ -3500,7 +3750,7 @@ function renderImportError(msg,root){
 }
 function renderImportPreview(res,root){
   const cfg=IMPORT_CONFIGS[siModule], o=importOpts(root), rows=res.rows;
-  assignImportSeqNos(rows);   // 预览与提交共用同一套文件序号
+  assignImportSeqNos(rows, cfg.source==='word');   // 预览与提交共用同一套文件序号（Word 通道以文档序号为准，空则不自动生成）
   const importable=rows.filter(r=>importRowStatus(r,o).importable).length;
   const bad=rows.filter(r=>r.errors.length).length;
   const dup=rows.filter(r=>r.duplicate&&o.skipDup&&!r.errors.length).length;
@@ -3524,13 +3774,173 @@ function renderImportPreview(res,root){
     const tips=[].concat(r.errors,r.warnings,
       (r.emptyKey&&!o.allowEmpty)?['编号为空：可在 Excel 补齐编号，或勾选「允许导入编号为空的行」']:[],
       (r.duplicate&&o.skipDup)?['已存在同编号数据']:[]).join('；');
-    return '<tr class="'+st.cls+'"><td title="Excel 第 '+r.excelRow+' 行">'+r.seqNo+'</td>'
+    const rowLabel=cfg.source==='word'?('文档第 '+r.excelRow+' 条'):('Excel 第 '+r.excelRow+' 行');
+    return '<tr class="'+st.cls+'"><td title="'+rowLabel+'">'+r.seqNo+'</td>'
       +cfg.display(r).map(v=>'<td>'+esc(v==null?'':v)+'</td>').join('')
       +'<td>'+st.tag+(tips?'<div style="font-size:11px;color:var(--c-muted);margin-top:2px;">'+esc(tips)+'</div>':'')+'</td></tr>';
   }).join('');
   const p=root.querySelector('#si-preview-wrap'); if(p) p.style.display='';
   const btn=root.querySelector('#si-submit-btn');
   if(btn){ btn.disabled=(importable===0); btn.style.opacity=(importable===0?'.6':''); }
+}
+/* ---------- Word 源批量导入（器物标本登记表）----------
+   后端 /trench/importArtifactDoc 用 Apache POI 解析 Word 表格（.doc 用 HWPF、.docx 用 XWPF），
+   同时把原件存档到 ft=2 附件位（导入即覆盖，只保留最终那一份）。
+   返回 {location, excavator, excavDate, items:[{itemNo,category,itemName,quantity,condition,layerName,era,inspector,remark}]}，
+   这里转成与 Excel 通道一致的 rows 结构，预览/去重/提交逻辑完全复用。 */
+function readWordImportFile(file,root){
+  const cfg=IMPORT_CONFIGS[siModule];
+  if(!/\.(doc|docx)$/i.test(file.name||'')){ layer&&layer.msg('仅支持 .doc / .docx 文件',{icon:0}); return; }
+  // 防御：未配置解析端点时直接报错，避免 fetch(undefined) 把请求发到当前页面导致界面卡在「正在解析」
+  if(!cfg||!cfg.wordEndpoint){
+    renderImportError('该登记项未配置 Word 解析接口，请刷新页面后重试',root);
+    layer&&layer.msg('该登记项未配置 Word 解析接口，请刷新页面后重试',{icon:2});
+    return;
+  }
+  const fd=new FormData();
+  fd.append('trenchCode',trenchCode);
+  // 统一登记端点需带 template 区分表格结构；器物专用端点不需要
+  if(cfg.docTemplate) fd.append('template',cfg.docTemplate);
+  fd.append('file',file);
+  const progress=root.querySelector('#si-progress');
+  if(progress) progress.textContent='正在解析 Word 文档中的表格，请稍候…';
+  fetch(cfg.wordEndpoint,{method:'POST',credentials:'include',body:fd})
+    .then(r=>r.text().then(function(txt){
+      // 后端统一返回 JSON；若拿到非 JSON（如被重定向到登录页），给出明确提示而非静默卡住
+      try{ return JSON.parse(txt); }
+      catch(e){ throw new Error('解析接口返回了非预期内容（'+(txt||'').slice(0,60)+'），请确认已登录且接口地址正确'); }
+    }))
+    .then(res=>{
+      if(res&&res.code&&res.code!=='00000'){ renderImportError(res.message||'Word 解析失败',root); return; }
+      const d=(res&&res.data)?res.data:res;
+      let rows, backendRows=[], filtered=0;
+      if(cfg.docTemplate){
+        // 统一登记端点：返回 {rows:[...]}，字段名与各登记项 VO 一致
+        backendRows=(d&&(d.rows||d.items))||[];
+        const conv=wordRowsToRows(siModule,backendRows,cfg.existing?cfg.existing():{});
+        rows=conv.rows; filtered=conv.filtered;
+        if(!rows.length){
+          const extra=(filtered>0)?('，其中 '+filtered+' 行因类别不匹配本模块已跳过'):'';
+          renderImportError('未在文档中识别到属于本模块的数据行'+extra,root); return;
+        }
+      }else{
+        // 器物专用端点：返回 {items:[...]}，字段为器物专用
+        const items=(d&&(d.items||d.rows))||[];
+        if(!items.length){ renderImportError('未在文档中识别到器物数据行，请确认上传的是填写好的《出土器物登记表》',root); return; }
+        rows=wordItemsToRows(items);
+        backendRows=items;
+      }
+      const parsed={ok:true,rows:rows,skipped:filtered,headerRow:-1,
+        _word:1, _items:backendRows, _meta:d};
+      siParsed=parsed;
+      renderImportPreview(parsed,root);
+    })
+    .catch(e=>renderImportError('文件解析失败：'+e.message,root));
+}
+/* Word 解析结果 -> 通用 rows 结构（与 Excel 通道一致） */
+function wordItemsToRows(items){
+  return items.map((it,i)=>{
+    const itemNo=(it.itemNo!=null&&it.itemNo!=='')?Number(it.itemNo):null;
+    const key=(itemNo!=null)?String(itemNo):'';
+    const body={itemNo:itemNo,
+      category:(it.category!=null&&it.category!=='')?String(it.category):null,
+      itemName:(it.itemName!=null&&it.itemName!=='')?String(it.itemName):null,
+      quantity:(it.quantity!=null&&it.quantity!=='')?Number(it.quantity):null,
+      condition:(it.condition!=null&&it.condition!=='')?String(it.condition):null,
+      layerName:(it.layerName!=null&&it.layerName!=='')?String(it.layerName):null,
+      era:(it.era!=null&&it.era!=='')?String(it.era):null,
+      inspector:(it.inspector!=null&&it.inspector!=='')?String(it.inspector):null,
+      remark:(it.remark!=null&&it.remark!=='')?String(it.remark):null};
+    const emptyKey=(key==='');
+    // 重复判定：与库中已有编号、或本文件内已出现的编号重复
+    // ★ Word 通道为「导入即覆盖」（整表替换），全部行都会写入，故不标记重复，仅在提示中说明
+    const duplicate=false;
+    return {excelRow:i+1, body:body, warnings:[], errors:[],
+      emptyKey:emptyKey, duplicate:duplicate,
+      seq:(it.sortNo!=null&&it.sortNo!=='')?String(it.sortNo):String(i+1),
+      display:[itemNo==null?'':itemNo, body.category||'', body.itemName||'',
+        body.quantity==null?'':body.quantity, body.condition||'', body.layerName||'',
+        body.era||'', body.inspector||'', body.remark||'']};
+  });
+}
+/* ---------- 通用 Word 通道：后端行 -> 登记模块 rows ----------
+   后端返回的行字段名与 moduleFieldMaps 的键一一对应（如 regCode/sampleUnit/...），
+   故按模块列名反查字段即可自动组装 body 与 display，无需为每个模块手写映射。
+   ★ 类别过滤（categoryFilter）：同一份文档含多个类别时（如《出土陶瓷片、石块登记表》
+     同时含陶片与石块），按字段值过滤出本模块该导入的行。 */
+function wordRowsToRows(moduleName,backendRows,exist){
+  const fmap=moduleFieldMaps[moduleName]||{};
+  const cols=dataCols(moduleName);
+  const cfg=IMPORT_CONFIGS[moduleName]||{};
+  const filt=cfg.categoryFilter||null;
+  const existSet=exist||{};
+  const kept=[];
+  let filtered=0;
+  backendRows.forEach(function(it){
+    if(filt){
+      const v=String(it[filt.field]==null?'':it[filt.field]);
+      const hitInc=(!filt.includes||!filt.includes.length)||filt.includes.some(function(k){return v.indexOf(k)>=0;});
+      const hitExc=(filt.excludes&&filt.excludes.length)&&filt.excludes.some(function(k){return v.indexOf(k)>=0;});
+      if(!hitInc||hitExc){ filtered++; return; }
+    }
+    kept.push(it);
+  });
+  const rows=kept.map(function(it,i){
+    const body={};
+    // 按列反查字段：写入 body（提交用）
+    cols.forEach(function(col){
+      const field=Object.keys(fmap).find(function(k){return fmap[k]===col;});
+      if(!field) return;
+      if(field==='coord'&&coordThreeBoxModules[moduleName]){
+        // 坐标（米）合成列：后端给西/南/深三字段，合并为 "西:x 南:y 深:z"
+        body.coordWest=it.coordWest==null?'':String(it.coordWest);
+        body.coordSouth=it.coordSouth==null?'':String(it.coordSouth);
+        body.coordDepth=it.coordDepth==null?'':String(it.coordDepth);
+        body.coord=combineCoord(body.coordWest,body.coordSouth,body.coordDepth);
+        return;
+      }
+      let v=it[field];
+      if(v==null) v=null;
+      else if(typeof v==='number') v=v;
+      else v=String(v);
+      body[field]=v;
+    });
+    // 绘图登记：Word 表无「类型」列，按图名自动识别
+    if(moduleName==='绘图登记'&&!body.drawingType){
+      const g=guessDrawingType(body.drawingName);
+      if(g) body.drawingType=g;
+    }
+    // reg 类模块：补 regType（模块固定类别）
+    const src=moduleSource[moduleName]||{};
+    if(src.type==='reg'&&body.regType==null) body.regType=src.regType;
+    // 预览值：按列顺序取 body 中对应字段，经 fmtCell 做枚举/日期映射
+    const display=cols.map(function(col){
+      const field=Object.keys(fmap).find(function(k){return fmap[k]===col;});
+      if(!field) return '';
+      if(field==='coord'&&coordThreeBoxModules[moduleName]) return body.coord||'';
+      // 质地不在枚举内时显示文档原始文本（如「绿松石」），便于用户看清提示指向哪一项
+      if(field==='texture'&&it.textureInvalid) return String(it.textureInvalid);
+      return fmtCell(moduleName,col,body[field]==null?'':body[field]);
+    });
+    const keyField=cfg.keyName||'regCode';
+    const key=body[keyField]==null?'':String(body[keyField]);
+    // 重复判定：与库中已有编号相同 -> 配合「跳过已存在的编号」选项避免重复写入
+    const duplicate=(key!=='')&&!!existSet[key];
+    // 序号：以文档「序号」列为准；文档未填则留空（不自动生成）
+    const hasSeq=(it.seqNo!=null&&it.seqNo!=='');
+    const seqVal=hasSeq?String(it.seqNo):'';
+    // 质地校验：后端解析时若质地不在枚举内（石/骨/陶/铜/铁），会在 textureInvalid 里带回原文；
+    //   该行标为错误 -> 预览显示提示且不参与导入（importRowStatus: errors 非空即不可导入）
+    const errors=[];
+    if(it.textureInvalid){
+      errors.push('质地「'+it.textureInvalid+'」不在可选范围（石 / 骨 / 陶 / 铜 / 铁），该行不导入');
+    }
+    return {excelRow:i+1, body:body, warnings:[], errors:errors,
+      emptyKey:(key===''), duplicate:duplicate,
+      seq:seqVal, seqNo:hasSeq?Number(it.seqNo):null,
+      display:display};
+  });
+  return {rows:rows, filtered:filtered, total:backendRows.length};
 }
 /* 串行提交：逐条调用当前模块的新增端点，收集成功/失败后统一刷新列表并给出结果报告。
    seqNo 取 assignImportSeqNos 规整后的文件序号（与预览同源，所见即所存），后端优先采用前端值；
@@ -3539,13 +3949,47 @@ async function submitModuleImport(){
   if(siSubmitting) return;
   if(!siParsed || !siParsed.ok) return;
   const cfg=IMPORT_CONFIGS[siModule], root=siRoot(), o=importOpts(root);
-  assignImportSeqNos(siParsed.rows);   // 与预览共用同一套序号（含被跳过的行，编号连续可对照）
+  assignImportSeqNos(siParsed.rows, cfg.source==='word');   // 与预览共用同一套序号（Word 通道以文档序号为准，空则不自动生成）
   const rows=siParsed.rows.filter(r=>importRowStatus(r,o).importable);
   if(!rows.length){ layer&&layer.msg('没有可导入的数据',{icon:0}); return; }
   if(!trenchCode){ layer&&layer.msg('缺少探方编号，无法导入',{icon:0}); return; }
   siSubmitting=true;
   const btn=root.querySelector('#si-submit-btn'), progress=root.querySelector('#si-progress');
   if(btn){ btn.disabled=true; btn.style.opacity='.6'; }
+  // ---- Word 通道（器物标本登记表）：整批提交，导入即覆盖（与原弹窗语义一致）----
+  if(cfg.source==='word'&&cfg.batchEndpoint){
+    try{
+      if(progress) progress.textContent='正在导入 '+rows.length+' 条 …';
+      const items=rows.map(function(r){
+        const it={};
+        Object.keys(r.body).forEach(function(k){ it[k]=r.body[k]; });
+        it.sortNo=(r.seqNo!=null)?r.seqNo:null;   // 序号写入 SORT_NO
+        return it;
+      });
+      const resp=await fetch(cfg.batchEndpoint+'?trenchCode='+encodeURIComponent(trenchCode)+'&mode=replace',
+        {method:'POST',credentials:'include',headers:{'Content-Type':'application/json;charset=UTF-8'},
+         body:JSON.stringify(items)});
+      const txt=await resp.text();
+      let code=null,msg=null;
+      if(txt&&txt.trim().charAt(0)==='{'){ try{ const j=JSON.parse(txt); code=j.code; msg=j.message; }catch(e){} }
+      if(code&&code!=='00000'&&code!=='OK') throw new Error(msg||('业务返回 '+code));
+      if(!resp.ok) throw new Error('HTTP '+resp.status);
+      siSubmitting=false;
+      if(btn){ btn.disabled=false; btn.style.opacity=''; }
+      if(progress) progress.textContent='导入完成：成功 '+items.length+' 条';
+      modulePage[modules.indexOf(siModule)]=Number.MAX_SAFE_INTEGER;
+      fetchDetail('');
+      if(siLayerIdx!=null && layer) layer.close(siLayerIdx);
+      layer&&layer.alert('成功导入 '+items.length+' 条（导入即覆盖，本探方原有器物登记数据已替换）',
+        {title:'导入结果',skin:'nc-skin',icon:1});
+    }catch(e){
+      siSubmitting=false;
+      if(btn){ btn.disabled=false; btn.style.opacity=''; }
+      if(progress) progress.textContent='导入失败';
+      layer&&layer.msg('导入失败：'+e.message,{icon:2});
+    }
+    return;
+  }
   let ok=0; const fail=[];
   for(let i=0;i<rows.length;i++){
     const r=rows[i];
@@ -3571,7 +4015,7 @@ async function submitModuleImport(){
   siSubmitting=false;
   if(btn){ btn.disabled=false; btn.style.opacity=''; }
   if(progress) progress.textContent='导入完成：成功 '+ok+' 条'+(fail.length?'，失败 '+fail.length+' 条':'');
-  modulePage[cfg.mi]=Number.MAX_SAFE_INTEGER;   // 跳到最后一页，便于看到新导入的数据
+  modulePage[modules.indexOf(siModule)]=Number.MAX_SAFE_INTEGER;   // 跳到最后一页，便于看到新导入的数据
   fetchDetail('');
   if(siLayerIdx!=null && layer) layer.close(siLayerIdx);
   const detailHtml=fail.length?('<br>'+fail.slice(0,8).map(esc).join('<br>')+(fail.length>8?'<br>…其余 '+(fail.length-8)+' 条略':'')):'';

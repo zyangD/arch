@@ -97,6 +97,14 @@ public interface RelicInfoService {
     void updateRelicInfo(RelicInfoRequestVO requestVO);
 
     /**
+     * 逻辑删除遗迹信息
+     * <p>校验主键非空后，交由 manager 层按主键逻辑删除遗迹记录（删除标志置 1）。</p>
+     *
+     * @param dbId 遗迹主键
+     */
+    void deleteRelicInfo(String dbId);
+
+    /**
      * 根据主键查询遗迹完整详情
      * <p>包含遗迹基本信息（含关联探方派生的工作区域/负责人）与附件信息。</p>
      *

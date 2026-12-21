@@ -25,25 +25,27 @@ public class RelicPotteryTypePatternManagerImpl implements RelicPotteryTypePatte
     private RelicPotteryTypePatternMapper relicPotteryPieceCountPatternMapper;
 
     @Override
-    public List<RelicPotteryTypePatternVO> selectByRelicCode(String relicCode) {
+    public List<RelicPotteryTypePatternVO> selectByRelicCodeAndLayer(String relicCode, String layerName) {
         if (relicCode == null || relicCode.trim().isEmpty()) {
             return new ArrayList<RelicPotteryTypePatternVO>();
         }
+        String layer = layerName == null ? "" : layerName.trim();
         List<RelicPotteryTypePatternVO> result = new ArrayList<RelicPotteryTypePatternVO>();
         for (RelicPotteryTypePatternDO d
-                : relicPotteryPieceCountPatternMapper.selectByRelicCode(relicCode.trim())) {
+                : relicPotteryPieceCountPatternMapper.selectByRelicCodeAndLayer(relicCode.trim(), layer)) {
             result.add(convert(d));
         }
         return result;
     }
 
     @Override
-    public int rebuildByPatternNames(String relicCode, List<String> patternNames) {
+    public int rebuildByPatternNames(String relicCode, String layerName, List<String> patternNames) {
         if (relicCode == null || relicCode.trim().isEmpty()) {
             return 0;
         }
-        // 先清空旧行清单（物理删除，避免唯一键被逻辑删除行占用）
-        relicPotteryPieceCountPatternMapper.deleteByRelicCode(relicCode.trim());
+        String layer = layerName == null ? "" : layerName.trim();
+        // 先清空该层位旧行清单（物理删除，避免唯一键被逻辑删除行占用）
+        relicPotteryPieceCountPatternMapper.deleteByRelicCodeAndLayer(relicCode.trim(), layer);
         if (patternNames == null || patternNames.isEmpty()) {
             return 0;
         }
@@ -60,6 +62,7 @@ public class RelicPotteryTypePatternManagerImpl implements RelicPotteryTypePatte
             }
             RelicPotteryTypePatternDO d = new RelicPotteryTypePatternDO();
             d.setRelicCode(relicCode.trim());
+            d.setLayerName(layer);
             d.setPatternName(trimmed);
             d.setSortNo(++sortNo);
             d.setCreateTime(now);
@@ -72,14 +75,16 @@ public class RelicPotteryTypePatternManagerImpl implements RelicPotteryTypePatte
     }
 
     @Override
-    public int deletePattern(String relicCode, String patternName) {
+    public int deletePattern(String relicCode, String layerName, String patternName) {
         if (relicCode == null || relicCode.trim().isEmpty()
                 || patternName == null || patternName.trim().isEmpty()) {
             return 0;
         }
         QueryWrapper<RelicPotteryTypePatternDO> query = new QueryWrapper<>();
+        String layer = layerName == null ? "" : layerName.trim();
         query.select("DB_ID")
                 .eq("RELIC_CODE", relicCode.trim())
+                .eq("LAYER_NAME", layer)
                 .eq("PATTERN_NAME", patternName.trim());
         RelicPotteryTypePatternDO exist = relicPotteryPieceCountPatternMapper.selectOne(query);
         if (exist == null || exist.getDbId() == null) {
@@ -100,6 +105,7 @@ public class RelicPotteryTypePatternManagerImpl implements RelicPotteryTypePatte
         RelicPotteryTypePatternVO v = new RelicPotteryTypePatternVO();
         v.setDbId(d.getDbId());
         v.setRelicCode(d.getRelicCode());
+        v.setLayerName(d.getLayerName());
         v.setPatternName(d.getPatternName());
         v.setSortNo(d.getSortNo());
         return v;

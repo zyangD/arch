@@ -655,4 +655,167 @@ public class TrenchInfoServiceImpl implements TrenchInfoService {
         String safeTypeName = typeName.replaceAll("[^一-龥A-Za-z0-9_-]", "_");
         return safeTrenchCode + "_" + safeTypeName + "_" + uuid + "_" + timestamp + extension;
     }
+
+    // ==================== 登记项 Word 导出（与导入模板格式一致） ====================
+
+    @Override
+    public byte[] exportRegisterDocx(String trenchCode, String template, Integer regType, String title) {
+        TrenchInfoDetailVO detail = trenchInfoManager.selectDetailByTrenchCode(trenchCode);
+        List<List<String>> rows = new ArrayList<List<String>>();
+
+        String tpl = template == null ? "" : template.trim();
+        String tplKey;
+        if ("pottery".equals(tpl)) {
+            // 陶片/石块/砖瓦共用模板1，数据列：序号|编号|出土单位|名称|数量|采集者|日期|备注
+            tplKey = "pottery";
+            for (TrenchRegisterVO r : filterRegister(detail, regType)) {
+                rows.add(row(seq(r.getSeqNo()), r.getRegCode(), r.getSampleUnit(), r.getSampleName(),
+                        num(r.getQuantity()), r.getCollector(), dateRange(r.getStartDate(), r.getEndDate()), r.getRemark()));
+            }
+        } else if ("sample".equals(tpl)) {
+            // 土样/植硅石→模板3，炭样→模板4；数据列：序号|编号|取样单位|样本名称|数量|采集者|日期|备注
+            tplKey = (regType != null && regType.intValue() == 6) ? "carbon" : "sample";
+            for (TrenchRegisterVO r : filterRegister(detail, regType)) {
+                rows.add(row(seq(r.getSeqNo()), r.getRegCode(), r.getSampleUnit(), r.getSampleName(),
+                        num(r.getQuantity()), r.getCollector(), dateRange(r.getStartDate(), r.getEndDate()), r.getRemark()));
+            }
+        } else if ("bone".equals(tpl)) {
+            // 兽骨→模板5，人骨→模板6；数据列：序号|编号|取样单位|数量|采集者|日期|备注
+            tplKey = (regType != null && regType.intValue() == 4) ? "animalbone" : "humanbone";
+            for (TrenchRegisterVO r : filterRegister(detail, regType)) {
+                rows.add(row(seq(r.getSeqNo()), r.getRegCode(), r.getSampleUnit(),
+                        num(r.getQuantity()), r.getCollector(), dateRange(r.getStartDate(), r.getEndDate()), r.getRemark()));
+            }
+        } else if ("smallfind".equals(tpl)) {
+            // 小件模板2（两级表头），数据列：序号|出土编号|器物名称|质地|数量|RTK|西|南|深|日期|备注
+            tplKey = "smallfind";
+            List<TrenchSmallFindRegisterVO> list = sortedBySeq(
+                    detail == null || detail.getSmallFindRegisters() == null ? null : detail.getSmallFindRegisters(),
+                    new java.util.function.Function<TrenchSmallFindRegisterVO, Integer>() {
+                        @Override public Integer apply(TrenchSmallFindRegisterVO r) { return r.getSeqNo(); }
+                    });
+            for (TrenchSmallFindRegisterVO r : list) {
+                rows.add(row(seq(r.getSeqNo()), r.getFindCode(), r.getArtifactName(), texture(r.getTexture()),
+                        num(r.getQuantity()), r.getRtkCode(), nvl(r.getCoordWest()), nvl(r.getCoordSouth()),
+                        nvl(r.getCoordDepth()), date(r.getRecordDate()), r.getRemark()));
+            }
+        } else if ("drawing".equals(tpl)) {
+            // 绘图模板7，数据列：序号|绘图号|图名|比例|绘图时间|绘图方式|绘图人|备注
+            tplKey = "drawing";
+            List<TrenchDrawingRegisterVO> list = sortedBySeq(
+                    detail == null || detail.getDrawingRegisters() == null ? null : detail.getDrawingRegisters(),
+                    new java.util.function.Function<TrenchDrawingRegisterVO, Integer>() {
+                        @Override public Integer apply(TrenchDrawingRegisterVO r) { return r.getSeqNo(); }
+                    });
+            for (TrenchDrawingRegisterVO r : list) {
+                rows.add(row(seq(r.getSeqNo()), r.getDrawingCode(), r.getDrawingName(), nvl(r.getScale()),
+                        dateTime(r.getDrawingTime()), nvl(r.getDrawingMethod()), nvl(r.getDraftsman()), r.getRemark()));
+            }
+        } else if ("photo".equals(tpl)) {
+            // 摄影模板8，数据列：序号|拍摄内容|相机类型|摄影号|拍摄方向|天气|时间|拍摄者|备注
+            tplKey = "photo";
+            List<TrenchPhotographRegisterVO> list = sortedBySeq(
+                    detail == null || detail.getPhotographRegisters() == null ? null : detail.getPhotographRegisters(),
+                    new java.util.function.Function<TrenchPhotographRegisterVO, Integer>() {
+                        @Override public Integer apply(TrenchPhotographRegisterVO r) { return r.getSeqNo(); }
+                    });
+            for (TrenchPhotographRegisterVO r : list) {
+                rows.add(row(seq(r.getSeqNo()), nvl(r.getPhotoContent()), nvl(r.getCameraType()), r.getPhotoCode(),
+                        nvl(r.getPhotoDir()), nvl(r.getWeather()), dateTime(r.getShootTime()), nvl(r.getPhotographer()), r.getRemark()));
+            }
+        } else if ("rtk".equals(tpl)) {
+            // RTK 模板9，数据列：遗迹号/小件号|开口层位|坐标|名称|时间（无序号）
+            tplKey = "rtk";
+            List<TrenchRtkRegisterVO> list = sortedBySeq(
+                    detail == null || detail.getRtkRegisters() == null ? null : detail.getRtkRegisters(),
+                    new java.util.function.Function<TrenchRtkRegisterVO, Integer>() {
+                        @Override public Integer apply(TrenchRtkRegisterVO r) { return r.getSeqNo(); }
+                    });
+            for (TrenchRtkRegisterVO r : list) {
+                rows.add(row(nvl(r.getRelatedCode()), nvl(r.getOpenLayer()), nvl(r.getCoord()),
+                        nvl(r.getPointName()), dateTime(r.getRecordTime())));
+            }
+        } else {
+            throw new IllegalArgumentException("未知的登记表模板类型：" + tpl);
+        }
+        Integer year = detail != null && detail.getTrenchInfo() != null ? detail.getTrenchInfo().getYear() : null;
+        return TrenchRegisterTemplateFiller.build(tplKey, trenchCode, year, rows);
+    }
+
+    /** 按 regType 过滤登记模块数据，并按序号（SEQ_NO）升序排列（与页面 sortRegBySeqNo 一致） */
+    private List<TrenchRegisterVO> filterRegister(TrenchInfoDetailVO detail, Integer regType) {
+        List<TrenchRegisterVO> result = new ArrayList<TrenchRegisterVO>();
+        if (detail == null || detail.getRegisters() == null) return result;
+        for (TrenchRegisterVO r : detail.getRegisters()) {
+            if (regType != null && !regType.equals(r.getRegType())) continue;
+            result.add(r);
+        }
+        java.util.Collections.sort(result, new java.util.Comparator<TrenchRegisterVO>() {
+            @Override public int compare(TrenchRegisterVO a, TrenchRegisterVO b) {
+                return seqVal(a.getSeqNo()).compareTo(seqVal(b.getSeqNo()));
+            }
+        });
+        return result;
+    }
+
+    private Integer seqVal(Integer seqNo) {
+        return seqNo == null ? Integer.MAX_VALUE : seqNo;
+    }
+
+    /** 通用：按序号（SEQ_NO）数值升序排列，null 排末尾（与页面 sortRegBySeqNo 一致） */
+    private <T> List<T> sortedBySeq(List<T> src, java.util.function.Function<T, Integer> seqGetter) {
+        List<T> result = new ArrayList<T>();
+        if (src == null) return result;
+        result.addAll(src);
+        java.util.Collections.sort(result, new java.util.Comparator<T>() {
+            @Override public int compare(T a, T b) {
+                return seqVal(seqGetter.apply(a)).compareTo(seqVal(seqGetter.apply(b)));
+            }
+        });
+        return result;
+    }
+
+    private String seq(Integer seqNo) { return seqNo == null ? "" : String.valueOf(seqNo); }
+    private String num(Integer n) { return n == null ? "" : String.valueOf(n); }
+    private String nvl(String s) { return s == null ? "" : s; }
+
+    private String texture(Integer code) {
+        if (code == null) return "";
+        switch (code) {
+            case 0: return "石";
+            case 1: return "骨";
+            case 2: return "陶";
+            case 3: return "铜";
+            case 4: return "铁";
+            default: return "";
+        }
+    }
+
+    /** 日期：yyyy.M.d */
+    private String date(java.time.LocalDate d) {
+        if (d == null) return "";
+        return d.getYear() + "." + d.getMonthValue() + "." + d.getDayOfMonth();
+    }
+
+    /** 日期时间取日期部分：yyyy.M.d */
+    private String dateTime(java.time.LocalDateTime d) {
+        return d == null ? "" : date(d.toLocalDate());
+    }
+
+    /** 日期区间：与登记表模板风格一致——同年区间右端省略年份，如 2026.9.8-9.9 */
+    private String dateRange(java.time.LocalDate start, java.time.LocalDate end) {
+        String s = date(start), e = date(end);
+        if (s.isEmpty()) return e;
+        if (e.isEmpty() || s.equals(e)) return s;
+        if (start.getYear() == end.getYear()) {
+            return s + "-" + end.getMonthValue() + "." + end.getDayOfMonth();
+        }
+        return s + "-" + e;
+    }
+
+    private List<String> row(String... cells) {
+        List<String> r = new ArrayList<String>();
+        java.util.Collections.addAll(r, cells);
+        return r;
+    }
 }

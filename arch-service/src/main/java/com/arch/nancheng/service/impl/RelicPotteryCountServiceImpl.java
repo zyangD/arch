@@ -140,10 +140,10 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
         String layerName = requestVO.getLayerName() == null ? "" : requestVO.getLayerName().trim();
         String mode = requestVO.getMode() == null ? "cover" : requestVO.getMode().trim();
 
-        // replace 模式：导入新文件前，先把该遗迹此表的旧数据整表清空
-        // ★ 只保留最终那一份，不做历史保留（跨层位一并清掉）
+        // replace 模式：导入新层位文件前，先清空「该遗迹 + 该层位」的旧数据
+        // ★ 按层位隔离：同一层位重传覆盖该层位，其他层位数据保留不动
         if ("replace".equalsIgnoreCase(mode)) {
-            relicPotteryPieceCountManager.deleteByRelicCode(relicCode);
+            relicPotteryPieceCountManager.deleteByRelicCodeAndLayer(relicCode, layerName);
         }
 
         List<RelicPotteryCountDO> list = new ArrayList<>();
@@ -220,7 +220,7 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
         }
         if (!"replace".equalsIgnoreCase(mode)) {
             // cover 模式：保留本次未出现但已有的纹饰行，避免误删行
-            for (String existing : listPatternRows(relicCode)) {
+            for (String existing : listPatternRows(relicCode, layerName)) {
                 if (!rowOrder.contains(existing)) {
                     rowOrder.add(existing);
                 }
@@ -229,7 +229,7 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
         // ★ replace 模式：旧数据已整表清空，行清单完全由本次导入的纹饰决定，
         //   不再补回历史纹饰行 ——「导入即覆盖，只保留最终那一份」
         try {
-            patternManager.rebuildByPatternNames(relicCode, rowOrder);
+            patternManager.rebuildByPatternNames(relicCode, layerName, rowOrder);
         } catch (Exception e) {
             // ★ 行清单表尚未建时不能连带数据一起回滚：
             //   数量数据照常入库，仅行序退化为「按数据出现顺序」
@@ -261,15 +261,16 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
     /* ==================== 纹饰行清单（行集合与行序的唯一真相） ==================== */
 
     @Override
-    public List<String> listPatternRows(String relicCode) {
+    public List<String> listPatternRows(String relicCode, String layerName) {
         if (isBlank(relicCode)) {
             return new ArrayList<String>();
         }
+        String layer = layerName == null ? "" : layerName.trim();
         List<String> rows = new ArrayList<String>();
         // ★ 行清单表可能尚未建（DDL 由用户自行执行），此时降级为「空清单」，
         //   前端会退化为「按数据中纹饰的出现顺序」渲染，不影响录入与导出
         try {
-            for (RelicPotteryCountPatternVO v : patternManager.selectByRelicCode(relicCode.trim())) {
+            for (RelicPotteryCountPatternVO v : patternManager.selectByRelicCodeAndLayer(relicCode.trim(), layer)) {
                 if (v != null && v.getPatternName() != null && !v.getPatternName().trim().isEmpty()) {
                     rows.add(v.getPatternName().trim());
                 }
@@ -281,8 +282,20 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
     }
 
     @Override
+    public List<String> listLayers(String relicCode) {
+        if (isBlank(relicCode)) {
+            return new ArrayList<String>();
+        }
+        try {
+            return relicPotteryPieceCountManager.selectLayers(relicCode.trim());
+        } catch (Exception e) {
+            return new ArrayList<String>();
+        }
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
-    public void deletePatternRow(String relicCode, String patternName) {
+    public void deletePatternRow(String relicCode, String layerName, String patternName) {
         if (isBlank(relicCode)) {
             throw new IllegalArgumentException("遗迹编号不能为空");
         }
@@ -292,9 +305,10 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
         // ★ 必须连同该纹饰的数量记录一并删除：
         //   行清单删掉后，若数量数据还在，前端「数据中存在但行清单中没有」的兼容逻辑
         //   会把该纹饰重新补回矩阵，表现为「删了又出现」
-        relicPotteryPieceCountManager.deleteByRelicCodeAndPattern(relicCode.trim(), patternName.trim());
+        String layer = layerName == null ? "" : layerName.trim();
+        relicPotteryPieceCountManager.deleteByRelicCodeAndPattern(relicCode.trim(), layer, patternName.trim());
         try {
-            patternManager.deletePattern(relicCode.trim(), patternName.trim());
+            patternManager.deletePattern(relicCode.trim(), layer, patternName.trim());
         } catch (Exception e) {
             throw new IllegalArgumentException("删除纹饰行失败：纹饰行清单表尚未初始化，请先执行建表脚本");
         }
@@ -341,13 +355,14 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
             throw new IllegalArgumentException("遗迹不存在：" + relicCode);
         }
         PotteryCountDocxBuilder.DocPatch patch = new PotteryCountDocxBuilder.DocPatch();
-        fillHeaderInfo(patch, relic, recorderName);
+        fillHeaderInfo(patch, relic, recorderName, "");
         // 表格内容为空：不填充任何纹饰行（applyTable 遇空 patternFills 会跳过表格改写）
         return PotteryCountDocxBuilder.build(patch);
     }
 
     @Override
-    public byte[] exportStatDocx(String relicCode, String recorderName) {
+    public byte[] exportStatDocx(String relicCode, String layerName, String recorderName) {
+        String exportLayer = layerName == null ? "" : layerName.trim();
         if (isBlank(relicCode)) {
             throw new IllegalArgumentException("遗迹编号不能为空");
         }
@@ -355,7 +370,7 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
         if (relic == null) {
             throw new IllegalArgumentException("遗迹不存在：" + relicCode);
         }
-        List<RelicPotteryCountVO> rows = relicPotteryPieceCountManager.selectByRelicCode(relicCode.trim());
+        List<RelicPotteryCountVO> rows = relicPotteryPieceCountManager.selectByRelicCodeAndLayer(relicCode.trim(), exportLayer);
         if (rows == null || rows.isEmpty()) {
             throw new IllegalArgumentException("该遗迹暂无陶片数量统计数据，请先录入后再导出");
         }
@@ -363,7 +378,7 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
         // ★ 纹饰顺序：行清单优先（行清单由剪贴板导入时按剪贴板顺序写入），
         //   数据里存在但行清单中没有的纹饰（历史数据）追加在后面 —— 与网页端一致
         List<String> patterns = new ArrayList<>();
-        for (String p : listPatternRows(relicCode.trim())) {
+        for (String p : listPatternRows(relicCode.trim(), exportLayer)) {
             if (!patterns.contains(p)) {
                 patterns.add(p);
             }
@@ -394,7 +409,7 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
         BigDecimal grand = BigDecimal.ZERO;
 
         PotteryCountDocxBuilder.DocPatch patch = new PotteryCountDocxBuilder.DocPatch();
-        fillHeaderInfo(patch, relic, recorderName);
+        fillHeaderInfo(patch, relic, recorderName, exportLayer);
 
         // ★★ 必须「先算完所有行的合计与总计，再统一算行百分比」。
         //   早期实现是在遍历纹饰的循环里边累加 grand 边算行百分比，导致每行的分母是
@@ -450,14 +465,14 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
      * 填充 Word 抬头信息（发掘年度、探方号、单位号、统计人、填表时间）
      * <p>模板抬头被拆成多个 run，这里按整段纯文本做正则替换后整段重写。</p>
      */
-    private void fillHeaderInfo(PotteryCountDocxBuilder.DocPatch patch, RelicInfoDO relic, String recorderName) {
+    private void fillHeaderInfo(PotteryCountDocxBuilder.DocPatch patch, RelicInfoDO relic, String recorderName, String layerName) {
         // 模板抬头原文：「发掘年度：2024        探方号：T6360-1      单位号：H398          」
         // 用正则把年份/探方号/单位号的值替换掉，保留原有的间隔空格
         PotteryCountDocxBuilder.ParagraphRewrite info =
                 new PotteryCountDocxBuilder.ParagraphRewrite("发掘年度：");
         info.replaceRegex("发掘年度：\\s*\\d+", "发掘年度：" + (relic.getYear() == null ? "" : String.valueOf(relic.getYear())));
         info.replaceRegex("探方号：\\s*\\S+", "探方号：" + nullToEmpty(relic.getTrenchCode()));
-        info.replaceRegex("单位号：\\s*\\S+", "单位号：" + nullToEmpty(relic.getRelicCode()));
+        info.replaceRegex("单位号：\\s*\\S+", "单位号：" + formatUnitNo(relic.getRelicCode(), layerName));
         patch.paragraphRewrites.add(info);
 
         // 模板末尾一行：「统计人：                填表时间：                   审核者：」
@@ -523,6 +538,27 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
             return "";
         }
         return formatPercent(part, total);
+    }
+
+    /** 导出抬头单位号：遗迹号-带圈层位（如 H06-②）；层位为空时只显示遗迹号 */
+    private String formatUnitNo(String relicCode, String layerName) {
+        String code = nullToEmpty(relicCode);
+        String layer = nullToEmpty(layerName);
+        if (layer.isEmpty()) return code;
+        return code + "-" + circledLayer(layer);
+    }
+
+    /** 纯数字层位转带圈字符：1→① … 20→⑳；21+ 用 (n)；非数字原样返回 */
+    private String circledLayer(String layer) {
+        String t = layer.trim();
+        if (!t.matches("\\d+")) return t;
+        try {
+            int n = Integer.parseInt(t);
+            if (n >= 1 && n <= 20) return String.valueOf((char) (0x2460 + n - 1));
+            return "(" + n + ")";
+        } catch (NumberFormatException e) {
+            return t;
+        }
     }
 
     private String nullToEmpty(String s) {

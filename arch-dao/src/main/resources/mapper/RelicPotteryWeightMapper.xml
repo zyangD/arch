@@ -68,7 +68,15 @@
     <delete id="deleteByRelicCodeAndPattern">
         DELETE FROM relic_pottery_weight
         WHERE RELIC_CODE = #{relicCode}
+          AND LAYER_NAME = #{layerName}
           AND PATTERN_NAME = #{patternName}
     </delete>
+
+    <!-- 查询某遗迹已录入的全部层位（去重升序），供前端层位下拉 -->
+    <select id="selectLayers" resultType="java.lang.String">
+        SELECT DISTINCT LAYER_NAME FROM relic_pottery_weight
+        WHERE RELIC_CODE = #{relicCode} AND DELETE_FLAG = 0
+        ORDER BY LAYER_NAME ASC
+    </select>
 
 </mapper>
