@@ -1343,9 +1343,9 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
         if (registerVO.getSeqNo() != null) {
             registerDO.setSeqNo(registerVO.getSeqNo());
         } else {
-            Integer cnt = trenchRegisterMapper.selectCount(new QueryWrapper<TrenchRegisterDO>()
+            Long cnt = trenchRegisterMapper.selectCount(new QueryWrapper<TrenchRegisterDO>()
                 .eq("TRENCH_CODE", registerDO.getTrenchCode()).eq("REG_TYPE", registerDO.getRegType()).eq("DELETE_FLAG", 0));
-            registerDO.setSeqNo((cnt == null ? 0 : cnt) + 1);
+            registerDO.setSeqNo((cnt == null ? 0 : cnt.intValue()) + 1);
         }
         trenchRegisterMapper.insert(registerDO);
     }
@@ -1389,9 +1389,9 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
         if (requestVO.getSeqNo() != null) {
             registerDO.setSeqNo(requestVO.getSeqNo());
         } else {
-            Integer cnt = trenchSmallFindRegisterMapper.selectCount(new QueryWrapper<TrenchSmallFindRegisterDO>()
+            Long cnt = trenchSmallFindRegisterMapper.selectCount(new QueryWrapper<TrenchSmallFindRegisterDO>()
                 .eq("TRENCH_CODE", registerDO.getTrenchCode()).eq("DELETE_FLAG", 0));
-            registerDO.setSeqNo((cnt == null ? 0 : cnt) + 1);
+            registerDO.setSeqNo((cnt == null ? 0 : cnt.intValue()) + 1);
         }
         trenchSmallFindRegisterMapper.insert(registerDO);
     }
@@ -1427,9 +1427,9 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
         if (requestVO.getSeqNo() != null) {
             registerDO.setSeqNo(requestVO.getSeqNo());
         } else {
-            Integer cnt = trenchDrawingRegisterMapper.selectCount(new QueryWrapper<TrenchDrawingRegisterDO>()
+            Long cnt = trenchDrawingRegisterMapper.selectCount(new QueryWrapper<TrenchDrawingRegisterDO>()
                 .eq("TRENCH_CODE", registerDO.getTrenchCode()).eq("DELETE_FLAG", 0));
-            registerDO.setSeqNo((cnt == null ? 0 : cnt) + 1);
+            registerDO.setSeqNo((cnt == null ? 0 : cnt.intValue()) + 1);
         }
         trenchDrawingRegisterMapper.insert(registerDO);
     }
@@ -1465,9 +1465,9 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
         if (requestVO.getSeqNo() != null) {
             registerDO.setSeqNo(requestVO.getSeqNo());
         } else {
-            Integer cnt = trenchPhotographRegisterMapper.selectCount(new QueryWrapper<TrenchPhotographRegisterDO>()
+            Long cnt = trenchPhotographRegisterMapper.selectCount(new QueryWrapper<TrenchPhotographRegisterDO>()
                 .eq("TRENCH_CODE", registerDO.getTrenchCode()).eq("DELETE_FLAG", 0));
-            registerDO.setSeqNo((cnt == null ? 0 : cnt) + 1);
+            registerDO.setSeqNo((cnt == null ? 0 : cnt.intValue()) + 1);
         }
         trenchPhotographRegisterMapper.insert(registerDO);
     }
@@ -1503,9 +1503,9 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
         if (requestVO.getSeqNo() != null) {
             registerDO.setSeqNo(requestVO.getSeqNo());
         } else {
-            Integer cnt = trenchRtkRegisterMapper.selectCount(new QueryWrapper<TrenchRtkRegisterDO>()
+            Long cnt = trenchRtkRegisterMapper.selectCount(new QueryWrapper<TrenchRtkRegisterDO>()
                 .eq("TRENCH_CODE", registerDO.getTrenchCode()).eq("DELETE_FLAG", 0));
-            registerDO.setSeqNo((cnt == null ? 0 : cnt) + 1);
+            registerDO.setSeqNo((cnt == null ? 0 : cnt.intValue()) + 1);
         }
         trenchRtkRegisterMapper.insert(registerDO);
     }
@@ -1589,7 +1589,7 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
      * @return 记录条数，结果为 null 时返回 0
      */
     private <T> long safeCount(com.baomidou.mybatisplus.core.mapper.BaseMapper<T> mapper) {
-        Integer n = mapper.selectCount(new QueryWrapper<T>().eq("DELETE_FLAG", false));
+        Long n = mapper.selectCount(new QueryWrapper<T>().eq("DELETE_FLAG", false));
         return n == null ? 0L : n.longValue();
     }
 

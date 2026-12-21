@@ -27,7 +27,7 @@
         <!-- Spring Boot 2.3.x 内置 Spring 5.2/ASM 无法解析 Java 17 字节码(major 61)，
              启动时报 Unsupported class file major version 61；升至 2.7.18(Spring 5.3.31)原生支持 JDK 17 -->
         <spring-boot.version>2.7.18</spring-boot.version>
-        <mybatis-plus.version>3.4.3</mybatis-plus.version>
+        <mybatis-plus.version>3.5.4</mybatis-plus.version>
         <mysql.version>8.0.33</mysql.version>
         <poi.version>5.2.3</poi.version>
     </properties>

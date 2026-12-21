@@ -176,7 +176,8 @@
         return;
       }
       global.layer.confirm('确定删除这条器物记录？', { title: '删除器物记录', btn: ['确定删除', '取消'] }, function (idx) {
-        if (idx !== 0) return;
+        // layui confirm 回调 idx 是弹层索引（>=1），非按钮索引；点确定即执行删除
+        if (global.layer) global.layer.close(idx);
         doDeleteArtifact(dbId);
       });
     });
