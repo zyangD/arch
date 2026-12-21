@@ -1,5 +1,6 @@
 package com.arch.nancheng.web;
 
+import com.arch.nancheng.common.enums.RoleEnum;
 import com.arch.nancheng.common.response.Result;
 import com.arch.nancheng.domain.ai.AiExportReq;
 import com.arch.nancheng.domain.ai.AiQueryReq;
@@ -45,8 +46,8 @@ public class AiQueryController {
     @PostMapping("/ask")
     public Result<AiQueryResult> ask(@RequestBody AiQueryReq req, HttpSession session) {
         UserInfoDO user = (UserInfoDO) session.getAttribute("user");
-        if (user == null) {
-            return Result.failed("AUTH", "未登录或会话已失效");
+        if (!isLeader(user)) {
+            return Result.failed("AUTH", leaderOnlyMsg(user));
         }
         String question = req == null ? null : req.getQuestion();
         return Result.success(aiQueryService.query(question, user));
@@ -54,7 +55,11 @@ public class AiQueryController {
 
     /** 当前使用的模型与可查表数量（供前端展示） */
     @GetMapping("/status")
-    public Result<Map<String, Object>> status() {
+    public Result<Map<String, Object>> status(HttpSession session) {
+        UserInfoDO user = (UserInfoDO) session.getAttribute("user");
+        if (!isLeader(user)) {
+            return Result.failed("AUTH", leaderOnlyMsg(user));
+        }
         Map<String, Object> info = new HashMap<String, Object>();
         info.put("provider", aiLlmClient.providerName());
         info.put("allowedTables", aiSchemaManager.getAllowedTables().size());
@@ -65,8 +70,8 @@ public class AiQueryController {
     @PostMapping("/exportExcel")
     public ResponseEntity<byte[]> exportExcel(@RequestBody AiExportReq req, HttpSession session) {
         UserInfoDO user = (UserInfoDO) session.getAttribute("user");
-        if (user == null) {
-            return jsonError("未登录或会话已失效");
+        if (!isLeader(user)) {
+            return jsonError(leaderOnlyMsg(user));
         }
         if (req == null || req.getColumns() == null || req.getColumns().isEmpty()) {
             return jsonError("没有可导出的结果");
@@ -106,12 +111,23 @@ public class AiQueryController {
     @PostMapping("/refreshSchema")
     public Result<Map<String, Object>> refreshSchema(HttpSession session) {
         UserInfoDO user = (UserInfoDO) session.getAttribute("user");
-        if (user == null) {
-            return Result.failed("AUTH", "未登录或会话已失效");
+        if (!isLeader(user)) {
+            return Result.failed("AUTH", leaderOnlyMsg(user));
         }
         aiSchemaManager.refresh();
         Map<String, Object> info = new HashMap<String, Object>();
         info.put("allowedTables", aiSchemaManager.getAllowedTables().size());
         return Result.success(info);
+    }
+
+    /** AI 工作台仅对领队开放：未登录或角色非领队一律拒绝 */
+    private boolean isLeader(UserInfoDO user) {
+        return user != null && user.getRole() != null
+                && RoleEnum.TEAM_LEADER.getCode() == user.getRole().intValue();
+    }
+
+    /** 权限不足提示文案：未登录与角色不符区分开 */
+    private String leaderOnlyMsg(UserInfoDO user) {
+        return user == null ? "未登录或会话已失效" : "AI工作台仅对领队开放";
     }
 }

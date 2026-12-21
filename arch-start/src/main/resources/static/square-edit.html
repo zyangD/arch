@@ -832,16 +832,12 @@ body.nc-readonly .nc-file-add{display:none !important;}
   <div class="nc-pw-meta" id="pw-dialog-meta">探方：<b id="pw-dialog-relic"></b>　单位：克（g）</div>
   <div class="nc-pw-head" id="pw-dialog-head">
     <span class="nc-pw-meta" id="pw-dialog-tip"></span>
-    <button type="button" class="nc-btn nc-btn-primary" id="pw-btn-paste" onclick="pwImportDocx()"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
+    <button type="button" class="nc-btn nc-btn-primary" id="pw-btn-paste" onclick="pwImportDocx()" style="display:none;"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
     <button type="button" class="nc-btn nc-btn-default" id="pw-btn-dl-word-stat" onclick="pwDownloadWordStat()" style="display:none;"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载统计表</button>
   </div>
   <!-- 状态②：无数据空态 -->
   <div id="pw-empty" style="display:none;">
     <div class="nc-pw-empty">暂无陶片重量统计数据</div>
-    <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--c-text2);">
-      请选择填写好的「陶片重量统计表」Word 文档（.docx），<br>
-      再点击上方「导入文件」按钮，即可按文档中的表格批量录入。
-    </div>
   </div>
   <!-- 状态①：矩阵 -->
   <div id="pw-content"></div>
@@ -866,16 +862,12 @@ body.nc-readonly .nc-file-add{display:none !important;}
   <div class="nc-pc-meta" id="pc-dialog-meta">探方：<b id="pc-dialog-relic"></b>　单位：件</div>
   <div class="nc-pc-head" id="pc-dialog-head">
     <span class="nc-pc-meta" id="pc-dialog-tip"></span>
-    <button type="button" class="nc-btn nc-btn-primary" id="pc-btn-paste" onclick="pcImportDocx()"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
+    <button type="button" class="nc-btn nc-btn-primary" id="pc-btn-paste" onclick="pcImportDocx()" style="display:none;"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
     <button type="button" class="nc-btn nc-btn-default" id="pc-btn-dl-word-stat" onclick="pcDownloadWordStat()" style="display:none;"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载统计表</button>
   </div>
   <!-- 状态②：无数据空态 -->
   <div id="pc-empty" style="display:none;">
     <div class="nc-pc-empty">暂无陶片数量统计数据</div>
-    <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--c-text2);">
-      请选择填写好的「陶片数量统计表」Word 文档（.docx），<br>
-      再点击上方「导入文件」按钮，即可按文档中的表格批量录入。
-    </div>
   </div>
   <!-- 状态①：矩阵 -->
   <div id="pc-content"></div>
@@ -900,16 +892,12 @@ body.nc-readonly .nc-file-add{display:none !important;}
   <div class="nc-pt-meta" id="pt-dialog-meta">探方：<b id="pt-dialog-relic"></b>　单位：件</div>
   <div class="nc-pt-head" id="pt-dialog-head">
     <span class="nc-pt-meta" id="pt-dialog-tip"></span>
-    <button type="button" class="nc-btn nc-btn-primary" id="pt-btn-paste" onclick="ptImportDocx()"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
+    <button type="button" class="nc-btn nc-btn-primary" id="pt-btn-paste" onclick="ptImportDocx()" style="display:none;"><iconify-icon icon="lucide:file-up"></iconify-icon>导入文件</button>
     <button type="button" class="nc-btn nc-btn-default" id="pt-btn-dl-word-stat" onclick="ptDownloadWordStat()" style="display:none;"><iconify-icon icon="lucide:file-spreadsheet"></iconify-icon>下载统计表</button>
   </div>
   <!-- 状态②：无数据空态 -->
   <div id="pt-empty" style="display:none;">
     <div class="nc-pt-empty">暂无器型统计统计数据</div>
-    <div style="text-align:center;margin-top:14px;font-size:13px;color:var(--c-text2);">
-      请选择填写好的「器型统计表」Word 文档（.docx），<br>
-      再点击上方「导入文件」按钮，即可按文档中的表格批量录入。
-    </div>
   </div>
   <!-- 状态①：矩阵 -->
   <div id="pt-content"></div>
@@ -1124,7 +1112,7 @@ const moduleEndpoints={
   rtk:      {add:'/ncyz/trench/addRtkRegister',         update:'/ncyz/trench/updateRtkRegister',         remove:'/ncyz/trench/deleteRtkRegister'},
   artifact: {add:'/ncyz/trench/addArtifact',             update:'/ncyz/trench/addArtifact',              remove:'/ncyz/trench/deleteArtifact'}
 };
-const textureLabels={0:'石',1:'骨',2:'陶',3:'铜',4:'铁'};
+const textureLabels={0:'石',1:'骨',2:'陶',3:'铜',4:'铁',5:'砖',6:'瓦',7:'蚌',8:'角',9:'牙'};
 // 合并模块的类别（regType）中文文案（全局，用于单元格展示与兜底）：陶片=1/石块=2/土样=5/植硅石=7
 const regTypeLabels={1:'陶片',2:'石块',5:'土样',7:'植硅石',8:'砖瓦'};
 // 各合并模块的下拉选项（仅展示本模块包含的类别，避免不同合并模块的类别下拉框串台）
@@ -2001,7 +1989,7 @@ const fieldMaxLen={
   findCode:20, artifactName:100, rtkCode:20,
   regCode:20, sampleUnit:50, sampleName:20, collector:20,
   drawingCode:20, drawingType:10, drawingName:100, scale:10, drawingMethod:10, draftsman:10,
-  photoContent:100, cameraType:10, photoCode:20, photoDir:10, weather:10, photographer:20,
+  photoContent:100, cameraType:50, photoCode:20, photoDir:10, weather:10, photographer:20,
   coordWest:10, coordSouth:10, coordDepth:10,
   relatedCode:20, openLayer:10, coord:50, pointName:20,
   remark:30,
@@ -2685,13 +2673,13 @@ function toDate(v){
   if(mo<1||mo>12||d<1||d>31) return null;
   return y+'-'+p(mo)+'-'+p(d);
 }
-/* 质地：中文/数字 -> 0石 1骨 2陶 3铜 4铁；未识别返回原文，由调用方写入备注保留信息。
+/* 质地：中文/数字 -> 0石 1骨 2陶 3铜 4铁 5砖 6瓦 7蚌 8角 9牙；未识别返回原文，由调用方写入备注保留信息。
    刻意不做包含匹配，避免「绿松石」被误判成「石」。 */
-var TEXTURE={'石':0,'骨':1,'陶':2,'铜':3,'铁':4};
+var TEXTURE={'石':0,'骨':1,'陶':2,'铜':3,'铁':4,'砖':5,'瓦':6,'蚌':7,'角':8,'牙':9};
 function toTexture(v){
   var s=norm(v);
   if(!s) return {code:null,raw:''};
-  if(/^[0-4]$/.test(s)) return {code:Number(s),raw:''};
+  if(/^[0-9]$/.test(s)) return {code:Number(s),raw:''};
   if(TEXTURE[s]!=null) return {code:TEXTURE[s],raw:''};
   return {code:null,raw:s};
 }
@@ -3022,7 +3010,7 @@ var LENS={
   regCode:[20,'编号'],sampleUnit:[50,'取样/出土单位'],sampleName:[20,'名称'],collector:[20,'采集者'],
   drawingCode:[20,'绘图号'],drawingType:[10,'类型'],drawingName:[100,'图名'],scale:[10,'比例'],
   drawingMethod:[10,'绘图方式'],draftsman:[10,'绘图人'],
-  photoContent:[100,'拍摄内容'],cameraType:[10,'相机类型'],photoCode:[20,'摄影号'],
+  photoContent:[100,'拍摄内容'],cameraType:[50,'相机类型'],photoCode:[20,'摄影号'],
   photoDir:[10,'拍摄方向'],weather:[10,'天气'],photographer:[20,'拍摄者'],
   relatedCode:[20,'遗迹号/小件号'],openLayer:[10,'开口层位'],coord:[50,'坐标'],pointName:[20,'点位名称'],
   remark:[30,'备注']
@@ -3467,9 +3455,11 @@ const IMPORT_CONFIGS={
   '砖瓦登记':{
     endpoint:moduleEndpoints.reg.add, mi:3,
     // ★ 批量导入参考《出土陶瓷片、石块登记表》的列结构（序号|编号|出土单位|名称|数量|采集者|日期|备注），
-    //   与陶片登记同一套 Word 解析器(docTemplate:pottery)；砖瓦为独立模块，文档内行全部导入，regType 固定 8。
+    //   与陶片登记同一套 Word 解析器(docTemplate:pottery)；按「名称」列只取砖瓦类行，regType 固定 8。
     source:'word', docTemplate:'pottery', wordEndpoint:'/ncyz/trench/importRegisterDoc',
-    // 不设 categoryFilter：砖瓦文档专属，解析出的行全部归入砖瓦模块
+    // ★ 名称过滤：仅导入砖瓦类行（砖块/瓦片/砖瓦及其细分如残砖块），跳过陶片/石块/土样等。
+    //   兼容系统导出的《砖瓦登记表》——其名称列填的是统称「砖瓦」，必须一并纳入，否则下载模板填写后导入会被全部过滤。
+    categoryFilter:{field:'sampleName', includes:['砖块','瓦片','砖瓦']},
     heads:['序号','编号','出土单位','名称(类别)','数量','采集者','起始时间','结束时间','备注','状态'],
     keyName:'regCode', allowEmptyOption:true,
     parse:function(aoa,exist){
@@ -3493,7 +3483,7 @@ const IMPORT_CONFIGS={
     template:function(){
       return [
         ['序号','编号','出土单位','名称','数量','采集者','日期','备注'],
-        ['1','T6653-3①：1','2026XGNT6653-3①','砖瓦','1','张三','2026.9.8-9.9','示例行，导入前请删除']
+        ['1','T6653-3①：1','2026XGNT6653-3①','砖块','1','张三','2026.9.8-9.9','示例行，导入前请删除']
       ];
     },
     merges:null, templateFile:'砖瓦登记导入模板.xlsx'
@@ -3552,9 +3542,9 @@ function importSeqFromRow(r){
   const n=Number(m[1]);
   return n>=0?n:null;   // 序号 0 合法（原先 n>0 会把「0」误判为空）
 }
-/* 规整导入序号：以文件「序号」列为准。
-   noFallback=true（Word 通道）：文档序号为空就保持空，不按行序自动生成；
-   noFallback=false（Excel 通道）：维持原行为 —— 文件无序号列时按行序从 1 连续生成。 */
+/* 规整导入序号：以文件「序号」列为准；该列为空/非数字时按识别到的数据行从 1 连续生成。
+   （Word 登记表的「序号」列常留空，如《绘图登记表》资料参考模板；此时按文档行序自动编号，
+   与弹窗提示「序号以文档行序自动生成」一致，避免预览/提交出现 null。） */
 function assignImportSeqNos(rows,noFallback){
   let fallback=0;
   rows.forEach(function(r){
@@ -3750,7 +3740,7 @@ function renderImportError(msg,root){
 }
 function renderImportPreview(res,root){
   const cfg=IMPORT_CONFIGS[siModule], o=importOpts(root), rows=res.rows;
-  assignImportSeqNos(rows, cfg.source==='word');   // 预览与提交共用同一套文件序号（Word 通道以文档序号为准，空则不自动生成）
+  assignImportSeqNos(rows, false);   // 预览与提交共用同一套序号：文件有值优先，空则按行序从 1 生成（Word 登记表序号列常留空）
   const importable=rows.filter(r=>importRowStatus(r,o).importable).length;
   const bad=rows.filter(r=>r.errors.length).length;
   const dup=rows.filter(r=>r.duplicate&&o.skipDup&&!r.errors.length).length;
@@ -3775,7 +3765,7 @@ function renderImportPreview(res,root){
       (r.emptyKey&&!o.allowEmpty)?['编号为空：可在 Excel 补齐编号，或勾选「允许导入编号为空的行」']:[],
       (r.duplicate&&o.skipDup)?['已存在同编号数据']:[]).join('；');
     const rowLabel=cfg.source==='word'?('文档第 '+r.excelRow+' 条'):('Excel 第 '+r.excelRow+' 行');
-    return '<tr class="'+st.cls+'"><td title="'+rowLabel+'">'+r.seqNo+'</td>'
+    return '<tr class="'+st.cls+'"><td title="'+rowLabel+'">'+esc(r.seqNo==null?'':r.seqNo)+'</td>'
       +cfg.display(r).map(v=>'<td>'+esc(v==null?'':v)+'</td>').join('')
       +'<td>'+st.tag+(tips?'<div style="font-size:11px;color:var(--c-muted);margin-top:2px;">'+esc(tips)+'</div>':'')+'</td></tr>';
   }).join('');
@@ -3929,11 +3919,11 @@ function wordRowsToRows(moduleName,backendRows,exist){
     // 序号：以文档「序号」列为准；文档未填则留空（不自动生成）
     const hasSeq=(it.seqNo!=null&&it.seqNo!=='');
     const seqVal=hasSeq?String(it.seqNo):'';
-    // 质地校验：后端解析时若质地不在枚举内（石/骨/陶/铜/铁），会在 textureInvalid 里带回原文；
+    // 质地校验：后端解析时若质地不在枚举内（石/骨/陶/铜/铁/砖/瓦/蚌/角/牙），会在 textureInvalid 里带回原文；
     //   该行标为错误 -> 预览显示提示且不参与导入（importRowStatus: errors 非空即不可导入）
     const errors=[];
     if(it.textureInvalid){
-      errors.push('质地「'+it.textureInvalid+'」不在可选范围（石 / 骨 / 陶 / 铜 / 铁），该行不导入');
+      errors.push('质地「'+it.textureInvalid+'」不在可选范围（石 / 骨 / 陶 / 铜 / 铁 / 砖 / 瓦 / 蚌 / 角 / 牙），该行不导入');
     }
     return {excelRow:i+1, body:body, warnings:[], errors:errors,
       emptyKey:(key===''), duplicate:duplicate,
@@ -3949,7 +3939,7 @@ async function submitModuleImport(){
   if(siSubmitting) return;
   if(!siParsed || !siParsed.ok) return;
   const cfg=IMPORT_CONFIGS[siModule], root=siRoot(), o=importOpts(root);
-  assignImportSeqNos(siParsed.rows, cfg.source==='word');   // 与预览共用同一套序号（Word 通道以文档序号为准，空则不自动生成）
+  assignImportSeqNos(siParsed.rows, false);   // 与预览共用同一套序号（文件有值优先，空则按行序从 1 生成）
   const rows=siParsed.rows.filter(r=>importRowStatus(r,o).importable);
   if(!rows.length){ layer&&layer.msg('没有可导入的数据',{icon:0}); return; }
   if(!trenchCode){ layer&&layer.msg('缺少探方编号，无法导入',{icon:0}); return; }

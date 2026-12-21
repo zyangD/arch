@@ -68,15 +68,15 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
     private static final int TEXTURE_MIN = 1;
     private static final int TEXTURE_MAX = 2;
 
-    /** 陶色取值范围：1=红，2=灰，3=褐，4=黑，5=黑皮 */
+    /** 陶色取值：1=红，2=灰，3=褐，4=黑，5=黑皮，6=白，7=灰皮 */
     private static final int COLOR_MIN = 1;
-    private static final int COLOR_MAX = 5;
+    private static final int COLOR_MAX = 7; // 7=灰皮
 
     /** 陶质分组：1=夹砂，2=泥质（与 Word 模板列序一致） */
     private static final int[] TEXTURE_GROUPS = {1, 2};
 
-    /** 陶色列序：红、灰、褐、黑、黑皮（与 Word 模板列序一致） */
-    private static final int[] COLOR_ITEMS = {1, 2, 3, 4, 5};
+    /** 陶色列序：红、灰、褐、黑、黑皮、白、灰皮（与 Word 模板列序一致） */
+    private static final int[] COLOR_ITEMS = {1, 2, 3, 4, 5, 6, 7};
 
     /** 黑皮列的胎色：与网页端 COLOR_ITEMS 保持一致（黑皮为胎色分类，红褐胎为其细分） */
     private static final String BODY_COLOR_BLACK = "红褐胎";
@@ -162,7 +162,7 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
             }
             if (item.getColorType() == null
                     || item.getColorType() < COLOR_MIN || item.getColorType() > COLOR_MAX) {
-                throw new IllegalArgumentException("陶色取值非法：" + item.getColorType() + "（应为 1~5）");
+                throw new IllegalArgumentException("陶色取值非法：" + item.getColorType() + "（应为 1~7）");
             }
             if (isBlank(item.getPatternName())) {
                 throw new IllegalArgumentException("存在纹饰名称为空的行，请补齐后再导入");
@@ -398,7 +398,7 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
         }
 
         // 各列小计、各陶质分组小计、总计
-        BigDecimal[] columnSum = new BigDecimal[10];
+        BigDecimal[] columnSum = new BigDecimal[14];
         for (int i = 0; i < columnSum.length; i++) {
             columnSum[i] = BigDecimal.ZERO;
         }
@@ -423,7 +423,7 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
             for (int gi = 0; gi < TEXTURE_GROUPS.length; gi++) {
                 for (int ci = 0; ci < COLOR_ITEMS.length; ci++) {
                     int col = gi * COLOR_ITEMS.length + ci;
-                    String body = COLOR_ITEMS[ci] == 5 ? BODY_COLOR_BLACK : "";
+                    String body = ""; // 黑皮不再细分胎色（历史红褐胎由 cellKey 归一化兼容）
                     BigDecimal v = index.get(cellKey(TEXTURE_GROUPS[gi], COLOR_ITEMS[ci], body, pn));
                     if (v == null) {
                         continue;
@@ -446,7 +446,7 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
         }
 
         // 汇总区：列小计 / 列百分比 / 陶质分组小计 / 陶质分组百分比 / 总计
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < 14; i++) {
             patch.columnSubtotals[i] = formatSum(columnSum[i]);
             patch.columnPcts[i] = formatSumPercent(columnSum[i], grand);
         }
@@ -487,7 +487,9 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
      * 单元格唯一键：陶质|陶色|胎色|纹饰
      */
     private String cellKey(Integer textureType, Integer colorType, String bodyColor, String patternName) {
-        return textureType + "|" + colorType + "|" + (bodyColor == null ? "" : bodyColor.trim()) + "|"
+        // 黑皮(colorType=5)不再细分胎色：历史数据 bodyColor='红褐胎' 归一为空，使新旧数据命中同一格
+        String normalizedBody = (colorType != null && colorType == 5) ? "" : (bodyColor == null ? "" : bodyColor.trim());
+        return textureType + "|" + colorType + "|" + normalizedBody + "|"
                 + (patternName == null ? "" : patternName.trim());
     }
 
@@ -576,7 +578,7 @@ public class RelicPotteryCountServiceImpl implements RelicPotteryCountService {
             throw new IllegalArgumentException("陶质取值非法：" + textureType + "（应为 1=夹砂 或 2=泥质）");
         }
         if (colorType != null && (colorType < COLOR_MIN || colorType > COLOR_MAX)) {
-            throw new IllegalArgumentException("陶色取值非法：" + colorType + "（应为 1~5）");
+            throw new IllegalArgumentException("陶色取值非法：" + colorType + "（应为 1~7）");
         }
         if (patternName != null && isBlank(patternName)) {
             throw new IllegalArgumentException("纹饰名称不能为空");

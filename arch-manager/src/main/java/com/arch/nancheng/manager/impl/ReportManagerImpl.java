@@ -18,7 +18,7 @@ import java.util.Map;
  * <ul>
  *   <li>遗迹类型：RELIC_NAME 关键字 → 9 类（灰坑/墓葬/房址/窑址/井/路面/灶/柱洞/灰沟）</li>
  *   <li>遗迹年代：ERA 关键字 → 秦汉 / 东周 / 商 / 二里头 / 龙山</li>
- *   <li>小件质地：TEXTURE(0石/1骨/2陶/3铜/4铁) → 石质/陶质/骨质/铜质/铁质</li>
+ *   <li>小件质地：TEXTURE(0石/1骨/2陶/3铜/4铁/5砖/6瓦/7蚌/8角/9牙) → 石质/陶质/骨质/铜质/铁质/砖质/瓦质/蚌质/角质/牙质</li>
  *   <li>记录资料：REG_TYPE(1陶片/2石块/3人骨/4兽骨/5土样/6炭粒/7植硅石) → 对应列（陶片、石块、土样、植硅石分别独立统计）</li>
  *   <li>绘图/摄影：DRAWING_TYPE / PHOTO_TYPE 分别计数，并给出汇总</li>
  * </ul>
@@ -45,7 +45,7 @@ public class ReportManagerImpl implements ReportManager {
         // 探方编号 -> 各维度计数数组
         Map<String, int[]> relType = new HashMap<>();   // 9 类遗迹
         Map<String, int[]> relEra = new HashMap<>();    // 5 档年代
-        Map<String, int[]> smallMat = new HashMap<>();  // 5 类质地
+        Map<String, int[]> smallMat = new HashMap<>();  // 10 类质地
         Map<String, int[]> regSum = new HashMap<>();    // 7 类记录资料：陶片/石块/人骨/兽骨/土样/植硅石/碳粒
         Map<String, int[]> draw = new HashMap<>();      // 3 类绘图 + 汇总
         Map<String, int[]> photo = new HashMap<>();     // 2 类摄影 + 汇总
@@ -66,7 +66,7 @@ public class ReportManagerImpl implements ReportManager {
             String tc = str(s.get("trenchCode"));
             int mat = textureToMaterial(intVal(s.get("texture")));
             if (mat >= 0) {
-                smallMat.computeIfAbsent(tc, k -> new int[5])[mat]++;
+                smallMat.computeIfAbsent(tc, k -> new int[10])[mat]++;
             }
         }
 
@@ -150,13 +150,22 @@ public class ReportManagerImpl implements ReportManager {
             vo.setErLitou(re[3]);
             vo.setLongShan(re[4]);
 
-            int[] sm = smallMat.getOrDefault(tc, new int[5]);
+            int[] sm = smallMat.getOrDefault(tc, new int[10]);
             vo.setStone(sm[0]);
             vo.setPottery(sm[1]);
             vo.setBone(sm[2]);
             vo.setBronze(sm[3]);
             vo.setIron(sm[4]);
-            vo.setSmallTotal(sm[0] + sm[1] + sm[2] + sm[3] + sm[4]);
+            vo.setBrick(sm[5]);
+            vo.setTile(sm[6]);
+            vo.setShell(sm[7]);
+            vo.setHorn(sm[8]);
+            vo.setTooth(sm[9]);
+            int smallTotal = 0;
+            for (int v : sm) {
+                smallTotal += v;
+            }
+            vo.setSmallTotal(smallTotal);
 
             int[] rg = regSum.getOrDefault(tc, new int[7]);
             vo.setPotteryBag(rg[0]);
@@ -260,7 +269,7 @@ public class ReportManagerImpl implements ReportManager {
         return -1;
     }
 
-    /** TEXTURE(0石/1骨/2陶/3铜/4铁) → 报表质地下标(0石质/1陶质/2骨质/3铜质/4铁质)；未知返回 -1 */
+    /** TEXTURE(0石/1骨/2陶/3铜/4铁/5砖/6瓦/7蚌/8角/9牙) → 报表质地下标(0石质/1陶质/2骨质/3铜质/4铁质/5砖质/6瓦质/7蚌质/8角质/9牙质)；未知返回 -1 */
     private static int textureToMaterial(Integer tex) {
         if (tex == null) {
             return -1;
@@ -276,14 +285,24 @@ public class ReportManagerImpl implements ReportManager {
                 return 3; // 铜质
             case 4:
                 return 4; // 铁质
+            case 5:
+                return 5; // 砖质
+            case 6:
+                return 6; // 瓦质
+            case 7:
+                return 7; // 蚌质
+            case 8:
+                return 8; // 角质
+            case 9:
+                return 9; // 牙质
             default:
                 return -1;
         }
     }
 
     /**
-     * 生成「探方基本数据」报表 Excel（SpreadsheetML XML，与前端 trench-report.html 分组表头 36 列一致：
-     * 探方编号 / 发掘区间 / 负责人 / 遗迹类型(9) / 遗迹年代(5) / 小件(6) / 陶片石块 / 人骨 / 兽骨 / 土样植硅石 / 碳粒 / 绘图(5) / 摄影(3)）。
+     * 生成「探方基本数据」报表 Excel（SpreadsheetML XML，与前端 trench-report.html 分组表头 41 列一致：
+     * 探方编号 / 发掘区间 / 负责人 / 遗迹类型(9) / 遗迹年代(5) / 小件(11：10 类质地+汇总) / 陶片石块 / 人骨 / 兽骨 / 土样植硅石 / 碳粒 / 绘图(5) / 摄影(1)）。
      * 两行表头：第一行分组（跨列/跨行），第二行子表头用 ss:Index 显式定位列号，避开第一行跨行合并的列，
      * 否则 Excel 会把子列误排到被合并列而整行丢弃。
      *
@@ -292,32 +311,32 @@ public class ReportManagerImpl implements ReportManager {
      */
     public String buildReportExcelXml(List<TrenchBasicReportVO> list) {
         StringBuilder sb = new StringBuilder();
-        // 第一行：分组表头（跨行/跨列合并），列按 1..36 连续排布
+        // 第一行：分组表头（跨行/跨列合并），列按 1..41 连续排布
         sb.append("<Row>");
         sb.append(xmlCell("探方编号", 1, 0, 1));
         sb.append(xmlCell("发掘区间", 2, 0, 1));
         sb.append(xmlCell("负责人", 3, 0, 1));
         sb.append(xmlCell("遗迹类型", 4, 8, 0));       // 覆盖 4..12
         sb.append(xmlCell("遗迹年代", 13, 4, 0));      // 覆盖 13..17
-        sb.append(xmlCell("小件（件）", 18, 5, 0));    // 覆盖 18..23
-        sb.append(xmlCell("陶片(袋)", 24, 0, 1));
-        sb.append(xmlCell("石块(袋)", 25, 0, 1));
-        sb.append(xmlCell("人骨", 26, 0, 1));
-        sb.append(xmlCell("兽骨（袋）", 27, 0, 1));
-        sb.append(xmlCell("土样(袋)", 28, 0, 1));
-        sb.append(xmlCell("植硅石(袋)", 29, 0, 1));
-        sb.append(xmlCell("碳粒(袋)", 30, 0, 1));
-        sb.append(xmlCell("绘图", 31, 4, 0));         // 覆盖 31..35
-        sb.append(xmlCell("摄影", 36, 0, 1));         // 单列
+        sb.append(xmlCell("小件（件）", 18, 10, 0));   // 覆盖 18..28
+        sb.append(xmlCell("陶片(袋)", 29, 0, 1));
+        sb.append(xmlCell("石块(袋)", 30, 0, 1));
+        sb.append(xmlCell("人骨", 31, 0, 1));
+        sb.append(xmlCell("兽骨（袋）", 32, 0, 1));
+        sb.append(xmlCell("土样(袋)", 33, 0, 1));
+        sb.append(xmlCell("植硅石(袋)", 34, 0, 1));
+        sb.append(xmlCell("碳粒(袋)", 35, 0, 1));
+        sb.append(xmlCell("绘图", 36, 4, 0));         // 覆盖 36..40
+        sb.append(xmlCell("摄影", 41, 0, 1));         // 单列
         sb.append("</Row>");
 
-        // 第二行：分组子表头（显式 ss:Index 定位列号，避开第一行跨行合并的 1/2/3 与 24..30/36）
+        // 第二行：分组子表头（显式 ss:Index 定位列号，避开第一行跨行合并的 1/2/3 与 29..35/41）
         sb.append("<Row>");
-        int[] subIdx = {4,5,6,7,8,9,10,11,12, 13,14,15,16,17, 18,19,20,21,22,23, 31,32,33,34,35};
+        int[] subIdx = {4,5,6,7,8,9,10,11,12, 13,14,15,16,17, 18,19,20,21,22,23,24,25,26,27,28, 36,37,38,39,40};
         String[] subVals = {
                 "灰坑","墓葬","房址","窑址","井","路面","灶","柱洞","灰沟",
                 "秦汉","东周","商","二里头","龙山",
-                "石质","陶质","骨质","铜质","铁质","汇总",
+                "石质","陶质","骨质","铜质","铁质","砖质","瓦质","蚌质","角质","牙质","汇总",
                 "总平面图","四壁图","层下平面图","遗迹平剖面图","汇总"
         };
         for (int i = 0; i < subIdx.length; i++) {
@@ -325,7 +344,7 @@ public class ReportManagerImpl implements ReportManager {
         }
         sb.append("</Row>");
 
-        // 数据行（36 列，顺序与前端一致）
+        // 数据行（41 列，顺序与前端一致）
         if (list != null) {
             for (TrenchBasicReportVO r : list) {
                 sb.append("<Row>");
@@ -351,6 +370,11 @@ public class ReportManagerImpl implements ReportManager {
                 sb.append(xmlCell(str(r.getBone())));
                 sb.append(xmlCell(str(r.getBronze())));
                 sb.append(xmlCell(str(r.getIron())));
+                sb.append(xmlCell(str(r.getBrick())));
+                sb.append(xmlCell(str(r.getTile())));
+                sb.append(xmlCell(str(r.getShell())));
+                sb.append(xmlCell(str(r.getHorn())));
+                sb.append(xmlCell(str(r.getTooth())));
                 sb.append(xmlCell(str(r.getSmallTotal())));
                 sb.append(xmlCell(str(r.getPotteryBag())));
                 sb.append(xmlCell(str(r.getStoneBag())));

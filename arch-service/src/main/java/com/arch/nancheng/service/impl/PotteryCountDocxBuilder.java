@@ -48,14 +48,14 @@ public final class PotteryCountDocxBuilder {
     /** 模板中正文主文档部件名 */
     private static final String DOCUMENT_XML = "word/document.xml";
 
-    /** 数据行（纹饰行）的单元格个数：竖排纹饰窄列 + 纹饰名 + 10 个陶色 + 行合计 + 行百分比 */
-    private static final int DATA_ROW_CELL_COUNT = 14;
+    /** 数据行（纹饰行）的单元格个数：竖排纹饰窄列 + 纹饰名 + 14 个陶色 + 行合计 + 行百分比 */
+    private static final int DATA_ROW_CELL_COUNT = 18;
 
     /** 数据行内列下标 */
     private static final int CELL_PATTERN_NAME = 1;
     private static final int CELL_FIRST_VALUE = 2;
-    private static final int CELL_ROW_TOTAL = 12;
-    private static final int CELL_ROW_PCT = 13;
+    private static final int CELL_ROW_TOTAL = 16;
+    private static final int CELL_ROW_PCT = 17;
 
     /** 汇总区四行顺序：小计 / 百分比 / 合计 / 陶质分组百分比 */
     private static final int SUMMARY_SUBTOTAL = 0;
@@ -106,8 +106,8 @@ public final class PotteryCountDocxBuilder {
     public static final class PatternFill {
         /** 纹饰名称 */
         public final String patternName;
-        /** 10 个陶色格的值（下标 0..9：夹砂红灰褐黑白皮、泥质红灰褐黑白皮） */
-        public final String[] colorValues = new String[10];
+        /** 14 个陶色格的值（下标 0..13：夹砂红灰褐黑黑皮白灰皮、泥质红灰褐黑黑皮白灰皮） */
+        public final String[] colorValues = new String[14];
         /** 行合计 */
         public String rowTotal = "";
         /** 行百分比 */
@@ -126,10 +126,10 @@ public final class PotteryCountDocxBuilder {
         public final List<ParagraphRewrite> paragraphRewrites = new ArrayList<ParagraphRewrite>();
         /** 纹饰行填充内容（按期望顺序） */
         public final List<PatternFill> patternFills = new ArrayList<PatternFill>();
-        /** 汇总区：各陶色列小计（10 个） */
-        public final String[] columnSubtotals = new String[10];
-        /** 汇总区：各陶色列百分比（10 个） */
-        public final String[] columnPcts = new String[10];
+        /** 汇总区：各陶色列小计（14 个） */
+        public final String[] columnSubtotals = new String[14];
+        /** 汇总区：各陶色列百分比（14 个） */
+        public final String[] columnPcts = new String[14];
         /** 汇总区：夹砂组小计 */
         public String groupTotal1 = "";
         /** 汇总区：泥质组小计 */
@@ -303,7 +303,7 @@ public final class PotteryCountDocxBuilder {
             return;
         }
         List<Element> rows = directChildren(table, "w:tr");
-        // 数据行：单元格个数为 14 的连续行
+        // 数据行：单元格个数为 18 的连续行
         List<Element> dataRows = new ArrayList<Element>();
         for (Element row : rows) {
             if (row.getElementsByTagName("w:tc").getLength() == DATA_ROW_CELL_COUNT) {
@@ -358,14 +358,14 @@ public final class PotteryCountDocxBuilder {
             return;
         }
         Element subtotalRow = summaryRows.get(SUMMARY_SUBTOTAL);
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < 14; i++) {
             setCellText(cellAt(subtotalRow, 1 + i), patch.columnSubtotals[i]);
         }
-        setCellText(cellAt(subtotalRow, 11), patch.grandTotal);
-        setCellText(cellAt(subtotalRow, 12), patch.grandPct);
+        setCellText(cellAt(subtotalRow, 15), patch.grandTotal);
+        setCellText(cellAt(subtotalRow, 16), patch.grandPct);
 
         Element columnPctRow = summaryRows.get(SUMMARY_COLUMN_PCT);
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < 14; i++) {
             setCellText(cellAt(columnPctRow, 1 + i), patch.columnPcts[i]);
         }
 
@@ -389,14 +389,14 @@ public final class PotteryCountDocxBuilder {
     }
 
     /**
-     * 填充一行数据（纹饰名 + 10 个陶色值 + 行合计 + 行百分比）
+     * 填充一行数据（纹饰名 + 14 个陶色值 + 行合计 + 行百分比）
      */
     private static void fillDataRow(Element row, PatternFill fill) {
         if (row == null || fill == null) {
             return;
         }
         setCellText(cellAt(row, CELL_PATTERN_NAME), fill.patternName);
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < 14; i++) {
             setCellText(cellAt(row, CELL_FIRST_VALUE + i), fill.colorValues[i]);
         }
         setCellText(cellAt(row, CELL_ROW_TOTAL), fill.rowTotal);

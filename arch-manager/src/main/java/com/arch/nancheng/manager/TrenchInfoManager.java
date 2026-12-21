@@ -199,18 +199,18 @@ public interface TrenchInfoManager {
     int exportCombinedZip(List<TrenchInfoDetailVO> details, List<TrenchAttachmentDO> attachments, OutputStream out);
 
     /**
-     * 组合导出（含动态生成的统计表文档）：与 {@link #exportCombinedZip(List, List, OutputStream)} 一致，
-     * 但统计表文档由 service 层从数据库实时生成后以 {@code entryName -> 字节} 形式传入，
-     * 写入 {@code 探方编号/统计表/} 目录，取代原上传的原始统计表附件（避免"非最新数据"与重复）。
+     * 组合导出（含动态生成的登记模块 Word 文档与统计表文档）：与 {@link #exportCombinedZip(List, List, OutputStream)} 一致，
+     * 但登记模块 Word 文档与统计表文档由 service 层从数据库实时生成后以 {@code entryName -> 字节} 形式传入，
+     * 分别写入 {@code 探方编号/登记模块/} 与 {@code 探方编号/统计表/} 目录，取代旧的行式登记模块 Excel 与上传的原始统计表附件。
      *
      * @param details     探方详情 VO 列表
      * @param attachments 附件记录列表
-     * @param statDocs    动态生成的统计表文档（key=ZIP 内相对路径，value=文件字节），可为空
+     * @param dynamicDocs 动态生成的文档（key=ZIP 内相对路径，value=文件字节），可为空
      * @param out         目标输出流
-     * @return 实际成功写入 ZIP 的附件条目数（统计表文档、登记模块 Excel、顶层 Excel 不计入）
+     * @return 实际成功写入 ZIP 的附件条目数（动态文档、顶层 Excel 不计入）
      */
     int exportCombinedZip(List<TrenchInfoDetailVO> details, List<TrenchAttachmentDO> attachments,
-                          Map<String, byte[]> statDocs, OutputStream out);
+                          Map<String, byte[]> dynamicDocs, OutputStream out);
 
     /**
      * 逻辑删除探方附件记录（将删除标志位置为 1）

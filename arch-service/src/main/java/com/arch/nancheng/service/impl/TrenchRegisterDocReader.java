@@ -112,7 +112,7 @@ public final class TrenchRegisterDocReader {
                 Map<String, Object> row = new LinkedHashMap<String, Object>();
                 row.put("findCode", findCode);
                 row.put("artifactName", get(cells, 2));
-                // 质地：仅石/骨/陶/铜/铁 可入库；其余（如「绿松石」）记录原文，
+                // 质地：仅石/骨/陶/铜/铁/砖/瓦/蚌/角/牙 可入库；其余（如「绿松石」）记录原文，
                 //   由前端提示用户「质地不在可选范围」，该行不导入
                 String texRaw = get(cells, 3);
                 Object texCode = textureCode(texRaw);
@@ -229,23 +229,42 @@ public final class TrenchRegisterDocReader {
     }
 
     /**
-     * RTK 记录表：遗迹号/小件号|开口层位|坐标|名称/是否修改点位信息/二次打点/补充点位|时间
+     * RTK 记录表。兼容两种版式：
+     * <ol>
+     *   <li>系统导出版（无序号列）：遗迹号/小件号|开口层位|坐标|名称|时间</li>
+     *   <li>资料参考模版版（带序号列）：序号|遗迹号/小件号|开口层位|坐标|名称/是否修改点位信息/二次打点/补充点位|时间</li>
+     * </ol>
+     * ★ 通过表头首列是否为「序号」自动判别：带序号列时各数据列右移一位，
+     *   并把文件序号写入 seqNo（所见即所存）；无序号列时维持旧行为（seqNo=null）。
      */
     private static void parseRtk(List<List<List<String>>> tables, ParseResult res) {
         for (List<List<String>> table : tables) {
+            // 表头探测：首行首列为「序号」即带序号列的 6 列版式
+            boolean hasSeqCol = false;
+            if (!table.isEmpty()) {
+                String head0 = get(table.get(0), 0);
+                if (head0.replace(" ", "").replace("\u3000", "").equals("序号")) {
+                    hasSeqCol = true;
+                }
+            }
+            int off = hasSeqCol ? 1 : 0;
             for (int r = 1; r < table.size(); r++) {
                 List<String> cells = table.get(r);
-                String relatedCode = get(cells, 0);
+                String relatedCode = get(cells, off);
                 if (relatedCode.isEmpty()) continue;
                 Map<String, Object> row = new LinkedHashMap<String, Object>();
                 row.put("relatedCode", relatedCode);
-                row.put("openLayer", get(cells, 1));
-                row.put("coord", get(cells, 2));
-                row.put("pointName", get(cells, 3));
-                row.put("recordTime", parseDateTime(get(cells, 4)));
+                row.put("openLayer", get(cells, off + 1));
+                row.put("coord", get(cells, off + 2));
+                row.put("pointName", get(cells, off + 3));
+                row.put("recordTime", parseDateTime(get(cells, off + 4)));
                 row.put("remark", "");
-                // ★ RTK 记录表无「序号」列（cells[0] 是「遗迹号/小件号」），故不设序号
-                row.put("seqNo", null);
+                // 带序号列时取文件「序号」（所见即所存），无序号列时保持 null
+                if (hasSeqCol) {
+                    putSeqNo(row, cells);
+                } else {
+                    row.put("seqNo", null);
+                }
                 res.rows.add(row);
             }
         }
@@ -271,7 +290,7 @@ public final class TrenchRegisterDocReader {
         }
     }
 
-    /** 质地中文 -> code（与前端 textureLabels 一一对应，仅 5 项：0石 1骨 2陶 3铜 4铁）。
+    /** 质地中文 -> code（与前端 textureLabels 一一对应：0石 1骨 2陶 3铜 4铁 5砖 6瓦 7蚌 8角 9牙）。
      * <p>TEXTURE 列为 tinyint，只能存数字，故未收录的质地不能原样透传
      * （会导致请求体反序列化失败）；未收录时返回 null，
      * 由调用方记录原文（textureInvalid）交前端提示「质地不在可选范围」，该行不导入。</p>
@@ -284,6 +303,11 @@ public final class TrenchRegisterDocReader {
         if ("陶".equals(t)) return Integer.valueOf(2);
         if ("铜".equals(t)) return Integer.valueOf(3);
         if ("铁".equals(t)) return Integer.valueOf(4);
+        if ("砖".equals(t)) return Integer.valueOf(5);
+        if ("瓦".equals(t)) return Integer.valueOf(6);
+        if ("蚌".equals(t)) return Integer.valueOf(7);
+        if ("角".equals(t)) return Integer.valueOf(8);
+        if ("牙".equals(t)) return Integer.valueOf(9);
         // 未收录的质地：留空（tinyint 无法承载文本），交由上层提示用户
         return null;
     }

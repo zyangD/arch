@@ -21,13 +21,16 @@
     { code: 2, name: '泥质' }
   ];
 
-  // 陶色：1=红 2=灰 3=褐 4=黑 5=黑皮
+  // 陶色：1=红 2=灰 3=褐 4=黑 5=黑皮 6=白 7=灰皮
+  // ★ 黑皮不再细分胎色（去掉「红褐胎」）；历史数据中黑皮的 bodyColor='红褐胎' 由 normalizeBody 兼容
   var COLOR_ITEMS = [
     { code: 1, name: '红' },
     { code: 2, name: '灰' },
     { code: 3, name: '褐' },
     { code: 4, name: '黑' },
-    { code: 5, name: '黑皮', bodyColor: '红褐胎' }
+    { code: 5, name: '黑皮' },
+    { code: 6, name: '白' },
+    { code: 7, name: '灰皮' }
   ];
 
   /* ---------------- 状态 ---------------- */
@@ -106,8 +109,12 @@
   /**
    * 键：唯一标识一个交叉单元
    */
+  function normalizeBody(colorType, bodyColor) {
+    return Number(colorType) === 5 ? '' : (bodyColor || '');
+  }
+
   function cellKey(textureType, colorType, bodyColor, patternName) {
-    return textureType + '|' + colorType + '|' + (bodyColor || '') + '|' + patternName;
+    return textureType + '|' + colorType + '|' + normalizeBody(colorType, bodyColor) + '|' + patternName;
   }
 
   /**
@@ -126,7 +133,7 @@
    * <p>与 cellKey（单格键，含纹饰）分开，避免两个命名空间互相干扰。</p>
    */
   function colKey(textureType, colorType, bodyColor) {
-    return textureType + '|' + colorType + '|' + (bodyColor || '');
+    return textureType + '|' + colorType + '|' + normalizeBody(colorType, bodyColor);
   }
 
   /**
@@ -336,18 +343,18 @@
     // 表头
     /* ---------- 表头（与 Word 模板严格一致）----------
        Word 模板表格拓扑（pottery-count-template.docx）：
-         第1行：陶  质(跨2列) | 夹    砂(跨5列) | 泥    质(跨5列) | 合  计 | 百分比（%）
-         第2行：角标格「陶色\纹饰」(跨2列，tl2br 斜线) | 红 灰 褐 黑 黑皮/红褐胎 ×2
-         数据行：纹饰(竖排窄列，rowspan 跨全部纹饰行) | 素面… | 10 数据格 | 合计 | 百分比
+         第1行：陶  质(跨2列) | 夹    砂(跨6列) | 泥    质(跨6列) | 合  计 | 百分比（%）
+         第2行：角标格「陶色\纹饰」(跨2列，tl2br 斜线) | 红 灰 褐 黑 黑皮 白 ×2
+         数据行：纹饰(竖排窄列，rowspan 跨全部纹饰行) | 素面… | 12 数据格 | 合计 | 百分比
        网页按同一拓扑还原：
          · 「陶质」独占表头第1行，与「夹砂」「泥质」同一行平齐
          · 斜线角标格移到表头第2行，跨「窄列 + 纹饰名列」两列
          · 数据行首列为竖排「纹饰」窄列，rowspan 覆盖所有纹饰行
-       列位分配（共 14 列）：
+       列位分配（共 16 列）：
          pos1    = 竖排纹饰窄列（表体）
          pos2    = 纹饰名（素面/中绳纹…）
-         pos3-12 = 10 个陶色数据列（夹砂 5 + 泥质 5）
-         pos13   = 合计    pos14 = 百分比
+         pos3-14 = 12 个陶色数据列（夹砂 6 + 泥质 6）
+         pos15   = 合计    pos16 = 百分比
        表头第1行的「陶质」跨 pos1+pos2 两列，与 Word 模板的 gridSpan=2 对应。 */
     var html = '<div class="nc-pc-wrap"><table class="nc-pc-table"><thead>';
     html += '<tr>';
@@ -378,7 +385,7 @@
       if (pi === 0) {
         html += '<td class="pc-vlabel" rowspan="' + patterns.length + '">纹<br>饰</td>';
       }
-      // 纹饰名单元格内嵌删除按钮（不新增列，保持与 Word 模板严格同构的 14 列）
+      // 纹饰名单元格内嵌删除按钮（不新增列，保持与 Word 模板严格同构的 16 列）
       html += '<td class="pc-pattern">' + esc(p)
         + (state.canEdit
           ? '<button type="button" class="pc-row-del" title="删除该纹饰行" data-pc-del-pattern="' + esc(p) + '">'
@@ -785,7 +792,7 @@
    */
   function applyLayer() {
     if (!state.relicCode) {
-      if (global.layer) global.layer.msg('请先加载遗迹详情后再切换层位', { icon: 0 });
+      if (global.layer) global.layer.msg('请先加载遗迹详情后再切换分层', { icon: 0 });
       return;
     }
     var sel = q('pc-layer-select');
@@ -858,18 +865,18 @@
     }
     // ★ 先弹框输入层位数字（layui 异步 prompt，原生 prompt 会卡死弹层），确认后再选文件
     if (!global.layer || !global.layer.prompt) {
-      if (global.layer) global.layer.msg('当前环境不支持层位输入', { icon: 0 });
+      if (global.layer) global.layer.msg('当前环境不支持分层输入', { icon: 0 });
       return;
     }
     global.layer.prompt({
-      title: '请输入层位数字（只能输入数字，如：2、5）',
+      title: '请输入分层数字（若无分层，输入1）',
       formType: 0, value: state.layerName || '', maxlength: 64,
       btn: ['确定', '取消'], area: ['360px', 'auto']
     }, function (layerVal, promptIdx) {
       if (promptIdx !== undefined) global.layer.close(promptIdx);
       layerVal = String(layerVal == null ? '' : layerVal).trim();
       if (!/^\d+$/.test(layerVal)) {
-        if (global.layer) global.layer.msg('层位只能输入数字（如 2、5），已取消导入', { icon: 0 });
+        if (global.layer) global.layer.msg('分层只能输入数字（如 1、2、5），已取消导入', { icon: 0 });
         return;
       }
       // ★ 新增层位（此前未录入过）无历史数据，预览时跳过「相同/变更」比对

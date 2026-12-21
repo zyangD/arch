@@ -313,7 +313,7 @@ public class TrenchInfoServiceImpl implements TrenchInfoService {
      */
     @Override
     public int exportCombinedZip(List<TrenchInfoDetailVO> details, List<TrenchAttachmentDO> attachments, OutputStream out) {
-        // 从数据库实时生成每个探方的四个统计表文档（文件名统一用"探方号+表名"，内容为最新数据）
+        // 从数据库实时生成每个探方的登记项 Word 文档（与登记项「下载Word登记表」同模板/同内容）与四个统计表文档
         Map<String, byte[]> statDocs = new LinkedHashMap<>();
         if (details != null) {
             for (TrenchInfoDetailVO detail : details) {
@@ -325,6 +325,18 @@ public class TrenchInfoServiceImpl implements TrenchInfoService {
                     continue;
                 }
                 final String code = rawCode.trim();
+                final TrenchInfoDetailVO finalDetail = detail;
+                final Integer year = detail.getTrenchInfo().getYear();
+                // 登记模块 Word 文档：12 个登记项（含砖瓦登记）各自生成与页面「下载Word登记表」一致的 docx；
+                // 与统计表一致，无数据跳过，不生成空文档
+                String regDir = code + "/登记模块/";
+                for (final RegDocDef def : REGISTER_DOC_DEFS) {
+                    putStatDoc(statDocs, regDir + code + def.title + ".docx",
+                            () -> !buildRegisterRows(finalDetail, def.template, def.regType).isEmpty(),
+                            () -> TrenchRegisterTemplateFiller.build(
+                                    resolveRegisterTplKey(def.template, def.regType), code, year,
+                                    buildRegisterRows(finalDetail, def.template, def.regType)));
+                }
                 String dir = code + "/统计表/";
                 // 陶片数量统计表（无数据跳过，不生成空文件）
                 putStatDoc(statDocs, dir + code + "陶片数量统计表.docx",
@@ -661,34 +673,70 @@ public class TrenchInfoServiceImpl implements TrenchInfoService {
     @Override
     public byte[] exportRegisterDocx(String trenchCode, String template, Integer regType, String title) {
         TrenchInfoDetailVO detail = trenchInfoManager.selectDetailByTrenchCode(trenchCode);
-        List<List<String>> rows = new ArrayList<List<String>>();
-
         String tpl = template == null ? "" : template.trim();
-        String tplKey;
+        List<List<String>> rows = buildRegisterRows(detail, tpl, regType);
+        String tplKey = resolveRegisterTplKey(tpl, regType);
+        Integer year = detail != null && detail.getTrenchInfo() != null ? detail.getTrenchInfo().getYear() : null;
+        return TrenchRegisterTemplateFiller.build(tplKey, trenchCode, year, rows);
+    }
+
+    /**
+     * 登记项导出配置（模块名/文档标题/template/regType），与前端 square-edit.html 的
+     * {@code REGISTER_DOC_EXPORT} 一一对应；供压缩包导出生成与「下载Word登记表」一致的 Word 文档。
+     */
+    private static final class RegDocDef {
+        final String title;
+        final String template;
+        final Integer regType;
+
+        RegDocDef(String title, String template, Integer regType) {
+            this.title = title;
+            this.template = template;
+            this.regType = regType;
+        }
+    }
+
+    private static final RegDocDef[] REGISTER_DOC_DEFS = {
+            new RegDocDef("出土小件登记表", "smallfind", null),
+            new RegDocDef("陶片登记表", "pottery", 1),
+            new RegDocDef("石块登记表", "pottery", 2),
+            new RegDocDef("砖瓦登记表", "pottery", 8),
+            new RegDocDef("人骨登记表", "bone", 3),
+            new RegDocDef("兽骨登记表", "bone", 4),
+            new RegDocDef("土样登记表", "sample", 5),
+            new RegDocDef("植硅石登记表", "sample", 7),
+            new RegDocDef("炭样登记表", "sample", 6),
+            new RegDocDef("绘图登记表", "drawing", null),
+            new RegDocDef("摄影登记表", "photo", null),
+            new RegDocDef("RTK记录表", "rtk", null)
+    };
+
+    /**
+     * 按登记项模板组装导出/预览数据行（与页面「下载Word登记表」同源逻辑）。
+     */
+    private List<List<String>> buildRegisterRows(TrenchInfoDetailVO detail, String template, Integer regType) {
+        List<List<String>> rows = new ArrayList<List<String>>();
+        String tpl = template == null ? "" : template.trim();
         if ("pottery".equals(tpl)) {
             // 陶片/石块/砖瓦共用模板1，数据列：序号|编号|出土单位|名称|数量|采集者|日期|备注
-            tplKey = "pottery";
             for (TrenchRegisterVO r : filterRegister(detail, regType)) {
                 rows.add(row(seq(r.getSeqNo()), r.getRegCode(), r.getSampleUnit(), r.getSampleName(),
                         num(r.getQuantity()), r.getCollector(), dateRange(r.getStartDate(), r.getEndDate()), r.getRemark()));
             }
         } else if ("sample".equals(tpl)) {
             // 土样/植硅石→模板3，炭样→模板4；数据列：序号|编号|取样单位|样本名称|数量|采集者|日期|备注
-            tplKey = (regType != null && regType.intValue() == 6) ? "carbon" : "sample";
             for (TrenchRegisterVO r : filterRegister(detail, regType)) {
                 rows.add(row(seq(r.getSeqNo()), r.getRegCode(), r.getSampleUnit(), r.getSampleName(),
                         num(r.getQuantity()), r.getCollector(), dateRange(r.getStartDate(), r.getEndDate()), r.getRemark()));
             }
         } else if ("bone".equals(tpl)) {
             // 兽骨→模板5，人骨→模板6；数据列：序号|编号|取样单位|数量|采集者|日期|备注
-            tplKey = (regType != null && regType.intValue() == 4) ? "animalbone" : "humanbone";
             for (TrenchRegisterVO r : filterRegister(detail, regType)) {
                 rows.add(row(seq(r.getSeqNo()), r.getRegCode(), r.getSampleUnit(),
                         num(r.getQuantity()), r.getCollector(), dateRange(r.getStartDate(), r.getEndDate()), r.getRemark()));
             }
         } else if ("smallfind".equals(tpl)) {
             // 小件模板2（两级表头），数据列：序号|出土编号|器物名称|质地|数量|RTK|西|南|深|日期|备注
-            tplKey = "smallfind";
             List<TrenchSmallFindRegisterVO> list = sortedBySeq(
                     detail == null || detail.getSmallFindRegisters() == null ? null : detail.getSmallFindRegisters(),
                     new java.util.function.Function<TrenchSmallFindRegisterVO, Integer>() {
@@ -701,7 +749,6 @@ public class TrenchInfoServiceImpl implements TrenchInfoService {
             }
         } else if ("drawing".equals(tpl)) {
             // 绘图模板7，数据列：序号|绘图号|图名|比例|绘图时间|绘图方式|绘图人|备注
-            tplKey = "drawing";
             List<TrenchDrawingRegisterVO> list = sortedBySeq(
                     detail == null || detail.getDrawingRegisters() == null ? null : detail.getDrawingRegisters(),
                     new java.util.function.Function<TrenchDrawingRegisterVO, Integer>() {
@@ -713,7 +760,6 @@ public class TrenchInfoServiceImpl implements TrenchInfoService {
             }
         } else if ("photo".equals(tpl)) {
             // 摄影模板8，数据列：序号|拍摄内容|相机类型|摄影号|拍摄方向|天气|时间|拍摄者|备注
-            tplKey = "photo";
             List<TrenchPhotographRegisterVO> list = sortedBySeq(
                     detail == null || detail.getPhotographRegisters() == null ? null : detail.getPhotographRegisters(),
                     new java.util.function.Function<TrenchPhotographRegisterVO, Integer>() {
@@ -724,22 +770,34 @@ public class TrenchInfoServiceImpl implements TrenchInfoService {
                         nvl(r.getPhotoDir()), nvl(r.getWeather()), dateTime(r.getShootTime()), nvl(r.getPhotographer()), r.getRemark()));
             }
         } else if ("rtk".equals(tpl)) {
-            // RTK 模板9，数据列：遗迹号/小件号|开口层位|坐标|名称|时间（无序号）
-            tplKey = "rtk";
+            // RTK 模板9，数据列：序号|遗迹号/小件号|开口层位|坐标|名称|时间
+            // ★ 与其他登记表一致带「序号」列；导出文档可直接再次导入（导入端按表头自动识别序号列）
             List<TrenchRtkRegisterVO> list = sortedBySeq(
                     detail == null || detail.getRtkRegisters() == null ? null : detail.getRtkRegisters(),
                     new java.util.function.Function<TrenchRtkRegisterVO, Integer>() {
                         @Override public Integer apply(TrenchRtkRegisterVO r) { return r.getSeqNo(); }
                     });
             for (TrenchRtkRegisterVO r : list) {
-                rows.add(row(nvl(r.getRelatedCode()), nvl(r.getOpenLayer()), nvl(r.getCoord()),
+                rows.add(row(seq(r.getSeqNo()), nvl(r.getRelatedCode()), nvl(r.getOpenLayer()), nvl(r.getCoord()),
                         nvl(r.getPointName()), dateTime(r.getRecordTime())));
             }
         } else {
             throw new IllegalArgumentException("未知的登记表模板类型：" + tpl);
         }
-        Integer year = detail != null && detail.getTrenchInfo() != null ? detail.getTrenchInfo().getYear() : null;
-        return TrenchRegisterTemplateFiller.build(tplKey, trenchCode, year, rows);
+        return rows;
+    }
+
+    /** 登记表 template/regType → 模板资源键（与前端导出及 TrenchRegisterTemplateFiller 约定一致） */
+    private String resolveRegisterTplKey(String template, Integer regType) {
+        String tpl = template == null ? "" : template.trim();
+        if ("pottery".equals(tpl)) return "pottery";
+        if ("sample".equals(tpl)) return (regType != null && regType.intValue() == 6) ? "carbon" : "sample";
+        if ("bone".equals(tpl)) return (regType != null && regType.intValue() == 4) ? "animalbone" : "humanbone";
+        if ("smallfind".equals(tpl)) return "smallfind";
+        if ("drawing".equals(tpl)) return "drawing";
+        if ("photo".equals(tpl)) return "photo";
+        if ("rtk".equals(tpl)) return "rtk";
+        throw new IllegalArgumentException("未知的登记表模板类型：" + tpl);
     }
 
     /** 按 regType 过滤登记模块数据，并按序号（SEQ_NO）升序排列（与页面 sortRegBySeqNo 一致） */
@@ -787,6 +845,11 @@ public class TrenchInfoServiceImpl implements TrenchInfoService {
             case 2: return "陶";
             case 3: return "铜";
             case 4: return "铁";
+            case 5: return "砖";
+            case 6: return "瓦";
+            case 7: return "蚌";
+            case 8: return "角";
+            case 9: return "牙";
             default: return "";
         }
     }

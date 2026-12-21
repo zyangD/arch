@@ -27,7 +27,7 @@ public class RelicPotteryWeightVO implements Serializable {
     /** 陶质：1=夹砂，2=泥质 */
     private Integer textureType;
 
-    /** 陶色：1=红，2=灰，3=褐，4=黑，5=黑皮 */
+    /** 陶色：1=红，2=灰，3=褐，4=黑，5=黑皮，6=白，7=灰皮 */
     private Integer colorType;
 
     /** 胎色，空字符串表示无细分 */

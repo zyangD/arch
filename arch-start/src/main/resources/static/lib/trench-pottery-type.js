@@ -231,7 +231,7 @@
     if (preview) preview.style.display = mode === 'preview' ? 'block' : 'none';
     if (submitBtn) submitBtn.style.display = mode === 'preview' ? 'inline-flex' : 'none';
 
-    // 「导入文件」始终可用（预览态除外）；有数据时同时显示「下载统计表」
+    // 探方统计表对话框不显示「导入文件」按钮；有数据时显示「下载统计表」
     updateWordDownloadButtons(mode === 'preview');
 
     if (tip) {
@@ -243,13 +243,13 @@
 
   /**
    * 操作按钮显隐：
-   * 「导入文件」在数据态/空态均显示（预览态隐藏）；「下载统计表」仅在有数据时显示。
+   * 探方统计表对话框不提供「导入文件」按钮（恒隐藏）；「下载统计表」仅在有数据时显示。
    */
   function updateWordDownloadButtons(preview) {
     var pasteBtn = q('pt-btn-paste');
     var statBtn = q('pt-btn-dl-word-stat');
     var hasData = state.rows.length > 0;
-    if (pasteBtn) pasteBtn.style.display = preview ? 'none' : 'inline-flex';
+    if (pasteBtn) pasteBtn.style.display = 'none';
     if (statBtn) statBtn.style.display = (preview || !hasData) ? 'none' : 'inline-flex';
   }
 
@@ -1106,7 +1106,7 @@
 
   /**
    * 设置可编辑态
-   * <p>只读时：矩阵单元格置 readonly，弹窗内「导入文件」按钮隐藏；
+   * <p>只读时：矩阵单元格置 readonly；弹窗内不显示「导入文件」按钮；
    * Word 下载按钮不受影响（下载是只读操作，只读角色也应可导出）。</p>
    */
   function setEditable(editable) {

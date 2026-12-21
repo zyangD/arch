@@ -11,7 +11,7 @@ import java.io.Serializable;
  *   <li>基础：探方编号 / 发掘区间 / 负责人</li>
  *   <li>遗迹类型（9 类）：灰坑 / 墓葬 / 房址 / 窑址 / 井 / 路面 / 灶 / 柱洞 / 灰沟</li>
  *   <li>遗迹年代（5 档）：秦汉 / 东周 / 商 / 二里头 / 龙山</li>
- *   <li>小件（件，6 列含汇总）：石质 / 陶质 / 骨质 / 铜质 / 铁质 / 汇总</li>
+ *   <li>小件（件，11 列含汇总）：石质 / 陶质 / 骨质 / 铜质 / 铁质 / 砖质 / 瓦质 / 蚌质 / 角质 / 牙质 / 汇总</li>
  *   <li>记录资料（袋，7 列）：陶片 / 石块 / 人骨 / 兽骨 / 土样 / 植硅石 / 碳粒</li>
  *   <li>绘图（5 列含汇总）：总平面图 / 四壁图 / 层下平面图 / 遗迹平剖面图 / 汇总</li>
  *   <li>摄影（3 列含汇总）：四壁照 / 层下照 / 汇总</li>
@@ -54,6 +54,11 @@ public class TrenchBasicReportVO implements Serializable {
     private Integer bone = 0;      // 骨质
     private Integer bronze = 0;    // 铜质
     private Integer iron = 0;      // 铁质
+    private Integer brick = 0;     // 砖质
+    private Integer tile = 0;      // 瓦质
+    private Integer shell = 0;     // 蚌质
+    private Integer horn = 0;      // 角质
+    private Integer tooth = 0;     // 牙质
     private Integer smallTotal = 0;// 汇总
 
     // ===== 记录资料（袋） =====

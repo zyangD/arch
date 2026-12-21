@@ -27,7 +27,7 @@ public class TrenchSmallFindRegisterRequestVO implements Serializable {
     /** 器物名称 */
     private String artifactName;
 
-    /** 质地：0=石，1=骨，2=陶，3=铜，4=铁 */
+    /** 质地：0=石，1=骨，2=陶，3=铜，4=铁，5=砖，6=瓦，7=蚌，8=角，9=牙 */
     private Integer texture;
 
     /** 数量 */

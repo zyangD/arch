@@ -616,7 +616,7 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
     };
 
     /**
-     * 组合导出时，将行式登记模块（9 个）按探方生成 SpreadsheetML Excel，写入 {@code 探方编号/登记模块/模块名.xls}。
+     * 组合导出旧回退逻辑：将行式登记模块（9 个）按探方生成 SpreadsheetML Excel，写入 {@code 探方编号/登记模块/模块名.xls}。
      * <p>仅对存在数据的模块生成文件，避免产出大量空表。数据口径与前端「导出数据项」一致：
      * 小件/绘图/摄影/RTK 取各自独立列表；陶片石块(1,2)/人骨(3)/兽骨(4)/土样植硅石(5,7)/炭样(6) 从通用登记按 regType 过滤。</p>
      *
@@ -880,20 +880,20 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
     }
 
     /**
-     * 组合导出：将探方基本信息 Excel（多 sheet）、每个探方的登记模块/统计表文档、以及各探方附件打包为单个 ZIP。
+     * 组合导出：将探方基本信息 Excel（多 sheet）、每个探方的登记模块 Word 文档/统计表文档、以及各探方附件打包为单个 ZIP。
      * <p>ZIP 结构：
      * <pre>
-     * 探方数据_YYYYMMDD.xls              顶层汇总表
-     * 探方编号/登记模块/模块名.xls                  该探方 9 个行式登记模块（仅有数据的模块）
-     * 探方编号/统计表/原始文件名                    该探方上传的 4 个统计表文档（ft=2~5）
+     * 探方数据_YYYYMMDD.xls                        顶层汇总表
+     * 探方编号/登记模块/探方编号+登记表名.docx      该探方各登记项 Word 文档（与页面「下载Word登记表」一致，含砖瓦登记；仅有数据者）
+     * 探方编号/统计表/统计表名.docx                该探方统计表 Word 文档（仅有数据者）
      * 探方编号/影像资料/照片/[子分类]/文件名        照片(ft=6)、绘图(ft=7)、视频(ft=8)、三维建模(ft=9)
      * 探方编号/父文件夹/[子分类]/文件名             其余文档附件（发掘记录等）
      * </pre>
      *
-     * @param details     探方详情 VO 列表（用于生成顶层 Excel 与登记模块 Excel，可为空）
+     * @param details     探方详情 VO 列表（用于生成顶层 Excel，可为空）
      * @param attachments 附件记录列表（可为空）
      * @param out         目标输出流（调用方负责 flush/close）
-     * @return 实际成功写入 ZIP 的附件条目数（登记模块 Excel 与顶层 Excel 不计入；磁盘缺失被跳过的条目不计入）
+     * @return 实际成功写入 ZIP 的附件条目数（登记模块 Word 文档与顶层 Excel 不计入；磁盘缺失被跳过的条目不计入）
      */
     @Override
     public int exportCombinedZip(List<TrenchInfoDetailVO> details, List<TrenchAttachmentDO> attachments, OutputStream out) {
@@ -902,7 +902,7 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
 
     @Override
     public int exportCombinedZip(List<TrenchInfoDetailVO> details, List<TrenchAttachmentDO> attachments,
-                                 Map<String, byte[]> statDocs, OutputStream out) {
+                                 Map<String, byte[]> dynamicDocs, OutputStream out) {
         Set<String> usedEntries = new HashSet<>();
         ZipOutputStream zos = new ZipOutputStream(out, StandardCharsets.UTF_8);
         try {
@@ -912,13 +912,15 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
             zos.putNextEntry(new ZipEntry(excelEntry));
             zos.write(buildTrenchExcelXml(details).getBytes(StandardCharsets.UTF_8));
             zos.closeEntry();
-            // 2. 每个探方的登记模块 Excel（探方编号/登记模块/模块名.xls）
-            appendRegisterModuleEntries(details, zos, usedEntries);
-            // 3. 统计表文档：优先写 service 层动态生成的最新数据；无动态文档时回退为上传的原始附件
+            // 2. 动态生成的文档（service 层按最新数据生成）：
+            //    登记模块 Word 登记表（探方编号/登记模块/探方编号+表名.docx，含砖瓦登记）
+            //    + 统计表 Word 文档（探方编号/统计表/...）
             int statWritten;
-            if (statDocs != null && !statDocs.isEmpty()) {
-                statWritten = writeGeneratedStatDocs(statDocs, zos, usedEntries);
+            if (dynamicDocs != null && !dynamicDocs.isEmpty()) {
+                statWritten = writeGeneratedStatDocs(dynamicDocs, zos, usedEntries);
             } else {
+                // 兼容旧调用：无动态文档时沿用登记模块 Excel + 上传的原始统计表附件
+                appendRegisterModuleEntries(details, zos, usedEntries);
                 statWritten = appendStatDocEntries(attachments, zos, usedEntries);
             }
             // 4. 其余附件（排除已归入"统计表"的 ft=2~5，避免重复）
@@ -945,7 +947,7 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
     }
 
     /**
-     * 将 service 层动态生成的统计表文档写入 ZIP（entryName 已含完整相对路径）。
+     * 将 service 层动态生成的文档（登记模块 Word 文档 + 统计表 Word 文档）写入 ZIP（entryName 已含完整相对路径）。
      *
      * @param statDocs    entryName -> 文件字节
      * @param zos         已打开的 ZipOutputStream
@@ -980,7 +982,8 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
         REG_TYPE_MAP.put(1, "陶片"); REG_TYPE_MAP.put(2, "石块"); REG_TYPE_MAP.put(3, "人骨");
         REG_TYPE_MAP.put(4, "兽骨"); REG_TYPE_MAP.put(5, "土样"); REG_TYPE_MAP.put(6, "炭粒"); REG_TYPE_MAP.put(7, "植硅石");
         TEXTURE_MAP.put(0, "石");TEXTURE_MAP.put(1, "骨");TEXTURE_MAP.put(2, "陶");TEXTURE_MAP.put(3, "铜");
-        TEXTURE_MAP.put(4, "铁");
+        TEXTURE_MAP.put(4, "铁");TEXTURE_MAP.put(5, "砖");TEXTURE_MAP.put(6, "瓦");TEXTURE_MAP.put(7, "蚌");
+        TEXTURE_MAP.put(8, "角");TEXTURE_MAP.put(9, "牙");
     }
 
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
@@ -1374,11 +1377,11 @@ public class TrenchInfoManagerImpl implements TrenchInfoManager {
 
     @Override
     public void saveSmallFindRegister(TrenchSmallFindRegisterRequestVO requestVO) {
-        // 质地校验：仅允许 0石/1骨/2陶/3铜/4铁（与前端 textureLabels 一致），
+        // 质地校验：仅允许 0石/1骨/2陶/3铜/4铁/5砖/6瓦/7蚌/8角/9牙（与前端 textureLabels 一致），
         // 非法值直接拒绝，避免绕过前端把无法展示的 code 写进库
         Integer texture = requestVO.getTexture();
-        if (texture != null && (texture < 0 || texture > 4)) {
-            throw new IllegalArgumentException("质地取值非法：" + texture + "，仅支持 0石 / 1骨 / 2陶 / 3铜 / 4铁");
+        if (texture != null && (texture < 0 || texture > 9)) {
+            throw new IllegalArgumentException("质地取值非法：" + texture + "，仅支持 0石 / 1骨 / 2陶 / 3铜 / 4铁 / 5砖 / 6瓦 / 7蚌 / 8角 / 9牙");
         }
         TrenchSmallFindRegisterDO registerDO = TrenchInfoManagerAssembles.convertToTrenchSmallFindRegisterDO(requestVO);
         Date now = new Date();

@@ -60,6 +60,23 @@
     window.NC_refreshNavUnread = refreshNavUnread;
     window.NC_markTodoRead = markTodoRead;
 
+    // AI 工作台仅对领队(role=1)开放：入口默认 display:none，仅领队显示
+    function applyAiWorkbenchVisibility() {
+        var ai = document.getElementById('nav-ai');
+        if (!ai) { return; }
+        try {
+            if (localStorage.getItem('nanchenCurrentRole') === '1') {
+                ai.style.display = '';
+            }
+        } catch (e) { /* localStorage 不可用时保持隐藏 */ }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', applyAiWorkbenchVisibility);
+    } else {
+        applyAiWorkbenchVisibility();
+    }
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', refreshNavUnread);
     } else {

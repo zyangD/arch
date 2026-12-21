@@ -4,8 +4,8 @@
  * 用途：把用户从 Excel 复制的「陶片数量统计表」区域，解析成可直接入库的长表项数组。
  *
  * 源表结构（三层表头交叉统计矩阵）：
- *   列方向：陶质(夹砂/泥质) → 陶色(红/灰/褐/黑/黑皮) → 数值
- *            「黑皮」列下方可能还有第三级胎色（如"红褐胎"）
+ *   列方向：陶质(夹砂/泥质) → 陶色(红/灰/褐/黑/黑皮/白/灰皮) → 数值
+ *            「黑皮」不再细分胎色；历史数据中的"红褐胎"由归一化兼容
  *   行方向：纹饰（素面/中绳纹/弦纹/…）
  *   尾部：小计 / 百分比 / 合计 / 百分比 四行汇总（不入库，需跳过）
  *
@@ -35,37 +35,43 @@
     { code: 2, name: '泥质', keys: ['泥质'] }
   ];
 
-  // 陶色：1=红，2=灰,3=褐,4=黑,5=黑皮
-  // ★ 匹配顺序：「黑皮」必须先于「黑」，否则「黑皮」会被误判为「黑」
+  // 陶色：1=红，2=灰,3=褐,4=黑,5=黑皮,6=白,7=灰皮
+  // ★ 匹配顺序：「黑皮」必须先于「黑」、「灰皮」必须先于「灰」，否则会被误判
   var COLORS = [
     { code: 5, name: '黑皮', keys: ['黑皮'] },
     { code: 1, name: '红', keys: ['红'] },
+    { code: 7, name: '灰皮', keys: ['灰皮'] },
     { code: 2, name: '灰', keys: ['灰'] },
     { code: 3, name: '褐', keys: ['褐'] },
-    { code: 4, name: '黑', keys: ['黑'] }
+    { code: 4, name: '黑', keys: ['黑'] },
+    { code: 6, name: '白', keys: ['白'] }
   ];
 
-  // ★★ 固定数据列（10 列）：矩阵的数据列集合与顺序永远固定，不随剪贴板表头变化
+  // ★★ 固定数据列（14 列）：矩阵的数据列集合与顺序永远固定，不随剪贴板表头变化
   //   顺序与网页矩阵 / Word 模板严格一致：
-  //   夹砂（红 灰 褐 黑 黑皮[红褐胎]） + 泥质（红 灰 褐 黑 黑皮[红褐胎]）
-  //   剪贴板的数据列按「位置」对上（纹饰名列的下一列起连续 10 列），
-  //   因此源 Excel（13 列）、Word 统计表（14 列）、网页矩阵（14 列）三种来源都能对齐。
+  //   夹砂（红 灰 褐 黑 黑皮 白 灰皮） + 泥质（红 灰 褐 黑 黑皮 白 灰皮）
+  //   剪贴板的数据列按「位置」对上（纹饰名列的下一列起连续 14 列），
+  //   因此源 Excel（17 列）、Word 统计表（18 列）、网页矩阵（18 列）三种来源都能对齐。
   var FIXED_DATA_COLUMNS = [
     { textureCode: 1, textureName: '夹砂', colorCode: 1, colorName: '红', bodyColor: '' },
     { textureCode: 1, textureName: '夹砂', colorCode: 2, colorName: '灰', bodyColor: '' },
     { textureCode: 1, textureName: '夹砂', colorCode: 3, colorName: '褐', bodyColor: '' },
     { textureCode: 1, textureName: '夹砂', colorCode: 4, colorName: '黑', bodyColor: '' },
-    { textureCode: 1, textureName: '夹砂', colorCode: 5, colorName: '黑皮', bodyColor: '红褐胎' },
+    { textureCode: 1, textureName: '夹砂', colorCode: 5, colorName: '黑皮', bodyColor: '' },
+    { textureCode: 1, textureName: '夹砂', colorCode: 6, colorName: '白', bodyColor: '' },
+    { textureCode: 1, textureName: '夹砂', colorCode: 7, colorName: '灰皮', bodyColor: '' },
     { textureCode: 2, textureName: '泥质', colorCode: 1, colorName: '红', bodyColor: '' },
     { textureCode: 2, textureName: '泥质', colorCode: 2, colorName: '灰', bodyColor: '' },
     { textureCode: 2, textureName: '泥质', colorCode: 3, colorName: '褐', bodyColor: '' },
     { textureCode: 2, textureName: '泥质', colorCode: 4, colorName: '黑', bodyColor: '' },
-    { textureCode: 2, textureName: '泥质', colorCode:  5, colorName: '黑皮', bodyColor: '红褐胎' }
+    { textureCode: 2, textureName: '泥质', colorCode: 5, colorName: '黑皮', bodyColor: '' },
+    { textureCode: 2, textureName: '泥质', colorCode: 6, colorName: '白', bodyColor: '' },
+    { textureCode: 2, textureName: '泥质', colorCode: 7, colorName: '灰皮', bodyColor: '' }
   ];
 
   // ★ 表头特征词：用于判定「这一行还在表头区」
   //   源表表头有 2~5 行（陶质行 / 陶色行 / 胎色行），Word 与网页矩阵是 2 行。
-  var HEADER_FEATURE_WORDS = ['陶质', '陶色', '夹砂', '泥质', '黑皮', '红褐胎',
+  var HEADER_FEATURE_WORDS = ['陶质', '陶色', '夹砂', '泥质', '黑皮', '灰皮', '白', '红褐胎',
     '百分比', '合计', '红', '灰', '褐', '黑'];
 
   // 汇总行行标签关键词：命中即跳过该行（汇总值由系统实时计算，不入库）
@@ -265,13 +271,13 @@
   /**
    * 建立「固定列 ← 剪贴板列」的映射
    * <p>
-   * ★★ 本表的数据列是<b>固定的 10 列</b>（夹砂红/灰/褐/黑/黑皮 + 泥质红/灰/褐/黑/黑皮），
+   * ★★ 本表的数据列是<b>固定的 14 列</b>（夹砂红/灰/褐/黑/黑皮/白/灰皮 + 泥质红/灰/褐/黑/黑皮/白/灰皮），
    *   顺序与网页矩阵、Word 模板严格一致，<b>不随剪贴板表头变化</b>。
    * </p>
    * <p>
-   * 对应规则（按位置）：从纹饰名列的下一列开始，连续 10 列依次对应固定列。
-   *   源 Excel 是「层级标签 | 纹饰名 | 10 数据列 | 合计」，
-   *   Word 统计表与网页矩阵是「竖排纹饰窄列 | 纹饰名 | 10 数据列 | 合计 | 百分比」，
+   * 对应规则（按位置）：从纹饰名列的下一列开始，连续 14 列依次对应固定列。
+   *   源 Excel 是「层级标签 | 纹饰名 | 14 数据列 | 合计」，
+   *   Word 统计表与网页矩阵是「竖排纹饰窄列 | 纹饰名 | 14 数据列 | 合计 | 百分比」，
    *   三者的纹饰名都在第 2 位、数据列都从第 3 位起，故位置对齐对三种来源都成立。
    * </p>
    * <p>
@@ -281,7 +287,7 @@
    * </p>
    *
    * @param {Number} labelCol 纹饰名列下标
-   * @returns {Array} columns，固定 10 项，每项 {index, texture, color, bodyColor, isTotal, label}
+   * @returns {Array} columns，固定 14 项，每项 {index, texture, color, bodyColor, isTotal, label}
    *                 index = -1 表示该固定列在剪贴板中没有对应列
    */
   function resolveColumns(aoa, headerRow, dataStart, labelCol) {
@@ -325,7 +331,7 @@
       if (hit >= 0 && semPick[hit] === undefined) semPick[hit] = c3;
     }
 
-    // ---- 4) 位置对应：纹饰名列的下一列起连续 10 列 ----
+    // ---- 4) 位置对应：纹饰名列的下一列起连续 14 列 ----
     var posStart = (labelCol < 0 ? 1 : labelCol) + 1;
     var used = {};
     var assign = [];
@@ -352,7 +358,7 @@
       used[pos] = true;
     }
 
-    // ---- 5) 输出固定的 10 列 ----
+    // ---- 5) 输出固定的 14 列 ----
     var columns = [];
     for (var g3 = 0; g3 < FIXED_DATA_COLUMNS.length; g3++) {
       var fx2 = FIXED_DATA_COLUMNS[g3];
@@ -485,12 +491,12 @@
     var columns = resolveColumns(aoa, headerRow, dataStart, labelCol);
     result.columns = columns;
 
-    // 有效数据列：固定 10 列中在剪贴板里能找到对应列的那些（index >= 0）
+    // 有效数据列：固定 14 列中在剪贴板里能找到对应列的那些（index >= 0）
     var dataCols = columns.filter(function (c) {
       return !c.isTotal && c.texture && c.color && c.index >= 0;
     });
     if (!dataCols.length) {
-      result.errors.push('未识别到数据列：请确认复制区域包含「纹饰名」列及其右侧的数量数据列（最多 10 列：夹砂红/灰/褐/黑/黑皮 + 泥质红/灰/褐/黑/黑皮）');
+      result.errors.push('未识别到数据列：请确认复制区域包含「纹饰名」列及其右侧的数量数据列（最多 14 列：夹砂红/灰/褐/黑/黑皮/白/灰皮 + 泥质红/灰/褐/黑/黑皮/白/灰皮）');
       return result;
     }
     var seen = {};   // 同批次内去重：同格只保留最后一次
