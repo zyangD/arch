@@ -24,6 +24,8 @@ public final class PageConstants {
             "/home",
             "/reset-password",
             "/excavation-list",
+            "/stratum-list",
+            "/stratum-edit",
             "/relic-list",
             "/diary-management",
             "/diary-create",

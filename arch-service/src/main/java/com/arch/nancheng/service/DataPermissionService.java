@@ -5,6 +5,7 @@ import com.arch.nancheng.common.enums.RoleEnum;
 import com.arch.nancheng.common.exception.ClientException;
 import com.arch.nancheng.domain.user.UserInfoDO;
 import com.arch.nancheng.manager.RelicInfoManager;
+import com.arch.nancheng.manager.StratumInfoManager;
 import com.arch.nancheng.manager.TrenchInfoManager;
 import com.arch.nancheng.manager.UserInfoManager;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,6 +47,9 @@ public class DataPermissionService {
 
     @Autowired
     private RelicInfoManager relicInfoManager;
+
+    @Autowired
+    private StratumInfoManager stratumInfoManager;
 
     /**
      * 计算可见用户编码集合（本人 + 全部下级）
@@ -184,6 +188,35 @@ public class DataPermissionService {
         // 审批中/终审中/已通过：仅领队可修改（角色感知）
         assertTrenchEditableByStatus(user, trenchInfoManager.getStatusByTrenchCode(trenchCode), "探方");
         checkEditable(user, trenchInfoManager.getLeaderCodeByTrenchCode(trenchCode), "探方");
+    }
+
+    /**
+     * 校验当前用户是否可编辑指定地层记录（按地层主键反查所属探方）。
+     *
+     * @param session 会话（含当前登录用户）
+     * @param dbId    地层主键
+     */
+    public void assertCanEditStratumByDbId(HttpSession session, String dbId) {
+        UserInfoDO user = currentUser(session);
+        if (user == null) {
+            throw new ClientException("未登录或会话已失效");
+        }
+        String trenchCode = stratumInfoManager.selectTrenchCodeByDbId(dbId);
+        if (trenchCode == null || trenchCode.trim().isEmpty()) {
+            throw new ClientException("地层记录不存在");
+        }
+        // 审批中/终审中/已通过：仅领队可修改（角色感知）
+        assertTrenchEditableByStatus(user, trenchInfoManager.getStatusByTrenchCode(trenchCode), "地层");
+        checkEditable(user, trenchInfoManager.getLeaderCodeByTrenchCode(trenchCode), "地层");
+    }
+
+    /** 校验当前用户是否可查看指定地层的数据（只做可见性判定，不做状态锁） */
+    public void assertCanViewStratumByDbId(HttpSession session, String dbId) {
+        String trenchCode = stratumInfoManager.selectTrenchCodeByDbId(dbId);
+        if (trenchCode == null || trenchCode.trim().isEmpty()) {
+            throw new ClientException("地层记录不存在");
+        }
+        assertCanViewTrench(session, trenchCode);
     }
 
     /**

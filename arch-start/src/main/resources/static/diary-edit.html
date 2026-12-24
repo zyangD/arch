@@ -91,7 +91,16 @@ a{text-decoration:none;color:inherit;}
     <a class="nc-brand" href="index"><span class="nc-brand-icon"><iconify-icon icon="lucide:landmark"></iconify-icon></span><span><span class="nc-brand-name">南城遗址</span><span class="nc-brand-sub">数据管理平台</span></span></a>
     <nav class="nc-nav">
       <a href="index"><iconify-icon icon="lucide:house"></iconify-icon>数据总览</a>
-      <a href="excavation-list"><iconify-icon icon="lucide:layers-3"></iconify-icon>探方数据管理</a>
+      <a href="excavation-list" class="nc-nav-menu" data-menu="excavation-list"><iconify-icon icon="lucide:layers-3"></iconify-icon>探方数据管理</a>
+      <a href="stratum-list" class="nc-nav-menu" data-menu="stratum-list"><iconify-icon icon="lucide:mountain"></iconify-icon>地层数据管理</a>
+      <script>
+      (function(){
+      var p=location.pathname.split('/').pop()||'index';
+      document.querySelectorAll('.nc-nav-menu').forEach(function(a){
+      if(a.getAttribute('data-menu')===p) a.classList.add('active');
+      });
+      })();
+      </script>
       <a href="relic-list"><iconify-icon icon="lucide:archive"></iconify-icon>遗迹数据管理</a>
       <a href="diary-management"><iconify-icon icon="lucide:notebook-pen"></iconify-icon>发掘日记管理</a>
       <a id="nav-ai" href="ai-workbench" style="display:none"><iconify-icon icon="lucide:bot"></iconify-icon>AI工作台</a>
