@@ -21,6 +21,7 @@ import com.arch.nancheng.domain.relic.RelicBrickTileRequestVO;
 import com.arch.nancheng.domain.relic.RelicBrickTileVO;
 import com.arch.nancheng.domain.user.UserInfoDO;
 import com.arch.nancheng.service.RelicInfoService;
+import com.arch.nancheng.service.RelicStatSignatureService;
 import com.arch.nancheng.service.RelicPotteryWeightService;
 import com.arch.nancheng.service.RelicPotteryCountService;
 import com.arch.nancheng.service.RelicPotteryTypeService;
@@ -111,6 +112,10 @@ public class RelicController {
 
     @Autowired
     private DataPermissionService dataPermissionService;
+
+    /** 统计表导入签名信息服务（统计人/填表时间/审核人） */
+    @Autowired
+    private RelicStatSignatureService relicStatSignatureService;
 
     /**
      * 请求级会话（Spring 注入请求作用域代理，按当前请求解析），供编辑权限守卫读取当前登录用户。
@@ -441,10 +446,13 @@ public class RelicController {
      */
     @PostMapping("/importPotteryWeightDocx")
     public String importPotteryWeightDocx(@RequestParam("relicCode") String relicCode,
-                                           @RequestParam("file") MultipartFile file) {
+                                           @RequestParam("file") MultipartFile file,
+                                           @RequestParam(value = "layerName", required = false, defaultValue = "") String layerName) {
         dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
         // 先解析：解析失败不产生附件残留
         String tsv = relicPotteryWeightService.parseDocxTable(file);
+        // 记录文档下方的统计人/填表时间/审核人，供下载统计表回填
+        relicStatSignatureService.saveFromDocx(relicCode, RelicAttachmentTypeEnum.POTTERY_WEIGHT.getCode(), layerName, file);
         // 原件存档为「陶片重量统计表」附件
         relicInfoService.replaceAttachment(relicCode, RelicAttachmentTypeEnum.POTTERY_WEIGHT.getCode(), file);
         return tsv;
@@ -585,9 +593,12 @@ public class RelicController {
      */
     @PostMapping("/importPotteryCountDocx")
     public String importPotteryCountDocx(@RequestParam("relicCode") String relicCode,
-                                          @RequestParam("file") MultipartFile file) {
+                                          @RequestParam("file") MultipartFile file,
+                                          @RequestParam(value = "layerName", required = false, defaultValue = "") String layerName) {
         dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
         String tsv = relicPotteryCountService.parseDocxTable(file);
+        // 记录文档下方的统计人/填表时间/审核人，供下载统计表回填
+        relicStatSignatureService.saveFromDocx(relicCode, RelicAttachmentTypeEnum.POTTERY_COUNT.getCode(), layerName, file);
         relicInfoService.replaceAttachment(relicCode, RelicAttachmentTypeEnum.POTTERY_COUNT.getCode(), file);
         return tsv;
     }
@@ -684,9 +695,12 @@ public class RelicController {
     /** 导入「器型统计表」Word 附件中的表格（合并单元格按 Excel 语义展开为 TSV），原件存档为 FILE_TYPE=6 */
     @PostMapping("/importPotteryTypeDocx")
     public String importPotteryTypeDocx(@RequestParam("relicCode") String relicCode,
-                                         @RequestParam("file") MultipartFile file) {
+                                         @RequestParam("file") MultipartFile file,
+                                         @RequestParam(value = "layerName", required = false, defaultValue = "") String layerName) {
         dataPermissionService.assertCanEditRelicByRelicCode(session, relicCode);
         String tsv = relicPotteryTypeService.parseDocxTable(file);
+        // 记录文档下方的统计人/填表时间/审核人，供下载统计表回填
+        relicStatSignatureService.saveFromDocx(relicCode, RelicAttachmentTypeEnum.POTTERY_TYPE_STATISTICS.getCode(), layerName, file);
         relicInfoService.replaceAttachment(relicCode, RelicAttachmentTypeEnum.POTTERY_TYPE_STATISTICS.getCode(), file);
         return tsv;
     }

@@ -145,6 +145,20 @@ public class RelicInfoManagerImpl implements RelicInfoManager {
     }
 
     /**
+     * 根据主键查询未删除的遗迹记录（供删除前取出遗迹编号以级联清理关联数据）
+     *
+     * @param dbId 遗迹主键
+     * @return 对应遗迹记录，不存在或已删除则返回 null
+     */
+    @Override
+    public RelicInfoDO selectByDbId(String dbId) {
+        if (dbId == null || dbId.trim().isEmpty()) {
+            return null;
+        }
+        return relicInfoMapper.selectByDbId(dbId.trim());
+    }
+
+    /**
      * 保存新增的遗迹信息
      * <p>将请求 VO 转换为 DO，补齐插入/更新时间与删除标志后，交由 MyBatis-Plus BaseMapper 插入落库。</p>
      *

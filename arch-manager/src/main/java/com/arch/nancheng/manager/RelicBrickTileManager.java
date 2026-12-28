@@ -19,6 +19,9 @@ public interface RelicBrickTileManager {
     /** 物理删除某遗迹某层位某类型全部数据 */
     int deleteDataByLayer(String relicCode, String layerName, Integer statType);
 
+    /** 删除遗迹时物理清空该遗迹全部砖瓦数据及行清单（跨层位、跨类型） */
+    int deleteByRelicCode(String relicCode);
+
     int deleteDataByDbId(String dbId);
 
     int deleteDataByRow(String relicCode, String layerName, Integer statType, String groupName, String rowName);

@@ -1,6 +1,8 @@
 package com.arch.nancheng.service.impl;
 
+import com.arch.nancheng.common.enums.RelicAttachmentTypeEnum;
 import com.arch.nancheng.domain.relic.PotteryPatternVO;
+import com.arch.nancheng.domain.relic.RelicStatSignatureDO;
 import com.arch.nancheng.domain.relic.RelicInfoDO;
 import com.arch.nancheng.domain.relic.RelicPotteryTypeDO;
 import com.arch.nancheng.domain.relic.RelicPotteryTypePatternVO;
@@ -12,6 +14,7 @@ import com.arch.nancheng.manager.RelicPotteryTypeManager;
 import com.arch.nancheng.manager.RelicPotteryTypePatternManager;
 import com.arch.nancheng.manager.assembles.RelicPotteryTypeManagerAssembles;
 import com.arch.nancheng.service.RelicPotteryTypeService;
+import com.arch.nancheng.service.RelicStatSignatureService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,6 +53,10 @@ public class RelicPotteryTypeServiceImpl implements RelicPotteryTypeService {
      */
     @Autowired
     private PotteryPatternManager potteryPatternManager;
+
+    /** 统计表导入签名信息服务（统计人/填表时间/审核人） */
+    @Autowired
+    private RelicStatSignatureService relicStatSignatureService;
 
     /**
      * 遗迹信息 Manager（导出 Word 时需要遗迹编号、探方号、发掘年度）
@@ -355,7 +362,7 @@ public class RelicPotteryTypeServiceImpl implements RelicPotteryTypeService {
             throw new IllegalArgumentException("遗迹不存在：" + relicCode);
         }
         PotteryTypeDocxBuilder.DocPatch patch = new PotteryTypeDocxBuilder.DocPatch();
-        fillHeaderInfo(patch, relic, recorderName, "");
+        fillHeaderInfo(patch, relic, recorderName, "", null);
         // 表格内容为空：不填充任何器形行（applyTable 遇空 patternFills 会跳过表格改写）
         return PotteryTypeDocxBuilder.build(patch);
     }
@@ -409,7 +416,8 @@ public class RelicPotteryTypeServiceImpl implements RelicPotteryTypeService {
         BigDecimal grand = BigDecimal.ZERO;
 
         PotteryTypeDocxBuilder.DocPatch patch = new PotteryTypeDocxBuilder.DocPatch();
-        fillHeaderInfo(patch, relic, recorderName, exportLayer);
+        fillHeaderInfo(patch, relic, recorderName, exportLayer,
+                RelicAttachmentTypeEnum.POTTERY_TYPE_STATISTICS.getCode());
 
         // ★★ 必须「先算完所有行的合计与总计，再统一算行百分比」。
         //   早期实现是在遍历器形的循环里边累加 grand 边算行百分比，导致每行的分母是
@@ -465,7 +473,8 @@ public class RelicPotteryTypeServiceImpl implements RelicPotteryTypeService {
      * 填充 Word 抬头信息（发掘年度、探方号、单位号、统计人、填表时间）
      * <p>模板抬头被拆成多个 run，这里按整段纯文本做正则替换后整段重写。</p>
      */
-    private void fillHeaderInfo(PotteryTypeDocxBuilder.DocPatch patch, RelicInfoDO relic, String recorderName, String layerName) {
+    private void fillHeaderInfo(PotteryTypeDocxBuilder.DocPatch patch, RelicInfoDO relic,
+                                String recorderName, String layerName, Integer fileType) {
         // 模板抬头原文：「发掘年度：2024        探方号：T6360-1      单位号：H398          」
         // 用正则把年份/探方号/单位号的值替换掉，保留原有的间隔空格
         PotteryTypeDocxBuilder.ParagraphRewrite info =
@@ -475,12 +484,28 @@ public class RelicPotteryTypeServiceImpl implements RelicPotteryTypeService {
         info.replaceRegex("单位号：\\s*\\S+", "单位号：" + formatUnitNo(relic.getRelicCode(), layerName));
         patch.paragraphRewrites.add(info);
 
+        // 优先取上传统计表文档中记录的签名信息；无记录时统计人取当前遗迹发掘者（所属探方负责人），发掘者缺失再回退当前登录人
+        RelicStatSignatureDO sig = fileType == null ? null
+                : relicStatSignatureService.get(relic.getRelicCode(), fileType, layerName);
+        String excavator = notEmpty(relic.getLeaderName())
+                ? relic.getLeaderName().trim() : nullToEmpty(recorderName);
+        String statistician = sig != null && notEmpty(sig.getStatistician())
+                ? sig.getStatistician().trim() : excavator;
+        String fillTime = sig != null && notEmpty(sig.getFillTime())
+                ? sig.getFillTime().trim() : new SimpleDateFormat("yyyy-MM-dd").format(new Date());
+        String reviewer = sig != null ? nullToEmpty(sig.getReviewer()) : "";
+
         // 模板末尾一行：「统计人：                填表时间：                   审核者：」
         PotteryTypeDocxBuilder.ParagraphRewrite tail =
                 new PotteryTypeDocxBuilder.ParagraphRewrite("统计人：");
-        tail.replaceRegex("统计人：\\s*", "统计人：" + nullToEmpty(recorderName) + "        ");
-        tail.replaceRegex("填表时间：\\s*", "填表时间：" + new SimpleDateFormat("yyyy-MM-dd").format(new Date()) + "        ");
+        tail.replaceRegex("统计人：\\s*", "统计人：" + statistician + "        ");
+        tail.replaceRegex("填表时间：\\s*", "填表时间：" + fillTime + "        ");
+        tail.replaceRegex("(审核[者人])：\\s*", "$1：" + reviewer);
         patch.paragraphRewrites.add(tail);
+    }
+
+    private boolean notEmpty(String s) {
+        return s != null && !s.trim().isEmpty();
     }
 
     /**

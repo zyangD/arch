@@ -52,4 +52,9 @@
         SELECT <include refid="Base_Column_List"/> FROM relic_brick_tile WHERE DB_ID = #{dbId}
     </select>
 
+    <!-- 删除遗迹时整遗迹清空砖瓦单元格数据（物理删除） -->
+    <delete id="deleteByRelicCode">
+        DELETE FROM relic_brick_tile WHERE RELIC_CODE = #{relicCode}
+    </delete>
+
 </mapper>

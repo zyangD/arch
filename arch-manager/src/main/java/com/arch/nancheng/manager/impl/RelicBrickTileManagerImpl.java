@@ -78,6 +78,16 @@ public class RelicBrickTileManagerImpl implements RelicBrickTileManager {
     }
 
     @Override
+    public int deleteByRelicCode(String relicCode) {
+        if (relicCode == null || relicCode.trim().isEmpty()) {
+            return 0;
+        }
+        String code = relicCode.trim();
+        // ★ 物理删除：唯一索引不含 DELETE_FLAG，逻辑删除会占用唯一键
+        return mapper.deleteByRelicCode(code) + rowMapper.deleteByRelicCode(code);
+    }
+
+    @Override
     public int deleteDataByDbId(String dbId) {
         return mapper.deleteById(dbId);
     }

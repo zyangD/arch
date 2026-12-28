@@ -24,4 +24,7 @@ public interface RelicBrickTileRowMapper extends BaseMapper<RelicBrickTileRowDO>
     int deleteByRow(@Param("relicCode") String relicCode, @Param("layerName") String layerName,
                     @Param("statType") Integer statType, @Param("groupName") String groupName,
                     @Param("rowName") String rowName);
+
+    /** 删除遗迹时物理清空该遗迹全部砖瓦行清单 */
+    int deleteByRelicCode(@Param("relicCode") String relicCode);
 }

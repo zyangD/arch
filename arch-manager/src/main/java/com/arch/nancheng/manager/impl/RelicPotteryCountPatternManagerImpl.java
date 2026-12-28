@@ -95,6 +95,14 @@ public class RelicPotteryCountPatternManagerImpl implements RelicPotteryCountPat
         return relicPotteryPieceCountPatternMapper.deleteById(exist.getDbId());
     }
 
+    @Override
+    public int deleteByRelicCode(String relicCode) {
+        if (relicCode == null || relicCode.trim().isEmpty()) {
+            return 0;
+        }
+        return relicPotteryPieceCountPatternMapper.deleteByRelicCode(relicCode.trim());
+    }
+
     /**
      * DO → VO
      */

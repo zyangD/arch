@@ -30,4 +30,7 @@ public interface RelicBrickTileMapper extends BaseMapper<RelicBrickTileDO> {
 
     /** 按记录主键反查遗迹编号（权限校验用） */
     RelicBrickTileDO selectByIdIncludeDeleted(@Param("dbId") String dbId);
+
+    /** 删除遗迹时物理清空该遗迹全部砖瓦单元格数据 */
+    int deleteByRelicCode(@Param("relicCode") String relicCode);
 }

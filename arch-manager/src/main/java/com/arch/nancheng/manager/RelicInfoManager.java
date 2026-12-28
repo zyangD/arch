@@ -80,6 +80,14 @@ public interface RelicInfoManager {
     RelicInfoDO selectByRelicCode(String relicCode);
 
     /**
+     * 根据主键查询未删除的遗迹记录（供删除前取出遗迹编号以级联清理关联数据）
+     *
+     * @param dbId 遗迹主键
+     * @return 对应遗迹记录，不存在或已删除则返回 null
+     */
+    RelicInfoDO selectByDbId(String dbId);
+
+    /**
      * 保存新增的遗迹信息
      * <p>将请求 VO 转换为 DO，补齐主键、时间与删除标志后落库。</p>
      *

@@ -95,6 +95,14 @@ public class RelicPotteryWeightPatternManagerImpl implements RelicPotteryWeightP
         return relicPotteryWeightPatternMapper.deleteById(exist.getDbId());
     }
 
+    @Override
+    public int deleteByRelicCode(String relicCode) {
+        if (relicCode == null || relicCode.trim().isEmpty()) {
+            return 0;
+        }
+        return relicPotteryWeightPatternMapper.deleteByRelicCode(relicCode.trim());
+    }
+
     /**
      * DO → VO
      */

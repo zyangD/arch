@@ -32,4 +32,7 @@ public interface RelicPotteryWeightPatternMapper extends BaseMapper<RelicPottery
     int deleteByRelicCodeAndLayer(@Param("relicCode") String relicCode,
                                   @Param("layerName") String layerName);
 
+    /** 删除遗迹时物理清空该遗迹全部纹饰行清单（跨层位） */
+    int deleteByRelicCode(@Param("relicCode") String relicCode);
+
 }

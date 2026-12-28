@@ -40,4 +40,9 @@
           AND GROUP_NAME = #{groupName} AND ROW_NAME = #{rowName}
     </delete>
 
+    <!-- 删除遗迹时整遗迹清空砖瓦行清单（物理删除） -->
+    <delete id="deleteByRelicCode">
+        DELETE FROM relic_brick_tile_row WHERE RELIC_CODE = #{relicCode}
+    </delete>
+
 </mapper>

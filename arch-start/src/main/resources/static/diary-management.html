@@ -91,9 +91,12 @@ a{text-decoration:none;color:inherit;}
 #diary-entry-modal .nc-modal-grid{gap:16px 18px;}
 #diary-entry-modal .nc-modal-textarea{min-height:230px;line-height:1.7;}
 #diary-entry-modal .nc-field-error{border-color:var(--c-danger);background:#fff8f6;}
-/* 编辑日记弹窗：与录入弹窗保持一致风格 */
+/* 编辑日记弹窗：模块与查看日记一致，8 个模块两列排布，超高时弹窗内部滚动 */
 #diary-edit-modal form{padding:22px 26px 10px;}
-#diary-edit-modal .nc-modal-textarea{min-height:230px;line-height:1.7;}
+#diary-edit-modal{max-height:76vh;overflow-y:auto;}
+#diary-edit-modal .nc-modal-grid{grid-template-columns:repeat(2,1fr);gap:14px 18px;}
+#diary-edit-modal .nc-modal-textarea{min-height:84px;line-height:1.6;}
+#diary-edit-modal .nc-modal-section{font-size:13px;font-weight:700;color:var(--c-side);margin:18px 0 8px;padding-left:9px;border-left:3px solid var(--c-accent2);}
 #diary-edit-modal .nc-field-error{border-color:var(--c-danger);background:#fff8f6;}
 body .layui-layer{border-radius:12px;overflow:hidden;}
 body .layui-layer-title{background:var(--c-card-dark);color:var(--c-text);font-weight:700;border-bottom:1px solid var(--c-border);}
@@ -162,12 +165,22 @@ body .layui-layer-btn .layui-layer-btn1{background:#fff;border-color:#c7ae86;col
   </form>
 </div>
 <div id="diary-edit-modal" style="display:none;">
-  <form id="diary-edit-form" style="padding:18px 22px 8px;">
-    <p style="font-size:12px;color:var(--c-muted);margin:0 0 12px;">修改日记的日期与内容（保存后即时生效）</p>
+  <form id="diary-edit-form" style="padding:18px 22px 8px;" onsubmit="return false;">
+    <p style="font-size:12px;color:var(--c-muted);margin:0 0 12px;">修改日记的日期、天气与各模块内容（模块与查看日记一致，保存后即时生效）</p>
     <div class="nc-modal-grid">
       <div><label class="nc-modal-label">日记日期<span class="req">*</span></label><input class="nc-modal-input" name="date" type="date" required></div>
       <div><label class="nc-modal-label">天气<span class="req">*</span></label><select class="nc-modal-input" name="weather"><option value="">请选择天气</option><option>晴</option><option>多云</option><option>阴</option><option>小雨</option><option>中雨</option><option>大雨</option><option>雷阵雨</option><option>雪</option><option>雾</option><option>霾</option><option>沙尘</option><option>其他</option></select></div>
-      <div class="full"><label class="nc-modal-label">日记内容<span class="req">*</span></label><textarea class="nc-modal-textarea" name="text" maxlength="1000" placeholder="请输入今日现场记录，约 1000 字以内" required></textarea></div>
+    </div>
+    <div class="nc-modal-section">工作记录</div>
+    <div class="nc-modal-grid">
+      <div><label class="nc-modal-label">探方发掘进度</label><textarea class="nc-modal-textarea" name="excavationProgress" placeholder="记录各探方当日发掘推进情况"></textarea></div>
+      <div><label class="nc-modal-label">层位关系及现象分析</label><textarea class="nc-modal-textarea" name="stratigraphyAnalysis" placeholder="记录层位关系、遗迹现象及初步判断"></textarea></div>
+      <div><label class="nc-modal-label">遗迹清理情况</label><textarea class="nc-modal-textarea" name="relicClearance" placeholder="记录遗迹清理范围、方法与结果"></textarea></div>
+      <div><label class="nc-modal-label">样品采集情况</label><textarea class="nc-modal-textarea" name="sampleCollection" placeholder="记录采集样品编号、位置与数量"></textarea></div>
+      <div><label class="nc-modal-label">记录完成情况</label><textarea class="nc-modal-textarea" name="recordCompletion" placeholder="记录绘图、拍照、文字等资料完成情况"></textarea></div>
+      <div><label class="nc-modal-label">用工状况</label><textarea class="nc-modal-textarea" name="laborStatus" placeholder="记录当日人员分工与用工情况"></textarea></div>
+      <div class="full"><label class="nc-modal-label">室内整理</label><textarea class="nc-modal-textarea" name="indoorSorting" placeholder="记录室内整理情况，如资料整理、器物修复、标本登记等"></textarea></div>
+      <div class="full"><label class="nc-modal-label">其他说明</label><textarea class="nc-modal-textarea" name="otherRemarks" placeholder="其他需要补充说明的事项"></textarea></div>
     </div>
     <div class="nc-modal-actions"><button type="button" class="nc-btn nc-btn-default" onclick="layer.closeAll()">取 消</button><button type="button" class="nc-btn nc-btn-primary" onclick="submitDiaryEdit()">保存修改</button></div>
   </form>
@@ -177,6 +190,8 @@ body .layui-layer-btn .layui-layer-btn1{background:#fff;border-color:#c7ae86;col
 const diarySeed=[{date:'2026-09-03',author:'陈思远',type:'leader',unit:'领队',text:'今日完成三号发掘区北侧清理，复核夯土基址边界并安排明日测绘。现场记录已交由资料员整理。'},{date:'2026-09-02',author:'陈思远',type:'leader',unit:'领队',text:'组织全队进行发掘进度复盘，明确各探方记录规范，下午完成现场安全巡查。'},{date:'2026-09-03',author:'李雪',type:'square',unit:'T03',text:'清理三号发掘区东壁，发现细碎陶片若干，已完成编号和绘图。'},{date:'2026-09-01',author:'李雪',type:'square',unit:'T03',text:'完成T03探方第五层土清理，土色和土质变化已在剖面图中标注。'},{date:'2026-09-02',author:'王晨',type:'square',unit:'T05',text:'五号发掘区清理至第二层，发现灰坑边界，已请负责人现场确认。'}];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* 日记模块定义（字段名 + 显示名）：查看、编辑共用，顺序与后端 8 个模块列一致 */
+const DIARY_MODULES=[['excavationProgress','探方发掘进度'],['stratigraphyAnalysis','层位关系及现象分析'],['relicClearance','遗迹清理情况'],['sampleCollection','样品采集情况'],['recordCompletion','记录完成情况'],['laborStatus','用工状况'],['indoorSorting','室内整理'],['otherRemarks','其他说明']];
 let laypage,layer;
 let diaryRows=(function(){try{const stored=JSON.parse(localStorage.getItem('nanchenDiaries')||'null');if(Array.isArray(stored))return stored;if(stored&&Array.isArray(stored.diaries))return stored.diaries;return diarySeed.slice()}catch(e){return diarySeed.slice()}})();
 diaryRows=diaryRows.filter(e=>e&&typeof e==='object').map(e=>e.type==='leader'||e.unit==='领队'?Object.assign({},e,{type:'leader',unit:'领队'}):e);
@@ -298,7 +313,7 @@ function openDiaryDetail(idx){
     const date=v.diaryDate||e.diaryDate||e.date||'未填写日期';
     const unit=v.userCode||e.userCode||e.unit||'';
     const weather=v.weather||e.weather||'';
-    const mods=[['探方发掘进度',v.excavationProgress],['层位关系及现象分析',v.stratigraphyAnalysis],['遗迹清理情况',v.relicClearance],['样品采集情况',v.sampleCollection],['记录完成情况',v.recordCompletion],['用工状况',v.laborStatus],['室内整理',v.indoorSorting],['其他说明',v.otherRemarks]];
+    const mods=DIARY_MODULES.map(function(m){return [m[1],v[m[0]]];});
     let body='<div style="padding:24px;"><div style="font-size:12px;color:#a16d2f;margin-bottom:10px;">'+esc(author)+(unit?' · '+esc(unit):'')+(weather?' · '+esc(weather):'')+'</div>';
     let hasMod=false;
     mods.forEach(function(m){if(m[1]&&String(m[1]).trim()){hasMod=true;body+='<div style="margin-bottom:12px;"><div style="font-size:13px;font-weight:700;color:var(--c-side);margin-bottom:4px;">'+esc(m[0])+'</div><div style="background:#f1e7d3;padding:12px 14px;border-radius:8px;font-size:13px;color:#5c4028;line-height:1.7;white-space:pre-wrap;">'+esc(m[1])+'</div></div>';}});
@@ -314,36 +329,75 @@ function openDiaryDetail(idx){
     .then(function(res){open(res&&res.code==='00000'&&res.data?res.data:e);})
     .catch(function(){open(e);});
 }
-/* 打开编辑日记弹窗：按索引取出日记原内容，预填日期与正文 */
+/* 按 8 个模块预填编辑表单（数据来源与查看日记详情一致） */
 let currentEditDbId='';
+function fillDiaryEditForm(v){
+  const f=$('diary-edit-form');
+  f.reset();
+  f.elements.date.value=String(v.diaryDate||'').slice(0,10);
+  f.elements.weather.value=v.weather||'';
+  f.elements.date.classList.remove('nc-field-error');
+  f.elements.weather.classList.remove('nc-field-error');
+  DIARY_MODULES.forEach(function(m){
+    const el=f.elements[m[0]];
+    el.value=v[m[0]]||'';
+    el.classList.remove('nc-field-error');
+  });
+}
+/* 详情接口不可用时的兜底：把列表里的拼接摘要按「模块名：」前缀还原为各模块 */
+function parseDiaryModulesFromContent(text){
+  const out={};DIARY_MODULES.forEach(function(m){out[m[0]]='';});
+  const names=DIARY_MODULES.map(function(m){return m[1];}).join('|');
+  const parts=String(text||'').split(new RegExp('\\n(?=(?:'+names+')：)'));
+  const unmatched=[];
+  parts.forEach(function(p){
+    if(!p)return;
+    let hit=false;
+    for(let i=0;i<DIARY_MODULES.length;i++){
+      const m=DIARY_MODULES[i],prefix=m[1]+'：';
+      if(p.indexOf(prefix)===0){out[m[0]]=p.slice(prefix.length);hit=true;break;}
+    }
+    if(!hit)unmatched.push(p);
+  });
+  if(unmatched.length){out.otherRemarks=(out.otherRemarks?out.otherRemarks+'\n':'')+unmatched.join('\n');}
+  return out;
+}
+/* 打开编辑日记弹窗：按 dbId 拉取详情，模块与查看日记对话框一致 */
 function openDiaryEdit(idx){
   const e=currentDiaryEntries[idx];
   if(!e||!e.dbId){ layer.msg('日记信息缺失，无法编辑',{icon:2}); return; }
   currentEditDbId=e.dbId;
-  const f=$('diary-edit-form');
-  f.reset();
-  f.elements.date.value=(e.diaryDate||'').slice(0,10);
-  f.elements.weather.value=(e.weather||'');
-  f.elements.text.value=e.content||'';
-  f.elements.text.classList.remove('nc-field-error');
-  layer.open({type:1,title:'编辑日记',area:['760px','auto'],shade:.5,content:layui.$($('diary-edit-modal'))});
+  const loading=layer.load(1,{shade:0.2});
+  function open(v){
+    layer.close(loading);
+    fillDiaryEditForm(v);
+    layer.open({type:1,title:'编辑日记',area:['860px','auto'],shade:.5,content:layui.$($('diary-edit-modal'))});
+  }
+  function fallback(){return Object.assign({},e,parseDiaryModulesFromContent(e.content||e.text));}
+  fetch('/ncyz/diary/detail?dbId='+encodeURIComponent(e.dbId),{credentials:'include'})
+    .then(function(r){return r.json();})
+    .then(function(res){open(res&&res.code==='00000'&&res.data?res.data:fallback());})
+    .catch(function(){open(fallback());});
 }
-/* 提交日记编辑：调用后端 /diary/updateDiary，保存后刷新当前用户日记列表 */
+/* 提交日记编辑：按 8 个模块提交，后端同步更新模块列与兼容摘要 */
 function submitDiaryEdit(){
   const f=$('diary-edit-form');
   const fd=new FormData(f);
   const dbId=currentEditDbId||String(fd.get('dbId')||'');
-  const date=String(fd.get('date')||'');
-  const text=String(fd.get('text')??'');
-  const weather=String(fd.get('weather')||'');
-  const textarea=f.elements.text;
+  const payload={dbId:dbId,diaryDate:String(fd.get('date')||''),weather:String(fd.get('weather')||'')};
+  DIARY_MODULES.forEach(function(m){payload[m[0]]=String(fd.get(m[0])??'');});
   const weatherSel=f.elements.weather;
   if(!dbId){ layer.msg('日记信息缺失，无法编辑',{icon:2}); return; }
-  if(!weather){ weatherSel.classList.add('nc-field-error'); layer.msg('请选择天气',{icon:2,anim:6}); weatherSel.focus(); return; }
+  if(!payload.diaryDate){ f.elements.date.classList.add('nc-field-error'); layer.msg('请选择日记日期',{icon:2,anim:6}); f.elements.date.focus(); return; }
+  f.elements.date.classList.remove('nc-field-error');
+  if(!payload.weather){ weatherSel.classList.add('nc-field-error'); layer.msg('请选择天气',{icon:2,anim:6}); weatherSel.focus(); return; }
   weatherSel.classList.remove('nc-field-error');
-  if(!text.trim()){ textarea.classList.add('nc-field-error'); layer.msg('请输入日记内容',{icon:2,anim:6}); textarea.focus(); return; }
-  textarea.classList.remove('nc-field-error');
-  fetch('/ncyz/diary/updateDiary',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dbId:dbId,diaryDate:date,content:text,weather:weather})})
+  DIARY_MODULES.forEach(function(m){f.elements[m[0]].classList.remove('nc-field-error');});
+  const first=f.elements[DIARY_MODULES[0][0]];
+  if(!DIARY_MODULES.some(function(m){return payload[m[0]].trim();})){
+    first.classList.add('nc-field-error'); layer.msg('请至少填写一个模块内容',{icon:2,anim:6}); first.focus(); return;
+  }
+  fetch('/ncyz/diary/updateDiary',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
     .then(function(r){return r.json();})
     .then(function(res){
       if(res&&(res.code==='00000'||res.code==='OK')){

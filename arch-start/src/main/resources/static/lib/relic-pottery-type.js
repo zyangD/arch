@@ -907,6 +907,7 @@
       if (!prepareImportMode()) return;
       var fd = new FormData();
       fd.append('relicCode', state.relicCode);
+      fd.append('layerName', state.layerName || '');
       fd.append('file', file);
       var errBox = q('pt-import-errors');
       if (errBox) {

@@ -133,11 +133,18 @@
     </select>
 
     <!-- 根据遗迹编号查询未删除的遗迹记录（新增/修改前唯一性校验） -->
+    <!-- 按遗迹编号查询未删除记录，LEFT JOIN 探方取出工作区域与负责人（发掘者） -->
     <select id="selectByRelicCode" resultMap="BaseResultMap">
-        SELECT <include refid="Base_Column_List"/>
-        FROM relic_info
-        WHERE RELIC_CODE = #{relicCode}
-          AND DELETE_FLAG = 0
+        SELECT r.DB_ID, r.RELIC_CODE, r.TRENCH_CODE, r.RELIC_NAME, r.ERA, r.YEAR, r.PLANE_SHAPE, r.PROFILE_SHAPE,
+               r.OPEN_LAYER, r.DISTURB_SITUATION, r.EXCAV_METHOD, r.ACCUM_FEATURE, r.RELIC_RELATION,
+               r.CREATE_TIME, r.UPDATE_TIME, r.STATUS, r.DELETE_FLAG,
+               t.AREA_CODE,
+               t.LEADER_NAME,
+               t.LEADER_CODE
+        FROM relic_info r
+        LEFT JOIN trench_info t ON r.TRENCH_CODE = t.TRENCH_CODE AND t.DELETE_FLAG = 0
+        WHERE r.RELIC_CODE = #{relicCode}
+          AND r.DELETE_FLAG = 0
         LIMIT 1
     </select>
 

@@ -203,30 +203,7 @@ public class DiaryInfoServiceImpl implements DiaryInfoService {
             throw new IllegalArgumentException("日记日期不能为空");
         }
 
-        String[][] modules = {
-                {"探方发掘进度", requestVO.getExcavationProgress()},
-                {"层位关系及现象分析", requestVO.getStratigraphyAnalysis()},
-                {"遗迹清理情况", requestVO.getRelicClearance()},
-                {"样品采集情况", requestVO.getSampleCollection()},
-                {"记录完成情况", requestVO.getRecordCompletion()},
-                {"用工状况", requestVO.getLaborStatus()},
-                {"室内整理", requestVO.getIndoorSorting()},
-                {"其他说明", requestVO.getOtherRemarks()}
-        };
-        StringBuilder digest = new StringBuilder();
-        for (String[] module : modules) {
-            if (module[1] != null && !module[1].trim().isEmpty()) {
-                if (digest.length() > 0) {
-                    digest.append('\n');
-                }
-                digest.append(module[0]).append("：").append(module[1].trim());
-            }
-        }
-        if (digest.length() == 0) {
-            throw new IllegalArgumentException("请至少填写一个模块内容");
-        }
-        String content = digest.toString();
-        requestVO.setContent(content.length() > 1000 ? content.substring(0, 1000) : content);
+        requestVO.setContent(buildDiaryModuleDigest(requestVO));
 
         // 本次已成功落盘的图片文件名；任一环节失败时补偿删除，避免留下孤儿文件
         List<String> storedNames = new ArrayList<>();
@@ -338,10 +315,11 @@ public class DiaryInfoServiceImpl implements DiaryInfoService {
 
     /**
      * 编辑（更新）发掘日记
-     * <p>校验主键与内容后，查询已有日记以保留归属与创建时间；按权限仅允许本人或领队编辑，
-     * 再更新日记日期与内容并置更新时间，交由 manager 层落库。</p>
+     * <p>校验主键后查询已有日记以保留归属与创建时间，按权限仅允许编辑「本人 + 全部下级」的日记。
+     * 新版编辑弹窗按 8 个模块提交（与查看日记详情一致）：同步更新 8 个模块列，并重建 DIARY_CONTENT
+     * 兼容摘要；旧版只传 content 的请求仍走原有兼容逻辑。</p>
      *
-     * @param requestVO  日记更新请求（dbId 必填，diaryDate/content 为待更新字段）
+     * @param requestVO  日记更新请求（dbId 必填，8 个模块字段或 content 二选一）
      * @param currentUser 当前登录用户（用于数据隔离权限校验）
      */
     @Override
@@ -351,12 +329,6 @@ public class DiaryInfoServiceImpl implements DiaryInfoService {
         }
         if (requestVO.getDbId() == null || requestVO.getDbId().trim().isEmpty()) {
             throw new IllegalArgumentException("日记主键不能为空");
-        }
-        if (requestVO.getContent() == null || requestVO.getContent().trim().isEmpty()) {
-            throw new IllegalArgumentException("日记内容不能为空");
-        }
-        if (requestVO.getContent().length() > 1000) {
-            throw new IllegalArgumentException("日记内容不能超过 1000 字");
         }
         // 1. 查询已有日记，保留归属与创建时间
         DiaryInfoDO existing = diaryInfoManager.selectDiaryById(requestVO.getDbId().trim());
@@ -368,14 +340,93 @@ public class DiaryInfoServiceImpl implements DiaryInfoService {
         if (!visibleCodes.contains(existing.getUserCode())) {
             throw new IllegalArgumentException("无权编辑他人日记");
         }
-        // 3. 仅更新日期与内容，保留归属与创建时间
+        // 3. 模块编辑模式：回填未提交的模块为库中原值，重建摘要并同步 8 个模块列
+        boolean moduleMode = hasDiaryModuleFields(requestVO);
+        String content;
+        if (moduleMode) {
+            fillMissingModulesFrom(requestVO, existing);
+            content = buildDiaryModuleDigest(requestVO);
+            existing.setExcavationProgress(requestVO.getExcavationProgress());
+            existing.setStratigraphyAnalysis(requestVO.getStratigraphyAnalysis());
+            existing.setRelicClearance(requestVO.getRelicClearance());
+            existing.setSampleCollection(requestVO.getSampleCollection());
+            existing.setRecordCompletion(requestVO.getRecordCompletion());
+            existing.setLaborStatus(requestVO.getLaborStatus());
+            existing.setIndoorSorting(requestVO.getIndoorSorting());
+            existing.setOtherRemarks(requestVO.getOtherRemarks());
+        } else {
+            // 兼容旧版：仅更新整段正文
+            content = requestVO.getContent();
+            if (content == null || content.trim().isEmpty()) {
+                throw new IllegalArgumentException("日记内容不能为空");
+            }
+            if (content.length() > 1000) {
+                throw new IllegalArgumentException("日记内容不能超过 1000 字");
+            }
+        }
+        // 4. 更新日期、天气、内容与更新时间，保留归属与创建时间
         if (requestVO.getDiaryDate() != null && !requestVO.getDiaryDate().trim().isEmpty()) {
             existing.setDiaryDate(java.sql.Date.valueOf(requestVO.getDiaryDate().trim()));
         }
-        existing.setContent(requestVO.getContent());
+        existing.setContent(content);
         existing.setWeather(requestVO.getWeather());
         existing.setUpdateTime(new java.util.Date());
         diaryInfoManager.updateDiaryInfo(existing);
+    }
+
+    /**
+     * 拼接 8 个模块为 DIARY_CONTENT 兼容摘要（最长 1000 字），供新增页与编辑弹窗共用。
+     * <p>顺序与名称须与查看/编辑弹窗的模块定义保持一致。</p>
+     */
+    private String buildDiaryModuleDigest(DiaryInfoRequestVO requestVO) {
+        String[][] modules = {
+                {"探方发掘进度", requestVO.getExcavationProgress()},
+                {"层位关系及现象分析", requestVO.getStratigraphyAnalysis()},
+                {"遗迹清理情况", requestVO.getRelicClearance()},
+                {"样品采集情况", requestVO.getSampleCollection()},
+                {"记录完成情况", requestVO.getRecordCompletion()},
+                {"用工状况", requestVO.getLaborStatus()},
+                {"室内整理", requestVO.getIndoorSorting()},
+                {"其他说明", requestVO.getOtherRemarks()}
+        };
+        StringBuilder digest = new StringBuilder();
+        for (String[] module : modules) {
+            if (module[1] != null && !module[1].trim().isEmpty()) {
+                if (digest.length() > 0) {
+                    digest.append('\n');
+                }
+                digest.append(module[0]).append("：").append(module[1].trim());
+            }
+        }
+        if (digest.length() == 0) {
+            throw new IllegalArgumentException("请至少填写一个模块内容");
+        }
+        String content = digest.toString();
+        return content.length() > 1000 ? content.substring(0, 1000) : content;
+    }
+
+    /** 请求中是否带有 8 个模块字段（任一非 null 即为模块化编辑，空串表示清空该模块） */
+    private boolean hasDiaryModuleFields(DiaryInfoRequestVO requestVO) {
+        return requestVO.getExcavationProgress() != null
+                || requestVO.getStratigraphyAnalysis() != null
+                || requestVO.getRelicClearance() != null
+                || requestVO.getSampleCollection() != null
+                || requestVO.getRecordCompletion() != null
+                || requestVO.getLaborStatus() != null
+                || requestVO.getIndoorSorting() != null
+                || requestVO.getOtherRemarks() != null;
+    }
+
+    /** 部分提交的模块字段回填为库中原值，保证摘要与各模块列一致；空串仍表示清空 */
+    private void fillMissingModulesFrom(DiaryInfoRequestVO requestVO, DiaryInfoDO existing) {
+        if (requestVO.getExcavationProgress() == null) requestVO.setExcavationProgress(existing.getExcavationProgress() == null ? "" : existing.getExcavationProgress());
+        if (requestVO.getStratigraphyAnalysis() == null) requestVO.setStratigraphyAnalysis(existing.getStratigraphyAnalysis() == null ? "" : existing.getStratigraphyAnalysis());
+        if (requestVO.getRelicClearance() == null) requestVO.setRelicClearance(existing.getRelicClearance() == null ? "" : existing.getRelicClearance());
+        if (requestVO.getSampleCollection() == null) requestVO.setSampleCollection(existing.getSampleCollection() == null ? "" : existing.getSampleCollection());
+        if (requestVO.getRecordCompletion() == null) requestVO.setRecordCompletion(existing.getRecordCompletion() == null ? "" : existing.getRecordCompletion());
+        if (requestVO.getLaborStatus() == null) requestVO.setLaborStatus(existing.getLaborStatus() == null ? "" : existing.getLaborStatus());
+        if (requestVO.getIndoorSorting() == null) requestVO.setIndoorSorting(existing.getIndoorSorting() == null ? "" : existing.getIndoorSorting());
+        if (requestVO.getOtherRemarks() == null) requestVO.setOtherRemarks(existing.getOtherRemarks() == null ? "" : existing.getOtherRemarks());
     }
 
     /**

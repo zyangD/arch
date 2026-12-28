@@ -41,4 +41,7 @@ public interface RelicPotteryWeightPatternManager {
      */
     int deletePattern(String relicCode, String layerName, String patternName);
 
+    /** 删除遗迹时物理清空该遗迹全部纹饰行清单（跨层位） */
+    int deleteByRelicCode(String relicCode);
+
 }

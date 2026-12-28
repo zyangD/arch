@@ -8,7 +8,18 @@ import com.arch.nancheng.domain.relic.RelicInfoRequestVO;
 import com.arch.nancheng.domain.relic.RelicInfoVO;
 import com.arch.nancheng.common.enums.RelicAttachmentTypeEnum;
 import com.arch.nancheng.common.enums.RelicPhotoPhaseEnum;
+import com.arch.nancheng.manager.RelicArtifactCardManager;
+import com.arch.nancheng.manager.RelicArtifactManager;
+import com.arch.nancheng.manager.RelicBoneAppraisalManager;
+import com.arch.nancheng.manager.RelicBrickTileManager;
 import com.arch.nancheng.manager.RelicInfoManager;
+import com.arch.nancheng.manager.RelicStatSignatureManager;
+import com.arch.nancheng.manager.RelicPotteryCountManager;
+import com.arch.nancheng.manager.RelicPotteryCountPatternManager;
+import com.arch.nancheng.manager.RelicPotteryTypeManager;
+import com.arch.nancheng.manager.RelicPotteryTypePatternManager;
+import com.arch.nancheng.manager.RelicPotteryWeightManager;
+import com.arch.nancheng.manager.RelicPotteryWeightPatternManager;
 import com.arch.nancheng.service.RelicInfoService;
 import com.arch.nancheng.service.UserInfoService;
 import com.arch.nancheng.service.RelicArtifactCardService;
@@ -20,6 +31,7 @@ import com.arch.nancheng.service.RelicPotteryWeightService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpSession;
@@ -71,6 +83,19 @@ public class RelicInfoServiceImpl implements RelicInfoService {
     private RelicBoneAppraisalService relicBoneAppraisalService;
     @Autowired
     private RelicArtifactCardService relicArtifactCardService;
+
+    /* 删除遗迹时需按 RELIC_CODE 一并清理的统计表/清单表 Manager */
+    @Autowired private RelicPotteryWeightManager relicPotteryWeightManager;
+    @Autowired private RelicPotteryWeightPatternManager relicPotteryWeightPatternManager;
+    @Autowired private RelicPotteryCountManager relicPotteryCountManager;
+    @Autowired private RelicPotteryCountPatternManager relicPotteryCountPatternManager;
+    @Autowired private RelicPotteryTypeManager relicPotteryTypeManager;
+    @Autowired private RelicPotteryTypePatternManager relicPotteryTypePatternManager;
+    @Autowired private RelicBrickTileManager relicBrickTileManager;
+    @Autowired private RelicArtifactManager relicArtifactManager;
+    @Autowired private RelicArtifactCardManager relicArtifactCardManager;
+    @Autowired private RelicBoneAppraisalManager relicBoneAppraisalManager;
+    @Autowired private RelicStatSignatureManager relicStatSignatureManager;
 
     /**
      * 分页查询所有遗迹数据
@@ -266,7 +291,8 @@ public class RelicInfoServiceImpl implements RelicInfoService {
         if (requestVO.getYear() != null && (requestVO.getYear() < 1900 || requestVO.getYear() > 2100)) {
             throw new IllegalArgumentException("年度必须在 1900~2100 之间");
         }
-        // 编号唯一性校验（对应 uk_relic_code 唯一键，提前给出友好提示）
+        // 编号唯一性校验：仅校验未删除记录（selectByRelicCode 带 DELETE_FLAG = 0）；
+        // 已逻辑删除的同编码遗迹允许重新新增，数据库侧 uk_relic_code 已降级为普通索引 idx_relic_code
         RelicInfoDO existed = relicInfoManager.selectByRelicCode(requestVO.getRelicCode().trim());
         if (existed != null) {
             throw new IllegalArgumentException("遗迹编号重复：" + requestVO.getRelicCode());
@@ -307,17 +333,48 @@ public class RelicInfoServiceImpl implements RelicInfoService {
     }
 
     /**
-     * 逻辑删除遗迹信息
-     * <p>校验主键非空后，交由 manager 层按主键逻辑删除（删除标志置 1，数据保留便于审计恢复）。</p>
+     * 删除遗迹信息：主表逻辑删除，同时清理同遗迹编号的全部附件与统计表/清单表数据
+     * <p>① 附件记录按单件删除口径处理（磁盘文件重命名加「已删除」标记 + 数据库记录逻辑删除），
+     * 便于追溯；② 全部统计表、行清单表与登记表按 RELIC_CODE 物理删除，避免同编码遗迹重建时
+     * 撞上不含 DELETE_FLAG 的业务唯一索引；③ 遗迹主表逻辑删除（DELETE_FLAG=1），保留审计数据。</p>
      *
      * @param dbId 遗迹主键
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void deleteRelicInfo(String dbId) {
         if (dbId == null || dbId.trim().isEmpty()) {
             throw new IllegalArgumentException("遗迹主键不能为空");
         }
-        relicInfoManager.deleteRelicInfo(dbId.trim());
+        String id = dbId.trim();
+        // 1. 主表逻辑删除前先取出遗迹编号（仅命中未删除记录）
+        RelicInfoDO relic = relicInfoManager.selectByDbId(id);
+        String relicCode = relic != null ? relic.getRelicCode() : null;
+        if (relicCode != null && !relicCode.trim().isEmpty()) {
+            String code = relicCode.trim();
+            // 2. 关联附件：磁盘文件重命名标记删除 + 附件记录逻辑删除
+            for (RelicAttachmentDO attachment : relicInfoManager.selectAttachmentsByRelicCode(code)) {
+                if (attachment == null) {
+                    continue;
+                }
+                renameDeletedFile(attachment.getFileUrl());
+                relicInfoManager.deleteRelicAttachment(attachment.getDbId());
+            }
+            // 3. 统计表 / 行清单表 / 登记表：按遗迹编号物理清空（跨层位）
+            relicPotteryWeightManager.deleteByRelicCode(code);
+            relicPotteryWeightPatternManager.deleteByRelicCode(code);
+            relicPotteryCountManager.deleteByRelicCode(code);
+            relicPotteryCountPatternManager.deleteByRelicCode(code);
+            relicPotteryTypeManager.deleteByRelicCode(code);
+            relicPotteryTypePatternManager.deleteByRelicCode(code);
+            relicBrickTileManager.deleteByRelicCode(code);
+            relicArtifactManager.deleteByRelicCode(code);
+            relicArtifactCardManager.deleteByRelicCode(code);
+            relicBoneAppraisalManager.deleteByRelicCode(code);
+            relicStatSignatureManager.deleteByRelicCode(code);
+        }
+        // 4. 遗迹主表逻辑删除
+        relicInfoManager.deleteRelicInfo(id);
     }
 
     /**
