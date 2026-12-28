@@ -80,6 +80,10 @@ public class DiaryInfoDO implements Serializable {
     @TableField("OTHER_REMARKS")
     private String otherRemarks;
 
+    /** 室内整理 */
+    @TableField("INDOOR_SORTING")
+    private String indoorSorting;
+
     /** 图片附件1存储文件名 */
     @TableField("IMAGE_1")
     private String image1;

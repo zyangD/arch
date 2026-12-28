@@ -55,6 +55,9 @@ public class DiaryInfoVO implements Serializable {
     /** 其他说明 */
     private String otherRemarks;
 
+    /** 室内整理 */
+    private String indoorSorting;
+
     /** 图片附件1存储文件名 */
     private String image1;
 

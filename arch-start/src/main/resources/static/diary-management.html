@@ -298,7 +298,7 @@ function openDiaryDetail(idx){
     const date=v.diaryDate||e.diaryDate||e.date||'未填写日期';
     const unit=v.userCode||e.userCode||e.unit||'';
     const weather=v.weather||e.weather||'';
-    const mods=[['探方发掘进度',v.excavationProgress],['层位关系及现象分析',v.stratigraphyAnalysis],['遗迹清理情况',v.relicClearance],['样品采集情况',v.sampleCollection],['记录完成情况',v.recordCompletion],['用工状况',v.laborStatus],['其他说明',v.otherRemarks]];
+    const mods=[['探方发掘进度',v.excavationProgress],['层位关系及现象分析',v.stratigraphyAnalysis],['遗迹清理情况',v.relicClearance],['样品采集情况',v.sampleCollection],['记录完成情况',v.recordCompletion],['用工状况',v.laborStatus],['室内整理',v.indoorSorting],['其他说明',v.otherRemarks]];
     let body='<div style="padding:24px;"><div style="font-size:12px;color:#a16d2f;margin-bottom:10px;">'+esc(author)+(unit?' · '+esc(unit):'')+(weather?' · '+esc(weather):'')+'</div>';
     let hasMod=false;
     mods.forEach(function(m){if(m[1]&&String(m[1]).trim()){hasMod=true;body+='<div style="margin-bottom:12px;"><div style="font-size:13px;font-weight:700;color:var(--c-side);margin-bottom:4px;">'+esc(m[0])+'</div><div style="background:#f1e7d3;padding:12px 14px;border-radius:8px;font-size:13px;color:#5c4028;line-height:1.7;white-space:pre-wrap;">'+esc(m[1])+'</div></div>';}});

@@ -184,7 +184,7 @@ public class DiaryInfoServiceImpl implements DiaryInfoService {
     }
 
     /**
-     * 新增页（跳转页）保存日记：7 个模块文本 + 最多 3 张图片附件。
+     * 新增页（跳转页）保存日记：8 个模块文本 + 最多 3 张图片附件。
      * <p>模块完整内容写入各自列；DIARY_CONTENT 写入拼接摘要（最长 1000 字），保证旧版列表/导出兼容。
      * 图片落盘到 diary.image.upload-path，文件名写入 IMAGE_1~3；submit=true 时随后发起审批流。</p>
      */
@@ -210,6 +210,7 @@ public class DiaryInfoServiceImpl implements DiaryInfoService {
                 {"样品采集情况", requestVO.getSampleCollection()},
                 {"记录完成情况", requestVO.getRecordCompletion()},
                 {"用工状况", requestVO.getLaborStatus()},
+                {"室内整理", requestVO.getIndoorSorting()},
                 {"其他说明", requestVO.getOtherRemarks()}
         };
         StringBuilder digest = new StringBuilder();
@@ -230,7 +231,7 @@ public class DiaryInfoServiceImpl implements DiaryInfoService {
         // 本次已成功落盘的图片文件名；任一环节失败时补偿删除，避免留下孤儿文件
         List<String> storedNames = new ArrayList<>();
         try {
-            // 1. 落库（含 7 个模块列与兼容摘要）
+            // 1. 落库（含 8 个模块列与兼容摘要）
             String dbId = diaryInfoManager.saveDiaryInfo(requestVO);
 
             // 2. 图片附件：按传入顺序最多取 3 张，落盘后回写文件名

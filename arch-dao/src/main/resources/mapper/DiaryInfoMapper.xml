@@ -27,6 +27,7 @@
         <result column="RECORD_COMPLETION" property="recordCompletion"/>
         <result column="LABOR_STATUS" property="laborStatus"/>
         <result column="OTHER_REMARKS" property="otherRemarks"/>
+        <result column="INDOOR_SORTING" property="indoorSorting"/>
         <result column="IMAGE_1" property="image1"/>
         <result column="IMAGE_2" property="image2"/>
         <result column="IMAGE_3" property="image3"/>
@@ -101,6 +102,7 @@
                d.RECORD_COMPLETION                   AS RECORD_COMPLETION,
                d.LABOR_STATUS                        AS LABOR_STATUS,
                d.OTHER_REMARKS                       AS OTHER_REMARKS,
+               d.INDOOR_SORTING                      AS INDOOR_SORTING,
                d.IMAGE_1                             AS IMAGE_1,
                d.IMAGE_2                             AS IMAGE_2,
                d.IMAGE_3                             AS IMAGE_3,
@@ -127,6 +129,7 @@
                d.RECORD_COMPLETION                   AS RECORD_COMPLETION,
                d.LABOR_STATUS                        AS LABOR_STATUS,
                d.OTHER_REMARKS                       AS OTHER_REMARKS,
+               d.INDOOR_SORTING                      AS INDOOR_SORTING,
                d.IMAGE_1                             AS IMAGE_1,
                d.IMAGE_2                             AS IMAGE_2,
                d.IMAGE_3                             AS IMAGE_3,
@@ -162,6 +165,7 @@
                d.RECORD_COMPLETION                   AS RECORD_COMPLETION,
                d.LABOR_STATUS                        AS LABOR_STATUS,
                d.OTHER_REMARKS                       AS OTHER_REMARKS,
+               d.INDOOR_SORTING                      AS INDOOR_SORTING,
                d.IMAGE_1                             AS IMAGE_1,
                d.IMAGE_2                             AS IMAGE_2,
                d.IMAGE_3                             AS IMAGE_3,

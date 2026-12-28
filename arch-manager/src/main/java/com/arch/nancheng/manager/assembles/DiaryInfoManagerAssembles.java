@@ -32,6 +32,7 @@ public class DiaryInfoManagerAssembles {
         diaryInfoDO.setRecordCompletion(requestVO.getRecordCompletion());
         diaryInfoDO.setLaborStatus(requestVO.getLaborStatus());
         diaryInfoDO.setOtherRemarks(requestVO.getOtherRemarks());
+        diaryInfoDO.setIndoorSorting(requestVO.getIndoorSorting());
         // 日记日期为字符串（yyyy-MM-dd），转换为 java.util.Date 落库到 DATE 列
         if (requestVO.getDiaryDate() != null && !requestVO.getDiaryDate().trim().isEmpty()) {
             diaryInfoDO.setDiaryDate(java.sql.Date.valueOf(requestVO.getDiaryDate().trim()));

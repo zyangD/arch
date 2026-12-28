@@ -116,7 +116,7 @@ public class DiaryController {
     }
 
     /**
-     * 新增页（跳转页）保存日记：7 个模块文本域 + 最多 3 张图片附件。
+     * 新增页（跳转页）保存日记：8 个模块文本域 + 最多 3 张图片附件。
      * <p>submit=false 仅保存（状态 0），submit=true 保存后发起审批流；归还新建日记主键。</p>
      */
     @PostMapping("/addDiaryDetailed")
@@ -130,6 +130,7 @@ public class DiaryController {
             @RequestParam(value = "recordCompletion", required = false) String recordCompletion,
             @RequestParam(value = "laborStatus", required = false) String laborStatus,
             @RequestParam(value = "otherRemarks", required = false) String otherRemarks,
+            @RequestParam(value = "indoorSorting", required = false) String indoorSorting,
             @RequestParam(value = "submit", defaultValue = "false") boolean submit,
             @RequestParam(value = "image1", required = false) MultipartFile image1,
             @RequestParam(value = "image2", required = false) MultipartFile image2,
@@ -149,6 +150,7 @@ public class DiaryController {
         requestVO.setRecordCompletion(recordCompletion);
         requestVO.setLaborStatus(laborStatus);
         requestVO.setOtherRemarks(otherRemarks);
+        requestVO.setIndoorSorting(indoorSorting);
         List<MultipartFile> images = java.util.Arrays.asList(image1, image2, image3);
         String dbId = diaryInfoService.saveDiaryDetailed(requestVO, images, currentUser, submit);
         return Result.success(dbId);

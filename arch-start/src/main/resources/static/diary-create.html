@@ -123,6 +123,7 @@ a{text-decoration:none;color:inherit;}
           <div><label class="nc-label">样品采集情况</label><textarea class="nc-textarea" name="sampleCollection" placeholder="记录采集样品编号、位置与数量"></textarea></div>
           <div><label class="nc-label">记录完成情况</label><textarea class="nc-textarea" name="recordCompletion" placeholder="记录绘图、拍照、文字等资料完成情况"></textarea></div>
           <div><label class="nc-label">用工状况</label><textarea class="nc-textarea" name="laborStatus" placeholder="记录当日人员分工与用工情况"></textarea></div>
+          <div class="full"><label class="nc-label">室内整理</label><textarea class="nc-textarea" name="indoorSorting" placeholder="记录室内整理情况，如资料整理、器物修复、标本登记等"></textarea></div>
           <div class="full"><label class="nc-label">其他说明</label><textarea class="nc-textarea" name="otherRemarks" placeholder="其他需要补充说明的事项"></textarea></div>
         </div>
 
@@ -154,7 +155,7 @@ layui.use(['layer'],function(){
   const d=new Date().toISOString().slice(0,10);
   document.querySelector('#diary-create-form [name=diaryDate]').value=d;
 });
-const MODULES=['excavationProgress','stratigraphyAnalysis','relicClearance','sampleCollection','recordCompletion','laborStatus','otherRemarks'];
+const MODULES=['excavationProgress','stratigraphyAnalysis','relicClearance','sampleCollection','recordCompletion','laborStatus','indoorSorting','otherRemarks'];
 document.querySelectorAll('.nc-upload input[type=file]').forEach(function(input){
   input.addEventListener('change',function(){
     const i=input.getAttribute('data-index');

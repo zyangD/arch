@@ -212,6 +212,7 @@ public class AiSchemaManager {
         m.put("RECORD_COMPLETION", "记录完成情况");
         m.put("LABOR_STATUS", "用工状况");
         m.put("OTHER_REMARKS", "其他说明");
+        m.put("INDOOR_SORTING", "室内整理");
         m.put("IMAGE_1", "图片附件1");
         m.put("IMAGE_2", "图片附件2");
         m.put("IMAGE_3", "图片附件3");
